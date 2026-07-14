@@ -5,13 +5,17 @@
   "version": "0.1.0",
   "default_locale": "en",
   "minimum_chrome_version": "116",
-  "permissions": ["storage", "tabGroups", "tabs"],
+  "permissions": ["alarms", "storage", "tabGroups", "tabs"],
   "background": {
     "service_worker": "src/background/index.ts",
     "type": "module"
   },
   "chrome_url_overrides": {
     "newtab": "newtab.html"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
   },
   "action": {
     "default_title": "__MSG_actionTitle__",

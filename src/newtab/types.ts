@@ -31,6 +31,8 @@ export interface NewTabSnapshot {
   duplicateCount: number;
   duplicateNewTabCount: number;
   savedTabs: SavedTab[];
+  quickLinks: QuickLink[];
 }
 
 export type SavedTabView = 'queue' | 'archive';
+import type { QuickLink } from '../types';

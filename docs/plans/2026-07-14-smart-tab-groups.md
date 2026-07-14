@@ -64,7 +64,7 @@
 1. Load current-window statistics and persisted settings.
 2. Build the compact popup UI with theme-aware styling.
 3. Wire Group Tabs to the service worker with loading, success, and error feedback.
-4. Persist Remember Colors, Collapse Groups, and reserved Auto Group New Tabs settings.
+4. Persist Remember Colors, Collapse Groups, and Auto Group New Tabs settings.
 5. Ensure keyboard accessibility and reduced-motion support.
 
 ### Task 5: Verification and QA

@@ -35,6 +35,53 @@
 11. Open multiple Tabloom pages and verify Close extras preserves the currently visible dashboard.
 12. Verify the layout at wide and narrow window sizes and under light and dark operating-system themes.
 
-## Reserved Behavior
+## Automatic Grouping
 
-Auto Group New Tabs persists as a preference only. The MVP does not register `tabs.onCreated`, `tabs.onUpdated`, or `tabs.onMoved` listeners.
+1. Enable Automatic Grouping and confirm the current window is organized immediately without clicking Group Tabs.
+2. Open a new website and confirm the tab enters a new domain group after its URL loads.
+3. Open another page on the same registrable domain and confirm it joins the existing group.
+4. Open two same-domain tabs quickly and confirm only one group is created.
+5. Confirm pinned tabs, `chrome://` pages, and extension pages are not grouped.
+6. Navigate a tab that is already grouped to another domain and confirm Tabloom does not override the existing group.
+7. Disable Automatic Grouping and confirm newly opened tabs remain ungrouped.
+8. Re-enable Automatic Grouping, open a new normal Chrome window, then navigate its first tab to a website and confirm it is grouped without opening the popup or clicking Group Tabs.
+9. Restart Chrome with Automatic Grouping enabled and confirm restored web tabs are scanned after startup.
+10. Enable Collapse Groups, open another website with Automatic Grouping enabled, and confirm the automatically created group still starts expanded; manual Group Tabs should continue honoring Collapse Groups.
+11. Restore or open a window containing collapsed groups and confirm Automatic Grouping expands every existing group in that window.
+
+## Quick Launch
+
+1. Open a new tab and confirm Google and Baidu appear above Open tabs by domain.
+2. Click each default shortcut and confirm it opens the expected website in a new tab.
+3. Add a custom name and URL without a protocol, then confirm it is normalized to HTTPS and persists after reopening the dashboard.
+4. Try an invalid URL and a duplicate URL and confirm each shows an inline error without changing the saved list.
+5. Delete a custom shortcut and confirm it disappears from `chrome.storage.sync` and the dashboard.
+6. Verify the launch strip and manager dialog in English and Chinese, at desktop and mobile widths, and in light and dark themes.
+
+## Automatic Tab Freezing
+
+1. Enable Automatic Tab Freezing in Preferences and confirm the setting persists after reopening the popup.
+2. For manual testing, temporarily shorten `AUTO_FREEZE_INACTIVE_MS`, leave an ordinary HTTPS tab inactive, and confirm Chrome marks it discarded after an alarm check.
+3. Return to the discarded tab and confirm Chrome reloads it without creating or closing a tab.
+4. Confirm active, pinned, audible, already discarded, and non-auto-discardable tabs are skipped.
+5. Confirm `chrome://`, extension, and other non-HTTP(S) pages are skipped.
+6. Open a new tab after the threshold has elapsed and confirm it receives a fresh timestamp instead of being discarded immediately.
+7. Disable Automatic Tab Freezing and confirm later alarm checks do not discard tabs.
+8. Restore the 30-minute threshold after manual testing and note that exact scroll and unsaved-state restoration is site-dependent.
+
+## Domain Rules Options
+
+1. Open the popup and use the settings icon to open the Options page.
+2. Add `localhost:5173` to Ignored domains and confirm it is stored as `localhost`.
+3. Add `youtube.com` to Blocked domains and confirm YouTube tabs no longer join groups.
+4. Add `https://chat.openai.com/` with the group name `OpenAI` and confirm the normalized rule persists after reopening Options.
+5. Confirm invalid domains and duplicates show inline errors without changing the saved settings.
+6. Remove a rule, reset unsaved changes, then save another change and confirm `chrome.storage.sync` persistence.
+7. Verify the Options layout in English and Chinese at desktop and narrow widths, in light and dark modes.
+
+## Appearance
+
+1. Leave Color mode on Browser and switch the browser or operating-system light/dark preference. Confirm Popup, New Tab, and Options update without reloading.
+2. Select Light and Dark explicitly and confirm they override the browser preference on all extension pages.
+3. Save each accent color and confirm teal, blue, coral, and violet update buttons, focus rings, selected controls, and brand marks while error/success colors remain distinct.
+4. Reopen Chrome and confirm theme mode and accent persist through `chrome.storage.sync`.

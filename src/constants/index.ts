@@ -1,4 +1,4 @@
-import type { ExtensionSettings, TabGroupColor } from '../types';
+import type { ExtensionSettings, QuickLink, TabGroupColor } from '../types';
 
 export const TAB_GROUP_COLORS: readonly TabGroupColor[] = [
   'grey',
@@ -19,6 +19,13 @@ export const DEFAULT_SETTINGS: Readonly<ExtensionSettings> = {
   ignoredDomains: [],
   blockedDomains: [],
   customRules: [],
+  themeMode: 'auto',
+  accentTheme: 'teal',
+  autoFreezeTabs: false,
+  quickLinks: [
+    { id: 'google', title: 'Google', url: 'https://www.google.com/' },
+    { id: 'baidu', title: '百度', url: 'https://www.baidu.com/' },
+  ],
 };
 
 export const STORAGE_KEYS = {
@@ -27,7 +34,10 @@ export const STORAGE_KEYS = {
   schemaVersion: 'schemaVersion',
 } as const;
 
-export const STORAGE_SCHEMA_VERSION = 1;
+export const STORAGE_SCHEMA_VERSION = 3;
+
+export const DEFAULT_QUICK_LINKS: readonly QuickLink[] =
+  DEFAULT_SETTINGS.quickLinks;
 
 export const KNOWN_GROUP_NAMES: Readonly<Record<string, string>> = {
   'google.com': 'Google',

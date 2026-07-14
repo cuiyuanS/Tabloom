@@ -11,6 +11,8 @@ import {
   ExternalLink,
   Globe2,
   LoaderCircle,
+  Link2,
+  Plus,
   RefreshCw,
   QrCode,
   RotateCcw,
@@ -22,10 +24,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { useLanguage } from '../hooks/useLanguage';
+import { useTheme } from '../hooks/useTheme';
 import { getLocalizedGroupDomain, getLocalizedGroupTitle } from '../i18n';
 import type { AppLanguage, NewTabMessages } from '../i18n';
 import { newTabService } from '../services/newTabService';
 import { filterSavedTabs } from './newTabLogic';
+import { createQuickLink, hasDuplicateQuickLink } from './quickLinkLogic';
 import type {
   DashboardGroup,
   DashboardTab,
@@ -33,6 +37,7 @@ import type {
   SavedTab,
   SavedTabView,
 } from './types';
+import type { QuickLink } from '../types';
 
 const INITIAL_SNAPSHOT: NewTabSnapshot = {
   tabs: [],
@@ -40,6 +45,7 @@ const INITIAL_SNAPSHOT: NewTabSnapshot = {
   duplicateCount: 0,
   duplicateNewTabCount: 0,
   savedTabs: [],
+  quickLinks: [],
 };
 
 interface ToastState {
@@ -75,6 +81,7 @@ interface SavedPanelProps {
 
 /** Renders the cross-window tab command center. */
 export function App(): React.JSX.Element {
+  useTheme();
   const { language, messages, setLanguage } = useLanguage();
   const copy = messages.newTab;
   const [snapshot, setSnapshot] = useState<NewTabSnapshot>(INITIAL_SNAPSHOT);
@@ -86,6 +93,7 @@ export function App(): React.JSX.Element {
   );
   const [toast, setToast] = useState<ToastState | null>(null);
   const [donationOpen, setDonationOpen] = useState(false);
+  const [quickLinksOpen, setQuickLinksOpen] = useState(false);
 
   const load = useCallback(
     async (showLoader = true): Promise<void> => {
@@ -304,6 +312,12 @@ export function App(): React.JSX.Element {
       </aside>
 
       <section className="workspace" aria-labelledby="open-tabs-heading">
+        <QuickLaunch
+          copy={copy}
+          links={snapshot.quickLinks}
+          onOpen={(link) => void newTabService.openQuickLink(link)}
+          onManage={() => setQuickLinksOpen(true)}
+        />
         <div className="section-heading">
           <div>
             <span className="eyebrow">{copy.liveWorkspace}</span>
@@ -453,7 +467,210 @@ export function App(): React.JSX.Element {
       {donationOpen ? (
         <DonationModal copy={copy} onClose={() => setDonationOpen(false)} />
       ) : null}
+      {quickLinksOpen ? (
+        <QuickLinksModal
+          copy={copy}
+          links={snapshot.quickLinks}
+          busy={busy !== null}
+          onClose={() => setQuickLinksOpen(false)}
+          onChange={(links) =>
+            runAction(
+              'quick-links',
+              () => newTabService.setQuickLinks(links),
+              copy.quickLinksSaved,
+            )
+          }
+        />
+      ) : null}
     </main>
+  );
+}
+
+interface QuickLaunchProps {
+  copy: NewTabMessages;
+  links: readonly QuickLink[];
+  onOpen: (link: QuickLink) => void;
+  onManage: () => void;
+}
+
+function QuickLaunch({
+  copy,
+  links,
+  onOpen,
+  onManage,
+}: QuickLaunchProps): React.JSX.Element {
+  return (
+    <div className="quick-launch" aria-label={copy.quickLaunch}>
+      <span className="quick-launch-label">{copy.quickLaunch}</span>
+      <div className="quick-launch-links">
+        {links.map((link, index) => (
+          <button
+            className={`quick-link accent-${index % 4}`}
+            type="button"
+            title={link.url}
+            key={link.id}
+            onClick={() => onOpen(link)}
+          >
+            <span aria-hidden="true">
+              {link.title.slice(0, 1).toUpperCase()}
+            </span>
+            <strong>{link.title}</strong>
+          </button>
+        ))}
+        <button
+          className="quick-link-manage"
+          type="button"
+          title={copy.manageQuickLinks}
+          aria-label={copy.manageQuickLinks}
+          onClick={onManage}
+        >
+          <Plus />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+interface QuickLinksModalProps {
+  copy: NewTabMessages;
+  links: readonly QuickLink[];
+  busy: boolean;
+  onClose: () => void;
+  onChange: (links: readonly QuickLink[]) => Promise<void>;
+}
+
+function QuickLinksModal({
+  copy,
+  links,
+  busy,
+  onClose,
+  onChange,
+}: QuickLinksModalProps): React.JSX.Element {
+  const [title, setTitle] = useState('');
+  const [url, setUrl] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const previousFocus = document.activeElement;
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.querySelector<HTMLButtonElement>('.quick-links-close')?.focus();
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      if (previousFocus instanceof HTMLElement) previousFocus.focus();
+    };
+  }, [onClose]);
+
+  const add = async (): Promise<void> => {
+    const link = createQuickLink(crypto.randomUUID(), title, url);
+    if (link === null) {
+      setError(copy.invalidQuickLink);
+      return;
+    }
+    if (hasDuplicateQuickLink(links, link.url)) {
+      setError(copy.duplicateQuickLink);
+      return;
+    }
+    await onChange([...links, link]);
+    setTitle('');
+    setUrl('');
+    setError(null);
+  };
+
+  return (
+    <div
+      className="quick-links-backdrop"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <section
+        className="quick-links-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="quick-links-title"
+      >
+        <button
+          className="quick-links-close"
+          type="button"
+          title={copy.closeQuickLinks}
+          aria-label={copy.closeQuickLinks}
+          onClick={onClose}
+        >
+          <X />
+        </button>
+        <div className="quick-links-heading">
+          <span aria-hidden="true">
+            <Link2 />
+          </span>
+          <div>
+            <h2 id="quick-links-title">{copy.quickLinksTitle}</h2>
+            <p>{copy.quickLinksDescription}</p>
+          </div>
+        </div>
+        <form
+          className="quick-link-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void add();
+          }}
+        >
+          <input
+            value={title}
+            placeholder={copy.quickLinkName}
+            aria-label={copy.quickLinkName}
+            onChange={(event) => {
+              setTitle(event.target.value);
+              setError(null);
+            }}
+          />
+          <input
+            value={url}
+            placeholder={copy.quickLinkUrl}
+            aria-label={copy.quickLinkUrl}
+            onChange={(event) => {
+              setUrl(event.target.value);
+              setError(null);
+            }}
+          />
+          <button
+            type="submit"
+            title={copy.addQuickLink}
+            aria-label={copy.addQuickLink}
+            disabled={busy}
+          >
+            <Plus />
+          </button>
+        </form>
+        {error !== null ? <p className="quick-link-error">{error}</p> : null}
+        <div className="quick-link-list">
+          {links.length === 0 ? (
+            <p>{copy.noQuickLinks}</p>
+          ) : (
+            links.map((link) => (
+              <div className="quick-link-row" key={link.id}>
+                <span>{link.title}</span>
+                <small>{link.url}</small>
+                <button
+                  type="button"
+                  title={copy.removeQuickLink(link.title)}
+                  aria-label={copy.removeQuickLink(link.title)}
+                  disabled={busy}
+                  onClick={() =>
+                    void onChange(links.filter((item) => item.id !== link.id))
+                  }
+                >
+                  <Trash2 />
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
+    </div>
   );
 }
 

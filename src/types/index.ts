@@ -28,6 +28,15 @@ export interface CustomRule {
   groupName: string;
 }
 
+export interface QuickLink {
+  id: string;
+  title: string;
+  url: string;
+}
+
+export type ThemeMode = 'auto' | 'light' | 'dark';
+export type AccentTheme = 'teal' | 'blue' | 'coral' | 'violet';
+
 export interface ExtensionSettings {
   rememberColors: boolean;
   collapseGroups: boolean;
@@ -35,6 +44,10 @@ export interface ExtensionSettings {
   ignoredDomains: string[];
   blockedDomains: string[];
   customRules: CustomRule[];
+  themeMode: ThemeMode;
+  accentTheme: AccentTheme;
+  autoFreezeTabs: boolean;
+  quickLinks: QuickLink[];
 }
 
 export interface GroupingSummary {

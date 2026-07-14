@@ -1,4 +1,4 @@
-import { ArrowRight, Inbox, Layers3 } from 'lucide-react';
+import { ArrowRight, Inbox, Layers3, Settings2 } from 'lucide-react';
 
 import { BrandMark } from '../components/BrandMark';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
@@ -7,10 +7,12 @@ import { Spinner } from '../components/Spinner';
 import { StatItem } from '../components/StatItem';
 import { Toast } from '../components/Toast';
 import { usePopupController } from '../hooks/usePopupController';
+import { useTheme } from '../hooks/useTheme';
 import { useLanguage } from '../hooks/useLanguage';
 
 /** Main popup interface for organizing the active Chrome window. */
 export function App() {
+  useTheme();
   const { language, messages, setLanguage } = useLanguage();
   const copy = messages.popup;
   const {
@@ -41,6 +43,15 @@ export function App() {
             language={language}
             onChange={(value) => void setLanguage(value)}
           />
+          <button
+            className="settings-button"
+            type="button"
+            title={copy.manageRules}
+            aria-label={copy.manageRules}
+            onClick={() => void chrome.runtime.openOptionsPage()}
+          >
+            <Settings2 />
+          </button>
           <span
             className="status-dot"
             title={copy.ready}
@@ -102,7 +113,7 @@ export function App() {
             label={copy.rememberColors}
             description={copy.rememberColorsDescription}
             checked={settings.rememberColors}
-            disabled={!hasLoaded}
+            disabled={!hasLoaded || isGrouping}
             onChange={(checked) =>
               void updateSetting('rememberColors', checked)
             }
@@ -111,7 +122,7 @@ export function App() {
             label={copy.collapseGroups}
             description={copy.collapseGroupsDescription}
             checked={settings.collapseGroups}
-            disabled={!hasLoaded}
+            disabled={!hasLoaded || isGrouping}
             onChange={(checked) =>
               void updateSetting('collapseGroups', checked)
             }
@@ -120,9 +131,18 @@ export function App() {
             label={copy.autoGroupNewTabs}
             description={copy.autoGroupDescription}
             checked={settings.autoGroupNewTabs}
-            disabled={!hasLoaded}
+            disabled={!hasLoaded || isGrouping}
             onChange={(checked) =>
               void updateSetting('autoGroupNewTabs', checked)
+            }
+          />
+          <SettingToggle
+            label={copy.autoFreezeTabs}
+            description={copy.autoFreezeDescription}
+            checked={settings.autoFreezeTabs}
+            disabled={!hasLoaded || isGrouping}
+            onChange={(checked) =>
+              void updateSetting('autoFreezeTabs', checked)
             }
           />
         </div>

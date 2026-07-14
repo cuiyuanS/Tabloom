@@ -13,6 +13,11 @@ A clean, fast tab workspace for Chrome. Organize tabs across windows by site, re
 ### 功能特性
 
 - 在整洁的网格中查看所有窗口的标签页，并按网站域名自动归组
+- 在“按网站查看标签页”上方使用 Google、百度等快捷入口，并可自行添加或删除常用网站
+- 可选自动整理新打开的网页标签页，开启时会立即整理当前窗口
+- 可选自动冻结闲置 30 分钟的网页标签页，使用 Chrome 原生机制释放内存
+- 可配置忽略域名、禁止分组域名和自定义分组名称
+- 自动跟随浏览器明暗模式，并提供四套强调色
 - 将 Gmail 收件箱、X 首页、YouTube、LinkedIn 和 GitHub 首页集中到“常用入口”
 - 点击任意标签页即可跳转到对应窗口，不会重复打开页面
 - 检测完全相同的网址，并支持一键清理重复标签页
@@ -91,7 +96,9 @@ https://github.com/cuiyuanS/Tabloom
 
 ### 隐私说明
 
-页序的功能全部在 Chrome 扩展内部运行，不使用作者的服务器，也不会向作者发送浏览记录、标签页标题或网址。设置与“稍后阅读”数据保存在 `chrome.storage.sync` 中；如果你启用了 Chrome 同步，Chrome 可能按照你的账号设置在设备之间同步这些数据。
+页序的功能全部在 Chrome 扩展内部运行，不使用作者的服务器，也不会向作者发送浏览记录、标签页标题或网址。设置、快捷入口与“稍后阅读”数据保存在 `chrome.storage.sync` 中；自动冻结使用的标签页活动时间保存在 `chrome.storage.session` 中，并在浏览器会话结束后失效。如果你启用了 Chrome 同步，Chrome 可能按照你的账号设置在设备之间同步 `chrome.storage.sync` 数据。
+
+自动冻结通过 Chrome 原生 `tabs.discard()` 释放内存，不会关闭标签页。再次点击标签页时 Chrome 会重新加载页面；能否精确恢复滚动位置和未提交状态取决于网站及 Chrome 自身的恢复能力。
 
 ---
 
@@ -100,6 +107,11 @@ https://github.com/cuiyuanS/Tabloom
 ### Features
 
 - See tabs from every Chrome window in a clean grid, grouped by domain
+- Launch Google, Baidu, and custom sites above the domain workspace
+- Optionally group newly opened web tabs automatically, organizing the current window as soon as it is enabled
+- Optionally discard web tabs after 30 minutes of inactivity using Chrome's native memory-saving behavior
+- Configure ignored domains, blocked domains, and custom group names
+- Follow the browser color scheme with four selectable accent palettes
 - Collect Gmail inbox, X home, YouTube, LinkedIn, and GitHub homepages in a single Launchpads group
 - Click any tab to jump to it across windows without opening a duplicate
 - Detect exact duplicate URLs and remove redundant tabs with one click
@@ -178,7 +190,9 @@ The toolbar popup also provides current-window statistics and manual tab groupin
 
 ### Privacy
 
-Tabloom runs entirely inside the Chrome extension. It does not use the author's servers and does not send browsing history, tab titles, or URLs to the author. Settings and saved pages use `chrome.storage.sync`; when Chrome Sync is enabled, Chrome may synchronize this data between devices according to your account settings.
+Tabloom runs entirely inside the Chrome extension. It does not use the author's servers and does not send browsing history, tab titles, or URLs to the author. Settings, quick links, and saved pages use `chrome.storage.sync`. Tab activity timestamps used for automatic freezing stay in `chrome.storage.session` and expire with the browser session. When Chrome Sync is enabled, Chrome may synchronize `chrome.storage.sync` data between devices according to your account settings.
+
+Automatic freezing uses Chrome's native `tabs.discard()` API and does not close tabs. Chrome reloads a discarded page when you return to it. Exact scroll position and unsaved page state restoration remain site- and browser-dependent.
 
 ---
 
@@ -231,3 +245,4 @@ npm run build
 | `tabs`            | Read, focus, close, and group browser tabs / 读取、切换、关闭和整理标签页 |
 | `tabGroups`       | Create and update Chrome tab groups / 创建和更新 Chrome 标签页分组        |
 | `storage`         | Save settings and the reading queue / 保存设置与稍后阅读列表              |
+| `alarms`          | Check periodically for inactive tabs / 定期检查闲置标签页                 |

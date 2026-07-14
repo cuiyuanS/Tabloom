@@ -6,6 +6,7 @@ export const DEFAULT_POPUP_SETTINGS: PopupSettings = {
   rememberColors: true,
   collapseGroups: false,
   autoGroupNewTabs: false,
+  autoFreezeTabs: false,
 };
 
 type Notice =

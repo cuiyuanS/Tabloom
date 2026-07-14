@@ -19,6 +19,9 @@ function mergeSettings(
       ...(settings?.blockedDomains ?? DEFAULT_SETTINGS.blockedDomains),
     ],
     customRules: [...(settings?.customRules ?? DEFAULT_SETTINGS.customRules)],
+    quickLinks: (settings?.quickLinks ?? DEFAULT_SETTINGS.quickLinks).map(
+      (link) => ({ ...link }),
+    ),
   };
 }
 

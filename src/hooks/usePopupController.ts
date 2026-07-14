@@ -86,23 +86,6 @@ export function usePopupController(copy: PopupMessages) {
     showNotice,
   ]);
 
-  const updateSetting = useCallback(
-    async <Key extends keyof PopupSettings>(
-      key: Key,
-      value: PopupSettings[Key],
-    ): Promise<void> => {
-      const previous = settings[key];
-      patchSetting(key, value);
-      try {
-        await updateSettings({ [key]: value });
-      } catch {
-        patchSetting(key, previous);
-        showNotice('error', copy.saveSettingError);
-      }
-    },
-    [copy.saveSettingError, patchSetting, settings, showNotice],
-  );
-
   const groupTabs = useCallback(async (): Promise<void> => {
     setGrouping(true);
     try {
@@ -121,6 +104,28 @@ export function usePopupController(copy: PopupMessages) {
       await refreshStats();
     }
   }, [copy, refreshStats, setGrouping, setStats, showNotice]);
+
+  const updateSetting = useCallback(
+    async <Key extends keyof PopupSettings>(
+      key: Key,
+      value: PopupSettings[Key],
+    ): Promise<void> => {
+      const previous = settings[key];
+      patchSetting(key, value);
+      try {
+        await updateSettings({ [key]: value });
+      } catch {
+        patchSetting(key, previous);
+        showNotice('error', copy.saveSettingError);
+        return;
+      }
+
+      if (key === 'autoGroupNewTabs' && value === true) {
+        await groupTabs();
+      }
+    },
+    [copy.saveSettingError, groupTabs, patchSetting, settings, showNotice],
+  );
 
   return {
     stats,

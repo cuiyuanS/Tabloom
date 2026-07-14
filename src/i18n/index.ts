@@ -19,6 +19,9 @@ export interface PopupMessages {
   collapseGroupsDescription: string;
   autoGroupNewTabs: string;
   autoGroupDescription: string;
+  autoFreezeTabs: string;
+  autoFreezeDescription: string;
+  manageRules: string;
   readWindowError: string;
   loadError: string;
   saveSettingError: string;
@@ -96,12 +99,69 @@ export interface NewTabMessages {
   donationThanks: string;
   donationQrMissing: string;
   closeDonation: string;
+  quickLaunch: string;
+  manageQuickLinks: string;
+  quickLinksTitle: string;
+  quickLinksDescription: string;
+  quickLinkName: string;
+  quickLinkUrl: string;
+  addQuickLink: string;
+  removeQuickLink: (title: string) => string;
+  invalidQuickLink: string;
+  duplicateQuickLink: string;
+  noQuickLinks: string;
+  quickLinksSaved: string;
+  closeQuickLinks: string;
+}
+
+export interface OptionsMessages {
+  eyebrow: string;
+  title: string;
+  description: string;
+  loading: string;
+  loadError: string;
+  saveError: string;
+  saved: string;
+  unsaved: string;
+  appearanceTitle: string;
+  appearanceDescription: string;
+  themeModeLabel: string;
+  themeAuto: string;
+  themeLight: string;
+  themeDark: string;
+  accentLabel: string;
+  accentTeal: string;
+  accentBlue: string;
+  accentCoral: string;
+  accentViolet: string;
+  ignoredTitle: string;
+  ignoredDescription: string;
+  blockedTitle: string;
+  blockedDescription: string;
+  customTitle: string;
+  customDescription: string;
+  domainPlaceholder: string;
+  groupNamePlaceholder: string;
+  addDomain: string;
+  addRule: string;
+  removeDomain: (domain: string) => string;
+  removeRule: (domain: string) => string;
+  invalidDomain: string;
+  duplicateDomain: string;
+  invalidRule: string;
+  emptyIgnored: string;
+  emptyBlocked: string;
+  emptyRules: string;
+  saveChanges: string;
+  resetChanges: string;
+  ruleCount: (count: number) => string;
 }
 
 export interface Messages {
   languageControl: string;
   popup: PopupMessages;
   newTab: NewTabMessages;
+  options: OptionsMessages;
 }
 
 const EN_MESSAGES: Messages = {
@@ -122,9 +182,12 @@ const EN_MESSAGES: Messages = {
     rememberColors: 'Remember Colors',
     rememberColorsDescription: 'Keep site colors consistent',
     collapseGroups: 'Collapse Groups',
-    collapseGroupsDescription: 'Fold groups after organizing',
-    autoGroupNewTabs: 'Auto Group New Tabs',
-    autoGroupDescription: 'Reserved for the next release',
+    collapseGroupsDescription: 'Fold groups after manual organizing',
+    autoGroupNewTabs: 'Automatic Grouping',
+    autoGroupDescription: 'Organize this window now and keep new tabs grouped',
+    autoFreezeTabs: 'Automatic Tab Freezing',
+    autoFreezeDescription: 'Release memory after 30 minutes of inactivity',
+    manageRules: 'Manage domain rules',
     readWindowError: 'Unable to read this window.',
     loadError: 'Unable to load the extension.',
     saveSettingError: 'Unable to save this setting.',
@@ -202,6 +265,66 @@ const EN_MESSAGES: Messages = {
     donationThanks: 'Thank you for supporting independent software.',
     donationQrMissing: 'The payment QR code has not been configured yet.',
     closeDonation: 'Close support panel',
+    quickLaunch: 'Quick launch',
+    manageQuickLinks: 'Manage quick links',
+    quickLinksTitle: 'Quick links',
+    quickLinksDescription: 'Add the search engines and sites you open most.',
+    quickLinkName: 'Name',
+    quickLinkUrl: 'Website or URL',
+    addQuickLink: 'Add quick link',
+    removeQuickLink: (title) => `Remove ${title}`,
+    invalidQuickLink: 'Enter both a name and a valid HTTP or HTTPS URL.',
+    duplicateQuickLink: 'This website is already in Quick launch.',
+    noQuickLinks: 'No quick links yet.',
+    quickLinksSaved: 'Quick links updated',
+    closeQuickLinks: 'Close quick-link manager',
+  },
+  options: {
+    eyebrow: 'Rules and exceptions',
+    title: 'Domain grouping rules',
+    description:
+      'Control which sites stay untouched and give important domains a clearer group name.',
+    loading: 'Loading domain rules',
+    loadError: 'Unable to load domain rules.',
+    saveError: 'Unable to save these rules.',
+    saved: 'All changes saved',
+    unsaved: 'Unsaved changes',
+    appearanceTitle: 'Appearance',
+    appearanceDescription:
+      'Follow the browser color scheme or choose a fixed mode and accent.',
+    themeModeLabel: 'Color mode',
+    themeAuto: 'Browser',
+    themeLight: 'Light',
+    themeDark: 'Dark',
+    accentLabel: 'Accent color',
+    accentTeal: 'Teal',
+    accentBlue: 'Blue',
+    accentCoral: 'Coral',
+    accentViolet: 'Violet',
+    ignoredTitle: 'Ignored domains',
+    ignoredDescription:
+      'Utility and local sites that should stay outside automatic grouping.',
+    blockedTitle: 'Blocked domains',
+    blockedDescription:
+      'Sites you explicitly never want Tabloom to place in a group.',
+    customTitle: 'Custom group names',
+    customDescription:
+      'Rename a domain group without changing its registrable-domain boundary.',
+    domainPlaceholder: 'docs.example.com or full URL',
+    groupNamePlaceholder: 'Group name',
+    addDomain: 'Add domain',
+    addRule: 'Add rule',
+    removeDomain: (domain) => `Remove ${domain}`,
+    removeRule: (domain) => `Remove rule for ${domain}`,
+    invalidDomain: 'Enter a valid hostname or web URL.',
+    duplicateDomain: 'This domain is already in the list.',
+    invalidRule: 'Enter both a valid domain and a group name.',
+    emptyIgnored: 'No ignored domains.',
+    emptyBlocked: 'No blocked domains.',
+    emptyRules: 'No custom group names.',
+    saveChanges: 'Save changes',
+    resetChanges: 'Reset changes',
+    ruleCount: (count) => `${count} ${count === 1 ? 'rule' : 'rules'}`,
   },
 };
 
@@ -223,9 +346,12 @@ const ZH_MESSAGES: Messages = {
     rememberColors: '记住颜色',
     rememberColorsDescription: '同一网站始终使用相同颜色',
     collapseGroups: '折叠分组',
-    collapseGroupsDescription: '整理完成后自动折叠',
-    autoGroupNewTabs: '自动整理新标签页',
-    autoGroupDescription: '将在下一版本提供',
+    collapseGroupsDescription: '手动整理完成后自动折叠',
+    autoGroupNewTabs: '自动整理标签页',
+    autoGroupDescription: '立即整理当前窗口，并持续整理新标签页',
+    autoFreezeTabs: '自动冻结标签页',
+    autoFreezeDescription: '标签页闲置 30 分钟后释放内存',
+    manageRules: '管理域名规则',
     readWindowError: '无法读取当前窗口。',
     loadError: '无法加载扩展。',
     saveSettingError: '无法保存此设置。',
@@ -302,6 +428,61 @@ const ZH_MESSAGES: Messages = {
     donationThanks: '感谢你支持独立软件创作。',
     donationQrMissing: '作者尚未配置收款二维码。',
     closeDonation: '关闭打赏面板',
+    quickLaunch: '快捷跳转',
+    manageQuickLinks: '管理快捷跳转',
+    quickLinksTitle: '快捷跳转',
+    quickLinksDescription: '添加常用搜索引擎和经常访问的网站。',
+    quickLinkName: '名称',
+    quickLinkUrl: '网站或网址',
+    addQuickLink: '添加快捷跳转',
+    removeQuickLink: (title) => `移除 ${title}`,
+    invalidQuickLink: '请输入名称以及有效的 HTTP 或 HTTPS 网址。',
+    duplicateQuickLink: '该网站已存在于快捷跳转中。',
+    noQuickLinks: '暂无快捷跳转。',
+    quickLinksSaved: '快捷跳转已更新',
+    closeQuickLinks: '关闭快捷跳转管理',
+  },
+  options: {
+    eyebrow: '规则与例外',
+    title: '域名分组规则',
+    description: '控制哪些网站保持原样，并为重要域名设置更清晰的分组名称。',
+    loading: '正在加载域名规则',
+    loadError: '无法加载域名规则。',
+    saveError: '无法保存这些规则。',
+    saved: '所有更改已保存',
+    unsaved: '有未保存的更改',
+    appearanceTitle: '外观',
+    appearanceDescription: '跟随浏览器明暗模式，或选择固定模式与强调色。',
+    themeModeLabel: '明暗模式',
+    themeAuto: '跟随浏览器',
+    themeLight: '浅色',
+    themeDark: '深色',
+    accentLabel: '强调色',
+    accentTeal: '青绿',
+    accentBlue: '蓝色',
+    accentCoral: '珊瑚',
+    accentViolet: '紫色',
+    ignoredTitle: '忽略域名',
+    ignoredDescription: '不应参与自动分组的工具站点和本地站点。',
+    blockedTitle: '禁止分组域名',
+    blockedDescription: '明确不希望页序放入任何分组的网站。',
+    customTitle: '自定义分组名称',
+    customDescription: '修改域名分组的显示名称，但不跨主域名合并。',
+    domainPlaceholder: 'docs.example.com 或完整网址',
+    groupNamePlaceholder: '分组名称',
+    addDomain: '添加域名',
+    addRule: '添加规则',
+    removeDomain: (domain) => `移除 ${domain}`,
+    removeRule: (domain) => `移除 ${domain} 的规则`,
+    invalidDomain: '请输入有效的域名或网页网址。',
+    duplicateDomain: '该域名已在列表中。',
+    invalidRule: '请输入有效域名和分组名称。',
+    emptyIgnored: '暂无忽略域名。',
+    emptyBlocked: '暂无禁止分组域名。',
+    emptyRules: '暂无自定义分组名称。',
+    saveChanges: '保存更改',
+    resetChanges: '重置更改',
+    ruleCount: (count) => `${count} 条规则`,
   },
 };
 

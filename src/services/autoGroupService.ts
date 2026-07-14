@@ -1,0 +1,141 @@
+import type { ExtensionSettings } from '../types';
+import { getStableGroupColor } from '../utils/color';
+import { extractHostname } from '../utils/domain';
+import { createDefaultClassifier } from './groupService';
+import { getSettings } from './storageService';
+
+export type AutoGroupOutcome = 'disabled' | 'skipped' | 'joined' | 'created';
+
+export interface AutoGroupDependencies {
+  getSettings: () => Promise<ExtensionSettings>;
+  getTab: (tabId: number) => Promise<chrome.tabs.Tab>;
+  queryWindowTabs: (windowId: number) => Promise<chrome.tabs.Tab[]>;
+  queryWindowGroups: (windowId: number) => Promise<chrome.tabGroups.TabGroup[]>;
+  groupTab: (tabId: number, groupId?: number) => Promise<number>;
+  updateGroup: (
+    groupId: number,
+    properties: chrome.tabGroups.UpdateProperties,
+  ) => Promise<void>;
+}
+
+const DEFAULT_DEPENDENCIES: AutoGroupDependencies = {
+  getSettings,
+  getTab: (tabId) => chrome.tabs.get(tabId),
+  queryWindowTabs: (windowId) => chrome.tabs.query({ windowId }),
+  queryWindowGroups: (windowId) => chrome.tabGroups.query({ windowId }),
+  groupTab: (tabId, groupId) =>
+    groupId === undefined
+      ? chrome.tabs.group({ tabIds: [tabId] })
+      : chrome.tabs.group({ tabIds: [tabId], groupId }),
+  updateGroup: async (groupId, properties) => {
+    await chrome.tabGroups.update(groupId, properties);
+  },
+};
+
+/** Incrementally groups one eligible tab without reorganizing its window. */
+export async function autoGroupTab(
+  tabId: number,
+  dependencies: AutoGroupDependencies = DEFAULT_DEPENDENCIES,
+): Promise<AutoGroupOutcome> {
+  const settings = await dependencies.getSettings();
+  if (!settings.autoGroupNewTabs) return 'disabled';
+
+  return autoGroupTabWithSettings(tabId, settings, dependencies);
+}
+
+/** Groups every eligible tab currently present in a newly created window. */
+export async function autoGroupWindow(
+  windowId: number,
+  dependencies: AutoGroupDependencies = DEFAULT_DEPENDENCIES,
+): Promise<AutoGroupOutcome[]> {
+  const settings = await dependencies.getSettings();
+  if (!settings.autoGroupNewTabs) return ['disabled'];
+
+  const groups = await dependencies.queryWindowGroups(windowId);
+  await Promise.all(
+    groups
+      .filter((group) => group.collapsed)
+      .map((group) => dependencies.updateGroup(group.id, { collapsed: false })),
+  );
+
+  const tabs = await dependencies.queryWindowTabs(windowId);
+  const outcomes: AutoGroupOutcome[] = [];
+  for (const tab of tabs) {
+    if (tab.id === undefined) continue;
+    outcomes.push(
+      await autoGroupTabWithSettings(tab.id, settings, dependencies),
+    );
+  }
+  return outcomes;
+}
+
+async function autoGroupTabWithSettings(
+  tabId: number,
+  settings: ExtensionSettings,
+  dependencies: AutoGroupDependencies,
+): Promise<AutoGroupOutcome> {
+  const tab = await dependencies.getTab(tabId);
+  if (!isEligibleTab(tab)) return 'skipped';
+
+  const classifier = createDefaultClassifier(settings);
+  const classification = await classifier.classify(toBrowserTab(tab));
+  if (classification === null) return 'skipped';
+
+  const windowTabs = await dependencies.queryWindowTabs(tab.windowId);
+  const existingGroupId = await findMatchingGroupId(
+    windowTabs,
+    classification.domain,
+    classifier,
+  );
+
+  if (existingGroupId !== undefined) {
+    await dependencies.groupTab(tabId, existingGroupId);
+    await dependencies.updateGroup(existingGroupId, { collapsed: false });
+    return 'joined';
+  }
+
+  const groupId = await dependencies.groupTab(tabId);
+  await dependencies.updateGroup(groupId, {
+    title: classification.title,
+    color: getStableGroupColor(classification.domain),
+    collapsed: false,
+  });
+  return 'created';
+}
+
+function isEligibleTab(tab: chrome.tabs.Tab): tab is chrome.tabs.Tab & {
+  id: number;
+  url: string;
+} {
+  return (
+    tab.id !== undefined &&
+    tab.pinned !== true &&
+    tab.groupId < 0 &&
+    typeof tab.url === 'string' &&
+    extractHostname(tab.url).length > 0
+  );
+}
+
+async function findMatchingGroupId(
+  tabs: readonly chrome.tabs.Tab[],
+  domain: string,
+  classifier: ReturnType<typeof createDefaultClassifier>,
+): Promise<number | undefined> {
+  for (const tab of tabs) {
+    if (tab.groupId < 0 || tab.id === undefined || tab.url === undefined) {
+      continue;
+    }
+    const classification = await classifier.classify(toBrowserTab(tab));
+    if (classification?.domain === domain) return tab.groupId;
+  }
+  return undefined;
+}
+
+function toBrowserTab(tab: chrome.tabs.Tab) {
+  return {
+    id: tab.id ?? -1,
+    title: tab.title ?? '',
+    url: tab.url ?? '',
+    hostname: extractHostname(tab.url ?? ''),
+  };
+}

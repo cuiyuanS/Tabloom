@@ -1,0 +1,144 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import { DEFAULT_SETTINGS } from '../constants';
+import {
+  AUTO_FREEZE_INACTIVE_MS,
+  freezeInactiveTabs,
+  initializeTabActivity,
+  isTabEligibleForAutoFreeze,
+  type TabActivityTimestamps,
+  type TabFreezeDependencies,
+} from './tabFreezeService';
+
+const NOW = 2_000_000_000;
+const OLD = NOW - AUTO_FREEZE_INACTIVE_MS - 1;
+
+describe('automatic tab freezing', () => {
+  it('accepts only inactive, discardable HTTP(S) tabs past the threshold', () => {
+    expect(isTabEligibleForAutoFreeze(createTab(), OLD, NOW)).toBe(true);
+  });
+
+  it.each([
+    { active: true },
+    { pinned: true },
+    { audible: true },
+    { discarded: true },
+    { autoDiscardable: false },
+    { url: 'chrome://settings/' },
+    { url: 'chrome-extension://extension-id/newtab.html' },
+  ])('rejects protected or internal tabs: %o', (overrides) => {
+    expect(isTabEligibleForAutoFreeze(createTab(overrides), OLD, NOW)).toBe(
+      false,
+    );
+  });
+
+  it('rejects tabs without an activity timestamp or below the threshold', () => {
+    expect(isTabEligibleForAutoFreeze(createTab(), undefined, NOW)).toBe(false);
+    expect(
+      isTabEligibleForAutoFreeze(
+        createTab(),
+        NOW - AUTO_FREEZE_INACTIVE_MS + 1,
+        NOW,
+      ),
+    ).toBe(false);
+  });
+
+  it('does no tab work while the preference is disabled', async () => {
+    const dependencies = createDependencies({ enabled: false });
+
+    await expect(freezeInactiveTabs(dependencies)).resolves.toBe(0);
+    expect(dependencies.queryTabs).not.toHaveBeenCalled();
+  });
+
+  it('discards only eligible inactive tabs', async () => {
+    const dependencies = createDependencies({
+      tabs: [
+        createTab({ id: 1 }),
+        createTab({ id: 2, active: true }),
+        createTab({ id: 3, pinned: true }),
+      ],
+      activity: { '1': OLD, '2': OLD, '3': OLD },
+    });
+
+    await expect(freezeInactiveTabs(dependencies)).resolves.toBe(1);
+    expect(dependencies.discardTab).toHaveBeenCalledTimes(1);
+    expect(dependencies.discardTab).toHaveBeenCalledWith(1);
+  });
+
+  it('seeds new tabs instead of freezing them immediately', async () => {
+    const dependencies = createDependencies({
+      tabs: [createTab({ id: 4 })],
+      activity: {},
+    });
+
+    await expect(freezeInactiveTabs(dependencies)).resolves.toBe(0);
+    expect(dependencies.discardTab).not.toHaveBeenCalled();
+    expect(dependencies.writeActivity).toHaveBeenCalledWith({ '4': NOW });
+  });
+
+  it('continues when a tab changes state during the discard pass', async () => {
+    const dependencies = createDependencies({
+      tabs: [createTab({ id: 1 }), createTab({ id: 2 })],
+      activity: { '1': OLD, '2': OLD },
+    });
+    vi.mocked(dependencies.discardTab)
+      .mockRejectedValueOnce(new Error('Tab became active'))
+      .mockResolvedValueOnce(createTab({ id: 2, discarded: true }));
+
+    await expect(freezeInactiveTabs(dependencies)).resolves.toBe(1);
+    expect(dependencies.discardTab).toHaveBeenCalledTimes(2);
+  });
+
+  it('initializes current tabs and prunes closed tab records', async () => {
+    const dependencies = createDependencies({
+      tabs: [createTab({ id: 2 })],
+      activity: { '1': OLD },
+    });
+
+    await initializeTabActivity(dependencies);
+
+    expect(dependencies.writeActivity).toHaveBeenCalledWith({ '2': NOW });
+  });
+});
+
+interface DependencyOverrides {
+  enabled?: boolean;
+  tabs?: chrome.tabs.Tab[];
+  activity?: TabActivityTimestamps;
+}
+
+function createDependencies(
+  overrides: DependencyOverrides = {},
+): TabFreezeDependencies {
+  const activity = { ...(overrides.activity ?? {}) };
+  return {
+    getSettings: vi.fn(() =>
+      Promise.resolve({
+        ...DEFAULT_SETTINGS,
+        autoFreezeTabs: overrides.enabled ?? true,
+      }),
+    ),
+    queryTabs: vi.fn(() => Promise.resolve(overrides.tabs ?? [])),
+    discardTab: vi.fn((tabId: number) =>
+      Promise.resolve(createTab({ id: tabId, discarded: true })),
+    ),
+    readActivity: vi.fn(() => Promise.resolve(activity)),
+    writeActivity: vi.fn(() => Promise.resolve()),
+    now: vi.fn(() => NOW),
+  };
+}
+
+function createTab(overrides: Partial<chrome.tabs.Tab> = {}): chrome.tabs.Tab {
+  return {
+    id: 1,
+    windowId: 1,
+    groupId: -1,
+    active: false,
+    pinned: false,
+    audible: false,
+    discarded: false,
+    autoDiscardable: true,
+    url: 'https://example.com/',
+    ...overrides,
+  } as chrome.tabs.Tab;
+}

@@ -1,0 +1,95 @@
+import { useEffect } from 'react';
+
+import { DEFAULT_SETTINGS, STORAGE_KEYS } from '../constants';
+import type { AccentTheme, ExtensionSettings, ThemeMode } from '../types';
+
+const DARK_SCHEME_QUERY = '(prefers-color-scheme: dark)';
+
+/** Applies the synchronized Tabloom theme to the current extension document. */
+export function useTheme(): void {
+  useEffect(() => {
+    let active = true;
+    let themeMode: ThemeMode = DEFAULT_SETTINGS.themeMode;
+    const mediaQuery = window.matchMedia(DARK_SCHEME_QUERY);
+
+    const applyTheme = (accentTheme: AccentTheme): void => {
+      if (!active) return;
+      const resolvedTheme = resolveThemeMode(themeMode, mediaQuery.matches);
+      document.documentElement.dataset.theme = resolvedTheme;
+      document.documentElement.dataset.accent = accentTheme;
+      document.documentElement.style.colorScheme = resolvedTheme;
+    };
+
+    const loadTheme = async (): Promise<void> => {
+      try {
+        const stored = await chrome.storage.sync.get(STORAGE_KEYS.settings);
+        const settings = stored[STORAGE_KEYS.settings] as
+          Partial<ExtensionSettings> | undefined;
+        themeMode = isThemeMode(settings?.themeMode)
+          ? settings.themeMode
+          : DEFAULT_SETTINGS.themeMode;
+        applyTheme(
+          isAccentTheme(settings?.accentTheme)
+            ? settings.accentTheme
+            : DEFAULT_SETTINGS.accentTheme,
+        );
+      } catch {
+        applyTheme(DEFAULT_SETTINGS.accentTheme);
+      }
+    };
+
+    const getCurrentAccent = (): AccentTheme => {
+      const value = document.documentElement.dataset.accent;
+      return isAccentTheme(value) ? value : DEFAULT_SETTINGS.accentTheme;
+    };
+    const handleSchemeChange = (): void => {
+      if (themeMode === 'auto') applyTheme(getCurrentAccent());
+    };
+    const handleStorageChange = (
+      changes: Record<string, chrome.storage.StorageChange>,
+      areaName: string,
+    ): void => {
+      if (areaName !== 'sync') return;
+      const next = changes[STORAGE_KEYS.settings]?.newValue as
+        Partial<ExtensionSettings> | undefined;
+      if (next === undefined) return;
+      themeMode = isThemeMode(next.themeMode)
+        ? next.themeMode
+        : DEFAULT_SETTINGS.themeMode;
+      applyTheme(
+        isAccentTheme(next.accentTheme)
+          ? next.accentTheme
+          : DEFAULT_SETTINGS.accentTheme,
+      );
+    };
+    void loadTheme();
+    mediaQuery.addEventListener('change', handleSchemeChange);
+    chrome.storage.onChanged.addListener(handleStorageChange);
+    return () => {
+      active = false;
+      mediaQuery.removeEventListener('change', handleSchemeChange);
+      chrome.storage.onChanged.removeListener(handleStorageChange);
+    };
+  }, []);
+}
+
+/** Resolves automatic mode from the browser's preferred color scheme. */
+export function resolveThemeMode(
+  mode: ThemeMode,
+  prefersDark: boolean,
+): Exclude<ThemeMode, 'auto'> {
+  return mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+}
+
+function isThemeMode(value: unknown): value is ThemeMode {
+  return value === 'auto' || value === 'light' || value === 'dark';
+}
+
+function isAccentTheme(value: unknown): value is AccentTheme {
+  return (
+    value === 'teal' ||
+    value === 'blue' ||
+    value === 'coral' ||
+    value === 'violet'
+  );
+}

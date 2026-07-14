@@ -1,17 +1,22 @@
 import type { DashboardTab, NewTabSnapshot, SavedTab } from '../newtab/types';
+import type { QuickLink } from '../types';
 import { countDuplicateTabs, groupDashboardTabs } from '../newtab/newTabLogic';
 import { extractHostname } from '../utils/domain';
 import { normalizeError } from '../utils/error';
+import { getSettings, updateSettings } from './storageService';
 
 const SAVED_TABS_KEY = 'smartTabGroups.savedTabs.v1';
 
 /** Loads all open web tabs and synchronized saved items for the new-tab dashboard. */
 export async function getNewTabSnapshot(): Promise<NewTabSnapshot> {
   try {
-    const chromeTabs = await chrome.tabs.query({});
+    const [chromeTabs, savedTabs, settings] = await Promise.all([
+      chrome.tabs.query({}),
+      getSavedTabs(),
+      getSettings(),
+    ]);
     const ownNewTabIds = getOwnNewTabIds(chromeTabs);
     const tabs = chromeTabs.flatMap(toDashboardTab);
-    const savedTabs = await getSavedTabs();
 
     return {
       tabs,
@@ -19,10 +24,23 @@ export async function getNewTabSnapshot(): Promise<NewTabSnapshot> {
       duplicateCount: countDuplicateTabs(tabs),
       duplicateNewTabCount: Math.max(0, ownNewTabIds.length - 1),
       savedTabs,
+      quickLinks: settings.quickLinks,
     };
   } catch (error: unknown) {
     throw normalizeError(error, 'NEW_TAB_SNAPSHOT_FAILED');
   }
+}
+
+/** Opens a synchronized quick link in a new active tab. */
+export async function openQuickLink(link: QuickLink): Promise<void> {
+  await chrome.tabs.create({ url: link.url, active: true });
+}
+
+/** Replaces the synchronized quick-launch collection. */
+export async function setQuickLinks(
+  links: readonly QuickLink[],
+): Promise<void> {
+  await updateSettings({ quickLinks: links.map((link) => ({ ...link })) });
 }
 
 /** Activates a tab and focuses the Chrome window containing it. */
@@ -283,4 +301,6 @@ export const newTabService = {
   restoreSavedTab,
   openSavedTab,
   deleteSavedTab,
+  openQuickLink,
+  setQuickLinks,
 };

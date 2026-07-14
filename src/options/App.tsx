@@ -1,0 +1,600 @@
+import {
+  AlertCircle,
+  Check,
+  EyeOff,
+  LoaderCircle,
+  Plus,
+  RotateCcw,
+  Save,
+  SunMoon,
+  ShieldOff,
+  Tags,
+  Trash2,
+} from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { useLanguage } from '../hooks/useLanguage';
+import { useTheme } from '../hooks/useTheme';
+import type { OptionsMessages } from '../i18n';
+import { getSettings, updateSettings } from '../services/storageService';
+import type {
+  AccentTheme,
+  CustomRule,
+  ExtensionSettings,
+  ThemeMode,
+} from '../types';
+import {
+  hasDuplicateDomain,
+  normalizeCustomRule,
+  normalizeDomainInput,
+} from './ruleLogic';
+
+type DomainListKey = 'ignoredDomains' | 'blockedDomains';
+type Notice = 'saved' | 'error' | null;
+
+/** Renders the synchronized domain rule management page. */
+export function App(): React.JSX.Element {
+  useTheme();
+  const { language, messages, setLanguage } = useLanguage();
+  const copy = messages.options;
+  const [savedSettings, setSavedSettings] = useState<ExtensionSettings | null>(
+    null,
+  );
+  const [draft, setDraft] = useState<ExtensionSettings | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState<Notice>(null);
+
+  useEffect(() => {
+    let active = true;
+    const load = async (): Promise<void> => {
+      try {
+        const settings = await getSettings();
+        if (!active) return;
+        setSavedSettings(settings);
+        setDraft(settings);
+      } catch {
+        if (active) setNotice('error');
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const dirty = useMemo(
+    () =>
+      draft !== null &&
+      savedSettings !== null &&
+      serializeRules(draft) !== serializeRules(savedSettings),
+    [draft, savedSettings],
+  );
+
+  useEffect(() => {
+    if (dirty) setNotice(null);
+  }, [dirty]);
+
+  const save = async (): Promise<void> => {
+    if (draft === null || !dirty) return;
+    setSaving(true);
+    setNotice(null);
+    try {
+      const settings = await updateSettings({
+        ignoredDomains: draft.ignoredDomains,
+        blockedDomains: draft.blockedDomains,
+        customRules: draft.customRules,
+        themeMode: draft.themeMode,
+        accentTheme: draft.accentTheme,
+      });
+      setSavedSettings(settings);
+      setDraft(settings);
+      setNotice('saved');
+    } catch {
+      setNotice('error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <main className="options-loading" aria-label={copy.loading}>
+        <LoaderCircle className="spin" />
+        <span>{copy.loading}</span>
+      </main>
+    );
+  }
+
+  if (draft === null || savedSettings === null) {
+    return (
+      <main className="options-loading error" role="alert">
+        <AlertCircle />
+        <span>{copy.loadError}</span>
+      </main>
+    );
+  }
+
+  const allDomains = [
+    ...draft.ignoredDomains,
+    ...draft.blockedDomains,
+    ...draft.customRules.map((rule) => rule.domain),
+  ];
+
+  return (
+    <main className="options-shell">
+      <header className="options-header">
+        <div className="options-brand">
+          <span className="options-mark" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
+          <strong>{messages.newTab.appName}</strong>
+        </div>
+        <LanguageSwitcher
+          label={messages.languageControl}
+          language={language}
+          onChange={(value) => void setLanguage(value)}
+        />
+      </header>
+
+      <div className="options-content">
+        <div className="options-intro">
+          <div>
+            <span className="eyebrow">{copy.eyebrow}</span>
+            <h1>{copy.title}</h1>
+            <p>{copy.description}</p>
+          </div>
+          <div className={`save-state ${dirty ? 'dirty' : ''}`}>
+            {dirty ? <AlertCircle /> : <Check />}
+            {dirty ? copy.unsaved : copy.saved}
+          </div>
+        </div>
+
+        <AppearanceSection
+          settings={draft}
+          copy={copy}
+          onThemeModeChange={(themeMode) =>
+            setDraft((current) =>
+              current === null ? current : { ...current, themeMode },
+            )
+          }
+          onAccentChange={(accentTheme) =>
+            setDraft((current) =>
+              current === null ? current : { ...current, accentTheme },
+            )
+          }
+        />
+
+        <DomainRuleSection
+          icon={<EyeOff />}
+          title={copy.ignoredTitle}
+          description={copy.ignoredDescription}
+          emptyLabel={copy.emptyIgnored}
+          domains={draft.ignoredDomains}
+          allDomains={allDomains}
+          copy={copy}
+          onAdd={(domain) =>
+            setDraft((current) =>
+              current === null
+                ? current
+                : {
+                    ...current,
+                    ignoredDomains: [...current.ignoredDomains, domain],
+                  },
+            )
+          }
+          onRemove={(domain) =>
+            removeDomain(setDraft, 'ignoredDomains', domain)
+          }
+        />
+
+        <DomainRuleSection
+          icon={<ShieldOff />}
+          title={copy.blockedTitle}
+          description={copy.blockedDescription}
+          emptyLabel={copy.emptyBlocked}
+          domains={draft.blockedDomains}
+          allDomains={allDomains}
+          copy={copy}
+          onAdd={(domain) =>
+            setDraft((current) =>
+              current === null
+                ? current
+                : {
+                    ...current,
+                    blockedDomains: [...current.blockedDomains, domain],
+                  },
+            )
+          }
+          onRemove={(domain) =>
+            removeDomain(setDraft, 'blockedDomains', domain)
+          }
+        />
+
+        <CustomRuleSection
+          rules={draft.customRules}
+          allDomains={allDomains}
+          copy={copy}
+          onAdd={(rule) =>
+            setDraft((current) =>
+              current === null
+                ? current
+                : { ...current, customRules: [...current.customRules, rule] },
+            )
+          }
+          onRemove={(domain) =>
+            setDraft((current) =>
+              current === null
+                ? current
+                : {
+                    ...current,
+                    customRules: current.customRules.filter(
+                      (rule) => rule.domain !== domain,
+                    ),
+                  },
+            )
+          }
+        />
+
+        <footer className="options-actions">
+          <div aria-live="polite">
+            {notice === 'saved' ? (
+              <span className="notice success">
+                <Check /> {copy.saved}
+              </span>
+            ) : null}
+            {notice === 'error' ? (
+              <span className="notice error">
+                <AlertCircle /> {copy.saveError}
+              </span>
+            ) : null}
+          </div>
+          <button
+            className="secondary-button"
+            type="button"
+            disabled={!dirty || saving}
+            onClick={() => {
+              setDraft(savedSettings);
+              setNotice(null);
+            }}
+          >
+            <RotateCcw /> {copy.resetChanges}
+          </button>
+          <button
+            className="primary-button"
+            type="button"
+            disabled={!dirty || saving}
+            onClick={() => void save()}
+          >
+            {saving ? <LoaderCircle className="spin" /> : <Save />}
+            {copy.saveChanges}
+          </button>
+        </footer>
+      </div>
+    </main>
+  );
+}
+
+interface AppearanceSectionProps {
+  settings: ExtensionSettings;
+  copy: OptionsMessages;
+  onThemeModeChange: (mode: ThemeMode) => void;
+  onAccentChange: (accent: AccentTheme) => void;
+}
+
+function AppearanceSection({
+  settings,
+  copy,
+  onThemeModeChange,
+  onAccentChange,
+}: AppearanceSectionProps): React.JSX.Element {
+  const modes: readonly { value: ThemeMode; label: string }[] = [
+    { value: 'auto', label: copy.themeAuto },
+    { value: 'light', label: copy.themeLight },
+    { value: 'dark', label: copy.themeDark },
+  ];
+  const accents: readonly { value: AccentTheme; label: string }[] = [
+    { value: 'teal', label: copy.accentTeal },
+    { value: 'blue', label: copy.accentBlue },
+    { value: 'coral', label: copy.accentCoral },
+    { value: 'violet', label: copy.accentViolet },
+  ];
+
+  return (
+    <section className="rule-section appearance-section">
+      <div className="rule-heading">
+        <span className="section-icon appearance" aria-hidden="true">
+          <SunMoon />
+        </span>
+        <div>
+          <h2>{copy.appearanceTitle}</h2>
+          <p>{copy.appearanceDescription}</p>
+        </div>
+      </div>
+      <div className="appearance-editor">
+        <div>
+          <span className="control-label">{copy.themeModeLabel}</span>
+          <div
+            className="theme-mode-control"
+            role="group"
+            aria-label={copy.themeModeLabel}
+          >
+            {modes.map((mode) => (
+              <button
+                type="button"
+                className={settings.themeMode === mode.value ? 'active' : ''}
+                aria-pressed={settings.themeMode === mode.value}
+                key={mode.value}
+                onClick={() => onThemeModeChange(mode.value)}
+              >
+                {mode.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <span className="control-label">{copy.accentLabel}</span>
+          <div
+            className="accent-control"
+            role="group"
+            aria-label={copy.accentLabel}
+          >
+            {accents.map((accent) => (
+              <button
+                type="button"
+                className={
+                  settings.accentTheme === accent.value ? 'active' : ''
+                }
+                aria-label={accent.label}
+                aria-pressed={settings.accentTheme === accent.value}
+                data-swatch={accent.value}
+                key={accent.value}
+                onClick={() => onAccentChange(accent.value)}
+              >
+                <span aria-hidden="true" />
+                {accent.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+interface DomainRuleSectionProps {
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  emptyLabel: string;
+  domains: readonly string[];
+  allDomains: readonly string[];
+  copy: OptionsMessages;
+  onAdd: (domain: string) => void;
+  onRemove: (domain: string) => void;
+}
+
+function DomainRuleSection({
+  icon,
+  title,
+  description,
+  emptyLabel,
+  domains,
+  allDomains,
+  copy,
+  onAdd,
+  onRemove,
+}: DomainRuleSectionProps): React.JSX.Element {
+  const [input, setInput] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const add = (): void => {
+    const domain = normalizeDomainInput(input);
+    if (domain === null) {
+      setError(copy.invalidDomain);
+      return;
+    }
+    if (hasDuplicateDomain(allDomains, domain)) {
+      setError(copy.duplicateDomain);
+      return;
+    }
+    onAdd(domain);
+    setInput('');
+    setError(null);
+  };
+
+  return (
+    <section className="rule-section">
+      <div className="rule-heading">
+        <span className="section-icon" aria-hidden="true">
+          {icon}
+        </span>
+        <div>
+          <h2>{title}</h2>
+          <p>{description}</p>
+          <span>{copy.ruleCount(domains.length)}</span>
+        </div>
+      </div>
+      <div className="rule-editor">
+        <form
+          className="domain-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            add();
+          }}
+        >
+          <input
+            value={input}
+            onChange={(event) => {
+              setInput(event.target.value);
+              setError(null);
+            }}
+            placeholder={copy.domainPlaceholder}
+            aria-label={copy.domainPlaceholder}
+            aria-invalid={error !== null}
+          />
+          <button
+            type="submit"
+            title={copy.addDomain}
+            aria-label={copy.addDomain}
+          >
+            <Plus />
+          </button>
+        </form>
+        {error !== null ? <p className="field-error">{error}</p> : null}
+        <div className="rule-list">
+          {domains.length === 0 ? (
+            <p className="empty-rule-list">{emptyLabel}</p>
+          ) : (
+            domains.map((domain) => (
+              <div className="domain-row" key={domain}>
+                <code>{domain}</code>
+                <button
+                  type="button"
+                  title={copy.removeDomain(domain)}
+                  aria-label={copy.removeDomain(domain)}
+                  onClick={() => onRemove(domain)}
+                >
+                  <Trash2 />
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+interface CustomRuleSectionProps {
+  rules: readonly CustomRule[];
+  allDomains: readonly string[];
+  copy: OptionsMessages;
+  onAdd: (rule: CustomRule) => void;
+  onRemove: (domain: string) => void;
+}
+
+function CustomRuleSection({
+  rules,
+  allDomains,
+  copy,
+  onAdd,
+  onRemove,
+}: CustomRuleSectionProps): React.JSX.Element {
+  const [domain, setDomain] = useState('');
+  const [groupName, setGroupName] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const add = (): void => {
+    const rule = normalizeCustomRule(domain, groupName);
+    if (rule === null) {
+      setError(copy.invalidRule);
+      return;
+    }
+    if (hasDuplicateDomain(allDomains, rule.domain)) {
+      setError(copy.duplicateDomain);
+      return;
+    }
+    onAdd(rule);
+    setDomain('');
+    setGroupName('');
+    setError(null);
+  };
+
+  return (
+    <section className="rule-section">
+      <div className="rule-heading">
+        <span className="section-icon custom" aria-hidden="true">
+          <Tags />
+        </span>
+        <div>
+          <h2>{copy.customTitle}</h2>
+          <p>{copy.customDescription}</p>
+          <span>{copy.ruleCount(rules.length)}</span>
+        </div>
+      </div>
+      <div className="rule-editor">
+        <form
+          className="custom-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            add();
+          }}
+        >
+          <input
+            value={domain}
+            onChange={(event) => {
+              setDomain(event.target.value);
+              setError(null);
+            }}
+            placeholder={copy.domainPlaceholder}
+            aria-label={copy.domainPlaceholder}
+            aria-invalid={error !== null}
+          />
+          <input
+            value={groupName}
+            onChange={(event) => {
+              setGroupName(event.target.value);
+              setError(null);
+            }}
+            placeholder={copy.groupNamePlaceholder}
+            aria-label={copy.groupNamePlaceholder}
+            aria-invalid={error !== null}
+          />
+          <button type="submit" title={copy.addRule} aria-label={copy.addRule}>
+            <Plus />
+          </button>
+        </form>
+        {error !== null ? <p className="field-error">{error}</p> : null}
+        <div className="rule-list custom-rules">
+          {rules.length === 0 ? (
+            <p className="empty-rule-list">{copy.emptyRules}</p>
+          ) : (
+            rules.map((rule) => (
+              <div className="custom-row" key={rule.domain}>
+                <code>{rule.domain}</code>
+                <span aria-hidden="true">→</span>
+                <strong>{rule.groupName}</strong>
+                <button
+                  type="button"
+                  title={copy.removeRule(rule.domain)}
+                  aria-label={copy.removeRule(rule.domain)}
+                  onClick={() => onRemove(rule.domain)}
+                >
+                  <Trash2 />
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function removeDomain(
+  setDraft: React.Dispatch<React.SetStateAction<ExtensionSettings | null>>,
+  key: DomainListKey,
+  domain: string,
+): void {
+  setDraft((current) =>
+    current === null
+      ? current
+      : { ...current, [key]: current[key].filter((item) => item !== domain) },
+  );
+}
+
+function serializeRules(settings: ExtensionSettings): string {
+  return JSON.stringify({
+    ignoredDomains: settings.ignoredDomains,
+    blockedDomains: settings.blockedDomains,
+    customRules: settings.customRules,
+    themeMode: settings.themeMode,
+    accentTheme: settings.accentTheme,
+  });
+}
