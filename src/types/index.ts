@@ -1,0 +1,81 @@
+export type TabGroupColor =
+  | 'grey'
+  | 'blue'
+  | 'red'
+  | 'yellow'
+  | 'green'
+  | 'pink'
+  | 'purple'
+  | 'cyan'
+  | 'orange';
+
+export interface BrowserTab {
+  id: number;
+  title: string;
+  url: string;
+  hostname: string;
+}
+
+export interface DomainGroup {
+  domain: string;
+  title: string;
+  color: TabGroupColor;
+  tabs: number[];
+}
+
+export interface CustomRule {
+  domain: string;
+  groupName: string;
+}
+
+export interface ExtensionSettings {
+  rememberColors: boolean;
+  collapseGroups: boolean;
+  autoGroupNewTabs: boolean;
+  ignoredDomains: string[];
+  blockedDomains: string[];
+  customRules: CustomRule[];
+}
+
+export interface GroupingSummary {
+  tabCount: number;
+  groupCount: number;
+  groupedTabCount: number;
+}
+
+export interface PopupState extends GroupingSummary {
+  settings: ExtensionSettings;
+}
+
+export interface ClassificationResult {
+  domain: string;
+  title: string;
+}
+
+export interface Classifier {
+  /** Classifies a browser tab, or returns null when it should not be grouped. */
+  classify(
+    tab: BrowserTab,
+  ): ClassificationResult | null | Promise<ClassificationResult | null>;
+}
+
+export type ExtensionRequest =
+  | { type: 'GROUP_CURRENT_WINDOW'; settings?: Partial<ExtensionSettings> }
+  | { type: 'GET_POPUP_STATE' }
+  | { type: 'GET_SETTINGS' }
+  | { type: 'UPDATE_SETTINGS'; settings: Partial<ExtensionSettings> };
+
+export type ExtensionResponse<T = undefined> =
+  { ok: true; data: T } | { ok: false; error: string };
+
+/** Error type used at extension service boundaries. */
+export class ExtensionError extends Error {
+  public readonly code: string;
+
+  /** Creates an extension error with a stable machine-readable code. */
+  public constructor(code: string, message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = 'ExtensionError';
+    this.code = code;
+  }
+}

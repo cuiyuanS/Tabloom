@@ -1,0 +1,233 @@
+# Tabloom｜页序
+
+一个干净、快速的 Chrome 标签页工作台。按网站整理所有窗口中的标签页，清理重复页面，并把暂时不看的内容留到稍后处理。
+
+A clean, fast tab workspace for Chrome. Organize tabs across windows by site, remove duplicates, and save pages for later.
+
+[中文](#中文) | [English](#english)
+
+---
+
+## 中文
+
+### 功能特性
+
+- 在整洁的网格中查看所有窗口的标签页，并按网站域名自动归组
+- 将 Gmail 收件箱、X 首页、YouTube、LinkedIn 和 GitHub 首页集中到“常用入口”
+- 点击任意标签页即可跳转到对应窗口，不会重复打开页面
+- 检测完全相同的网址，并支持一键清理重复标签页
+- 单独关闭标签页，或一次关闭整个网站分组
+- 将页面保存到“稍后阅读”，通过待处理清单和归档继续管理
+- 单独显示 localhost 端口，方便区分同时运行的本地开发项目
+- 每组默认展示前 8 个标签页，可点击展开其余内容
+- 支持中文和英文界面，默认跟随 Chrome 的界面语言
+- 支持微信和支付宝打赏
+- 无业务服务器、无外部 API 调用，扩展不会把标签页数据发送给作者
+
+### 使用编程代理安装
+
+把下面的仓库地址发送给 Claude Code、Codex 等编程代理，并告诉它：
+
+> 安装这个 Chrome 扩展，完成构建后告诉我应该在 `chrome://extensions` 中选择哪个目录。
+
+```text
+https://github.com/cuiyuanS/Tabloom
+```
+
+代理会完成下载、依赖安装和构建，并引导你在 Chrome 中加载扩展。通常约需 1 分钟。
+
+### 安装 Release 成品（推荐）
+
+此方式不需要 Node.js 或 npm。
+
+1. 打开仓库的 [Releases](https://github.com/cuiyuanS/Tabloom/releases) 页面。
+2. 下载最新版本的扩展压缩包并解压。
+3. 在 Chrome 地址栏打开 `chrome://extensions`。
+4. 开启右上角的“开发者模式”。
+5. 点击“加载已解压的扩展程序”。
+6. 选择刚才解压得到、内部直接包含 `manifest.json` 的文件夹。
+7. 打开一个新标签页，即可看到页序。
+
+> 发布者需要把 `npm run build` 生成的 `dist` 文件夹打包并上传到 GitHub Release。
+
+### 从源码手动安装
+
+要求：Node.js 20 或更高版本、Chrome 116 或更高版本。
+
+1. 克隆仓库：
+
+   ```bash
+   git clone https://github.com/cuiyuanS/Tabloom.git
+   cd Tabloom
+   ```
+
+2. 安装依赖并构建：
+
+   ```bash
+   npm install
+   npm run build
+   ```
+
+3. 在 Chrome 地址栏打开 `chrome://extensions`。
+4. 开启右上角的“开发者模式”。
+5. 点击“加载已解压的扩展程序”。
+6. 选择仓库内生成的 `dist` 文件夹。不要选择仓库根目录。
+7. 打开一个新标签页，即可开始使用。
+
+更新代码后，重新运行 `npm run build`，然后在扩展管理页点击页序卡片上的“重新加载”按钮。
+
+### 使用方式
+
+```text
+打开新标签页
+  -> 页序按网站整理所有窗口中的标签页
+  -> Gmail、X 等首页进入“常用入口”
+  -> 点击标题跳转到对应标签页
+  -> 清理重复页面或关闭不再需要的分组
+  -> 关闭前可把页面保存到“稍后阅读”
+```
+
+工具栏图标还提供当前窗口的统计信息和手动分组功能。
+
+### 隐私说明
+
+页序的功能全部在 Chrome 扩展内部运行，不使用作者的服务器，也不会向作者发送浏览记录、标签页标题或网址。设置与“稍后阅读”数据保存在 `chrome.storage.sync` 中；如果你启用了 Chrome 同步，Chrome 可能按照你的账号设置在设备之间同步这些数据。
+
+---
+
+## English
+
+### Features
+
+- See tabs from every Chrome window in a clean grid, grouped by domain
+- Collect Gmail inbox, X home, YouTube, LinkedIn, and GitHub homepages in a single Launchpads group
+- Click any tab to jump to it across windows without opening a duplicate
+- Detect exact duplicate URLs and remove redundant tabs with one click
+- Close individual tabs or an entire domain group
+- Save pages for later in a checklist with queue and archive views
+- Keep localhost ports visible so local development projects are easy to tell apart
+- Show the first eight tabs in each group and expand the rest on demand
+- Switch between English and Simplified Chinese; the initial language follows Chrome
+- Support the author through WeChat Pay or Alipay
+- Run without an application server or external API calls; tab data is never sent to the author
+
+### Install with a coding agent
+
+Send this repository to Claude Code, Codex, or another coding agent and say:
+
+> Install this Chrome extension. Build it, then tell me which folder to select in `chrome://extensions`.
+
+```text
+https://github.com/cuiyuanS/Tabloom
+```
+
+The agent can clone the repository, install dependencies, build the extension, and walk you through loading it in Chrome. It usually takes about one minute.
+
+### Install a release build (recommended)
+
+This method does not require Node.js or npm.
+
+1. Open the repository's [Releases](https://github.com/cuiyuanS/Tabloom/releases) page.
+2. Download and extract the latest extension archive.
+3. Open `chrome://extensions` in Chrome.
+4. Enable **Developer mode** using the toggle in the top-right corner.
+5. Click **Load unpacked**.
+6. Select the extracted folder that directly contains `manifest.json`.
+7. Open a new tab to start using Tabloom.
+
+> Maintainers must package the `dist` folder produced by `npm run build` and attach it to the GitHub Release.
+
+### Manual setup from source
+
+Requirements: Node.js 20 or newer and Chrome 116 or newer.
+
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/cuiyuanS/Tabloom.git
+   cd Tabloom
+   ```
+
+2. Install dependencies and create a production build:
+
+   ```bash
+   npm install
+   npm run build
+   ```
+
+3. Open `chrome://extensions` in Chrome.
+4. Enable **Developer mode** in the top-right corner.
+5. Click **Load unpacked**.
+6. Select the generated `dist` folder inside the repository. Do not select the repository root.
+7. Open a new tab to start using Tabloom.
+
+After updating the source, run `npm run build` again and click **Reload** on the Tabloom card in `chrome://extensions`.
+
+### How it works
+
+```text
+Open a new tab
+  -> Tabloom groups tabs from every window by domain
+  -> Homepages such as Gmail and X move into Launchpads
+  -> Click a title to jump to its existing tab
+  -> Remove duplicates or close groups you no longer need
+  -> Save pages for later before closing them
+```
+
+The toolbar popup also provides current-window statistics and manual tab grouping.
+
+### Privacy
+
+Tabloom runs entirely inside the Chrome extension. It does not use the author's servers and does not send browsing history, tab titles, or URLs to the author. Settings and saved pages use `chrome.storage.sync`; when Chrome Sync is enabled, Chrome may synchronize this data between devices according to your account settings.
+
+---
+
+## Tech stack / 技术栈
+
+| Area / 模块               | Technology / 技术            |
+| ------------------------- | ---------------------------- |
+| Extension / 扩展          | Chrome Manifest V3 + CRXJS   |
+| Interface / 界面          | React 18 + TypeScript        |
+| Build / 构建              | Vite 5                       |
+| Styling / 样式            | Tailwind CSS + component CSS |
+| State / 状态              | Zustand + React state        |
+| Domain parsing / 域名解析 | tldts                        |
+| Storage / 存储            | `chrome.storage.sync`        |
+| Icons / 图标              | Lucide React                 |
+| Tests / 测试              | Vitest + ESLint + TypeScript |
+
+## Development / 开发
+
+```bash
+npm install
+npm run dev
+```
+
+Load the generated `dist` folder in `chrome://extensions`. The development build updates while Vite is running.
+
+在 `chrome://extensions` 中加载生成的 `dist` 文件夹。Vite 运行期间，开发构建会持续更新。
+
+### Publish a release / 发布版本
+
+1. Run `npm ci` and `npm run build` / 运行 `npm ci` 和 `npm run build`。
+2. Compress the contents of `dist` into a ZIP archive while keeping `manifest.json` at the archive root / 将 `dist` 内的内容压缩为 ZIP，并确保 `manifest.json` 位于压缩包根目录。
+3. Create a GitHub Release and attach the ZIP file / 创建 GitHub Release，并上传该 ZIP 文件。
+4. Test the downloaded archive with **Load unpacked** before publishing / 发布前下载该文件，并通过“加载已解压的扩展程序”完成验证。
+
+### Quality checks / 质量检查
+
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run format:check
+npm run build
+```
+
+## Permissions / 权限
+
+| Permission / 权限 | Purpose / 用途                                                            |
+| ----------------- | ------------------------------------------------------------------------- |
+| `tabs`            | Read, focus, close, and group browser tabs / 读取、切换、关闭和整理标签页 |
+| `tabGroups`       | Create and update Chrome tab groups / 创建和更新 Chrome 标签页分组        |
+| `storage`         | Save settings and the reading queue / 保存设置与稍后阅读列表              |

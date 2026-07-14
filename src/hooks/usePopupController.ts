@@ -1,0 +1,135 @@
+import { useCallback, useEffect, useRef } from 'react';
+
+import { getPopupState, groupCurrentWindow } from '../popup/runtimeClient';
+import { DEFAULT_POPUP_SETTINGS, usePopupStore } from '../popup/store';
+import { updateSettings } from '../services/storageService';
+import type { PopupMessages } from '../i18n';
+import type { PopupSettings } from '../popup/types';
+
+const NOTICE_DURATION_MS = 2800;
+
+/** Coordinates popup data, settings persistence, and background requests. */
+export function usePopupController(copy: PopupMessages) {
+  const stats = usePopupStore((state) => state.stats);
+  const settings = usePopupStore((state) => state.settings);
+  const isLoading = usePopupStore((state) => state.isLoading);
+  const isGrouping = usePopupStore((state) => state.isGrouping);
+  const hasLoaded = usePopupStore((state) => state.hasLoaded);
+  const notice = usePopupStore((state) => state.notice);
+  const setStats = usePopupStore((state) => state.setStats);
+  const setSettings = usePopupStore((state) => state.setSettings);
+  const patchSetting = usePopupStore((state) => state.patchSetting);
+  const setLoading = usePopupStore((state) => state.setLoading);
+  const setGrouping = usePopupStore((state) => state.setGrouping);
+  const setHasLoaded = usePopupStore((state) => state.setHasLoaded);
+  const setNotice = usePopupStore((state) => state.setNotice);
+  const noticeTimer = useRef<number | undefined>(undefined);
+
+  const showNotice = useCallback(
+    (kind: 'success' | 'error', message: string) => {
+      window.clearTimeout(noticeTimer.current);
+      setNotice({ kind, message });
+      noticeTimer.current = window.setTimeout(
+        () => setNotice(null),
+        NOTICE_DURATION_MS,
+      );
+    },
+    [setNotice],
+  );
+
+  const refreshStats = useCallback(async () => {
+    try {
+      const popupState = await getPopupState();
+      setStats({
+        tabCount: popupState.tabCount,
+        groupCount: popupState.groupCount,
+      });
+    } catch {
+      showNotice('error', copy.readWindowError);
+    }
+  }, [copy.readWindowError, setStats, showNotice]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function initialize(): Promise<void> {
+      setLoading(true);
+      try {
+        const popupState = await getPopupState();
+        if (!active) return;
+        setSettings({ ...DEFAULT_POPUP_SETTINGS, ...popupState.settings });
+        setStats({
+          tabCount: popupState.tabCount,
+          groupCount: popupState.groupCount,
+        });
+      } catch {
+        if (active) showNotice('error', copy.loadError);
+      } finally {
+        if (active) {
+          setLoading(false);
+          setHasLoaded(true);
+        }
+      }
+    }
+
+    void initialize();
+    return () => {
+      active = false;
+      window.clearTimeout(noticeTimer.current);
+    };
+  }, [
+    copy.loadError,
+    setHasLoaded,
+    setLoading,
+    setSettings,
+    setStats,
+    showNotice,
+  ]);
+
+  const updateSetting = useCallback(
+    async <Key extends keyof PopupSettings>(
+      key: Key,
+      value: PopupSettings[Key],
+    ): Promise<void> => {
+      const previous = settings[key];
+      patchSetting(key, value);
+      try {
+        await updateSettings({ [key]: value });
+      } catch {
+        patchSetting(key, previous);
+        showNotice('error', copy.saveSettingError);
+      }
+    },
+    [copy.saveSettingError, patchSetting, settings, showNotice],
+  );
+
+  const groupTabs = useCallback(async (): Promise<void> => {
+    setGrouping(true);
+    try {
+      const result = await groupCurrentWindow();
+      setStats(result);
+      showNotice(
+        'success',
+        result.groupCount > 0
+          ? copy.grouped(result.groupedTabCount, result.groupCount)
+          : copy.noMatchingTabs,
+      );
+    } catch {
+      showNotice('error', copy.groupError);
+    } finally {
+      setGrouping(false);
+      await refreshStats();
+    }
+  }, [copy, refreshStats, setGrouping, setStats, showNotice]);
+
+  return {
+    stats,
+    settings,
+    isLoading,
+    isGrouping,
+    hasLoaded,
+    notice,
+    groupTabs,
+    updateSetting,
+  };
+}

@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+
+import { getLocalizedGroupTitle, MESSAGES, resolveLanguage } from './index';
+
+describe('interface localization', () => {
+  it('uses the Tabloom and 页序 product names', () => {
+    expect(MESSAGES.en.newTab.appName).toBe('Tabloom');
+    expect(MESSAGES.en.popup.appName).toBe('Tabloom');
+    expect(MESSAGES['zh-CN'].newTab.appName).toBe('页序');
+    expect(MESSAGES['zh-CN'].popup.appName).toBe('页序');
+  });
+
+  it('maps Chinese locale variants to Simplified Chinese', () => {
+    expect(resolveLanguage('zh-CN')).toBe('zh-CN');
+    expect(resolveLanguage('zh-TW')).toBe('zh-CN');
+  });
+
+  it('falls back to English for unsupported languages', () => {
+    expect(resolveLanguage('fr-FR')).toBe('en');
+    expect(resolveLanguage(undefined)).toBe('en');
+  });
+
+  it('localizes special and known Chinese domain groups', () => {
+    expect(
+      getLocalizedGroupTitle('__launchpads__', 'Launchpads', 'zh-CN'),
+    ).toBe('常用入口');
+    expect(getLocalizedGroupTitle('zhihu.com', 'Zhihu', 'zh-CN')).toBe('知乎');
+    expect(getLocalizedGroupTitle('github.com', 'GitHub', 'zh-CN')).toBe(
+      'GitHub',
+    );
+  });
+});

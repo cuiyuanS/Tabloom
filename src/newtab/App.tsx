@@ -1,0 +1,879 @@
+import {
+  Archive,
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  CircleX,
+  Clock3,
+  Coffee,
+  CopyMinus,
+  ExternalLink,
+  Globe2,
+  LoaderCircle,
+  RefreshCw,
+  QrCode,
+  RotateCcw,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { useLanguage } from '../hooks/useLanguage';
+import { getLocalizedGroupDomain, getLocalizedGroupTitle } from '../i18n';
+import type { AppLanguage, NewTabMessages } from '../i18n';
+import { newTabService } from '../services/newTabService';
+import { filterSavedTabs } from './newTabLogic';
+import type {
+  DashboardGroup,
+  DashboardTab,
+  NewTabSnapshot,
+  SavedTab,
+  SavedTabView,
+} from './types';
+
+const INITIAL_SNAPSHOT: NewTabSnapshot = {
+  tabs: [],
+  groups: [],
+  duplicateCount: 0,
+  duplicateNewTabCount: 0,
+  savedTabs: [],
+};
+
+interface ToastState {
+  id: number;
+  message: string;
+  tone: 'success' | 'error';
+}
+
+interface DomainCardProps {
+  copy: NewTabMessages;
+  group: DashboardGroup;
+  language: AppLanguage;
+  expanded: boolean;
+  busy: string | null;
+  onToggle: () => void;
+  onFocus: (tab: DashboardTab) => void;
+  onClose: (tab: DashboardTab) => void;
+  onSave: (tab: DashboardTab) => void;
+  onCloseGroup: (group: DashboardGroup) => void;
+  onDeduplicate: (group: DashboardGroup) => void;
+}
+
+interface SavedPanelProps {
+  copy: NewTabMessages;
+  language: AppLanguage;
+  tabs: SavedTab[];
+  busy: string | null;
+  onComplete: (tab: SavedTab) => void;
+  onRestore: (tab: SavedTab) => void;
+  onOpen: (tab: SavedTab) => void;
+  onDelete: (tab: SavedTab) => void;
+}
+
+/** Renders the cross-window tab command center. */
+export function App(): React.JSX.Element {
+  const { language, messages, setLanguage } = useLanguage();
+  const copy = messages.newTab;
+  const [snapshot, setSnapshot] = useState<NewTabSnapshot>(INITIAL_SNAPSHOT);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [expandedGroups, setExpandedGroups] = useState<ReadonlySet<string>>(
+    new Set(),
+  );
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [donationOpen, setDonationOpen] = useState(false);
+
+  const load = useCallback(
+    async (showLoader = true): Promise<void> => {
+      if (showLoader) {
+        setLoading(true);
+      }
+      try {
+        setSnapshot(await newTabService.getNewTabSnapshot());
+      } catch {
+        setToast({
+          id: Date.now(),
+          message: copy.loadError,
+          tone: 'error',
+        });
+      } finally {
+        setLoading(false);
+      }
+    },
+    [copy.loadError],
+  );
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  useEffect(() => {
+    if (toast === null) {
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setToast(null), 2800);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  const visibleGroups = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
+    if (normalized.length === 0) {
+      return snapshot.groups;
+    }
+    return snapshot.groups.filter((group) => {
+      const localizedTitle = getLocalizedGroupTitle(
+        group.key,
+        group.title,
+        language,
+      );
+      return (
+        localizedTitle.toLowerCase().includes(normalized) ||
+        group.title.toLowerCase().includes(normalized) ||
+        group.domain.toLowerCase().includes(normalized) ||
+        group.tabs.some(
+          (tab) =>
+            tab.title.toLowerCase().includes(normalized) ||
+            tab.url.toLowerCase().includes(normalized),
+        )
+      );
+    });
+  }, [language, query, snapshot.groups]);
+
+  const runAction = useCallback(
+    async (
+      key: string,
+      action: () => Promise<void>,
+      success: string,
+      failure = copy.actionError,
+    ): Promise<void> => {
+      setBusy(key);
+      try {
+        await action();
+        await load(false);
+        setToast({ id: Date.now(), message: success, tone: 'success' });
+      } catch {
+        setToast({
+          id: Date.now(),
+          message: failure,
+          tone: 'error',
+        });
+      } finally {
+        setBusy(null);
+      }
+    },
+    [copy.actionError, load],
+  );
+
+  const date = new Intl.DateTimeFormat(
+    language === 'zh-CN' ? 'zh-CN' : 'en-US',
+    {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+    },
+  ).format(new Date());
+
+  return (
+    <main className="command-center">
+      <header className="command-header">
+        <div className="wordmark" aria-label={copy.appName}>
+          <span className="wordmark-glyph">
+            <span />
+            <span />
+            <span />
+          </span>
+          <span>{copy.appName}</span>
+        </div>
+        <label className="command-search">
+          <Search aria-hidden="true" />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={copy.searchOpenTabs}
+            aria-label={copy.searchOpenTabs}
+          />
+          {query.length > 0 ? (
+            <button
+              type="button"
+              title={copy.clearSearch}
+              aria-label={copy.clearSearch}
+              onClick={() => setQuery('')}
+            >
+              <X />
+            </button>
+          ) : null}
+        </label>
+        <div className="header-meta">
+          <span>{date}</span>
+          <LanguageSwitcher
+            label={messages.languageControl}
+            language={language}
+            onChange={(value) => void setLanguage(value)}
+          />
+          <button
+            className="icon-button coffee-button"
+            type="button"
+            title={copy.supportAuthor}
+            aria-label={copy.supportAuthor}
+            onClick={() => setDonationOpen(true)}
+          >
+            <Coffee />
+          </button>
+          <button
+            className="icon-button"
+            type="button"
+            title={copy.refreshDashboard}
+            aria-label={copy.refreshDashboard}
+            disabled={loading || busy !== null}
+            onClick={() => {
+              void load();
+            }}
+          >
+            <RefreshCw className={loading ? 'spin' : ''} />
+          </button>
+        </div>
+      </header>
+
+      <aside className="metrics-rail" aria-label={copy.browserOverview}>
+        <div className="metric-primary">
+          <span>{copy.openTabs}</span>
+          <strong>{loading ? '--' : snapshot.tabs.length}</strong>
+        </div>
+        <dl className="metric-list">
+          <div>
+            <dt>{copy.domains}</dt>
+            <dd>{snapshot.groups.length}</dd>
+          </div>
+          <div>
+            <dt>{copy.windows}</dt>
+            <dd>{new Set(snapshot.tabs.map((tab) => tab.windowId)).size}</dd>
+          </div>
+          <div>
+            <dt>{copy.duplicates}</dt>
+            <dd>{snapshot.duplicateCount}</dd>
+          </div>
+          <div>
+            <dt>{copy.saved}</dt>
+            <dd>{snapshot.savedTabs.filter((tab) => !tab.completed).length}</dd>
+          </div>
+        </dl>
+        <div className="rail-actions">
+          {snapshot.duplicateCount > 0 ? (
+            <button
+              className="rail-action accent"
+              type="button"
+              disabled={busy !== null}
+              onClick={() => {
+                void runAction(
+                  'duplicates',
+                  async () => {
+                    await newTabService.closeExactDuplicates();
+                  },
+                  copy.exactDuplicatesClosed,
+                );
+              }}
+            >
+              <CopyMinus /> {copy.removeDuplicates}
+            </button>
+          ) : null}
+          {snapshot.duplicateNewTabCount > 0 ? (
+            <button
+              className="rail-action coral"
+              type="button"
+              disabled={busy !== null}
+              onClick={() => {
+                void runAction(
+                  'new-tabs',
+                  async () => {
+                    await newTabService.closeExtraNewTabs();
+                  },
+                  copy.extraTabsClosed,
+                );
+              }}
+            >
+              <CircleX /> {copy.closeExtraTabs(snapshot.duplicateNewTabCount)}
+            </button>
+          ) : null}
+        </div>
+        <p className="rail-note">{copy.acrossWindows}</p>
+      </aside>
+
+      <section className="workspace" aria-labelledby="open-tabs-heading">
+        <div className="section-heading">
+          <div>
+            <span className="eyebrow">{copy.liveWorkspace}</span>
+            <h1 id="open-tabs-heading">{copy.openTabsByDomain}</h1>
+          </div>
+          <span className="result-count">
+            {visibleGroups.length} / {snapshot.groups.length}
+          </span>
+        </div>
+
+        {loading ? (
+          <div className="loading-grid" aria-label={copy.loadingOpenTabs}>
+            {[0, 1, 2, 3].map((item) => (
+              <div className="loading-card" key={item} />
+            ))}
+          </div>
+        ) : visibleGroups.length === 0 ? (
+          <div className="empty-state">
+            <Globe2 />
+            <strong>
+              {query.length > 0 ? copy.noMatchingTabs : copy.noWebTabs}
+            </strong>
+            <span>
+              {query.length > 0 ? copy.tryAnotherSearch : copy.nextPageHint}
+            </span>
+          </div>
+        ) : (
+          <div className="domain-grid">
+            {visibleGroups.map((group) => (
+              <DomainCard
+                copy={copy}
+                key={group.key}
+                group={group}
+                language={language}
+                expanded={expandedGroups.has(group.key)}
+                busy={busy}
+                onToggle={() => {
+                  setExpandedGroups((current) => {
+                    const next = new Set(current);
+                    if (next.has(group.key)) next.delete(group.key);
+                    else next.add(group.key);
+                    return next;
+                  });
+                }}
+                onFocus={(tab) => {
+                  void runAction(
+                    `focus-${tab.id}`,
+                    () => newTabService.focusDashboardTab(tab),
+                    copy.tabFocused,
+                  );
+                }}
+                onClose={(tab) => {
+                  void runAction(
+                    `close-${tab.id}`,
+                    () => newTabService.closeDashboardTabs([tab.id]),
+                    copy.tabClosed,
+                  );
+                }}
+                onSave={(tab) => {
+                  void runAction(
+                    `save-${tab.id}`,
+                    () => newTabService.saveTabForLater(tab),
+                    copy.savedForLater,
+                  );
+                }}
+                onCloseGroup={(selected) => {
+                  void runAction(
+                    `group-${selected.key}`,
+                    () =>
+                      newTabService.closeDashboardTabs(
+                        selected.tabs.map((tab) => tab.id),
+                      ),
+                    copy.tabsClosed(selected.tabs.length),
+                  );
+                }}
+                onDeduplicate={(selected) => {
+                  void runAction(
+                    `dedupe-${selected.key}`,
+                    async () => {
+                      await newTabService.closeGroupDuplicates(selected.tabs);
+                    },
+                    copy.groupDuplicatesClosed(
+                      getLocalizedGroupTitle(
+                        selected.key,
+                        selected.title,
+                        language,
+                      ),
+                    ),
+                  );
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+
+      <SavedPanel
+        copy={copy}
+        language={language}
+        tabs={snapshot.savedTabs}
+        busy={busy}
+        onComplete={(tab) => {
+          void runAction(
+            `complete-${tab.id}`,
+            () => newTabService.setSavedTabCompleted(tab.id, true),
+            copy.movedToArchive,
+          );
+        }}
+        onRestore={(tab) => {
+          void runAction(
+            `restore-${tab.id}`,
+            () => newTabService.restoreSavedTab(tab),
+            copy.restoredAndOpened,
+          );
+        }}
+        onOpen={(tab) => {
+          void runAction(
+            `open-${tab.id}`,
+            () => newTabService.openSavedTab(tab),
+            copy.openedInNewTab,
+          );
+        }}
+        onDelete={(tab) => {
+          void runAction(
+            `delete-${tab.id}`,
+            () => newTabService.deleteSavedTab(tab.id),
+            copy.savedItemDeleted,
+          );
+        }}
+      />
+
+      {busy !== null ? (
+        <div className="busy-indicator">
+          <LoaderCircle className="spin" /> {copy.working}
+        </div>
+      ) : null}
+      {toast !== null ? (
+        <div
+          className={`dashboard-toast ${toast.tone}`}
+          role="status"
+          key={toast.id}
+        >
+          {toast.tone === 'success' ? <Check /> : <CircleX />}
+          {toast.message}
+        </div>
+      ) : null}
+      {donationOpen ? (
+        <DonationModal copy={copy} onClose={() => setDonationOpen(false)} />
+      ) : null}
+    </main>
+  );
+}
+
+interface DonationModalProps {
+  copy: NewTabMessages;
+  onClose: () => void;
+}
+
+type DonationMethod = 'wechat' | 'alipay';
+
+const DONATION_QR: Readonly<Record<DonationMethod, string>> = {
+  // The supplied filenames are reversed relative to the payment branding in
+  // the images, so map each method to the code users can actually scan.
+  wechat: 'alipay.jpg',
+  alipay: 'wechat.jpg',
+};
+
+function DonationModal({
+  copy,
+  onClose,
+}: DonationModalProps): React.JSX.Element {
+  const [method, setMethod] = useState<DonationMethod>('wechat');
+
+  useEffect(() => {
+    const previousFocus = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    const closeButton =
+      document.querySelector<HTMLButtonElement>('.donation-close');
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') onClose();
+    };
+
+    document.body.style.overflow = 'hidden';
+    closeButton?.focus();
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+      if (previousFocus instanceof HTMLElement) previousFocus.focus();
+    };
+  }, [onClose]);
+
+  const methodLabel = method === 'wechat' ? copy.wechatPay : copy.alipay;
+
+  return (
+    <div
+      className="donation-backdrop"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <section
+        className="donation-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="donation-title"
+        aria-describedby="donation-description"
+      >
+        <button
+          className="donation-close"
+          type="button"
+          title={copy.closeDonation}
+          aria-label={copy.closeDonation}
+          onClick={onClose}
+        >
+          <X />
+        </button>
+
+        <div className="donation-heading">
+          <span className="coffee-mark" aria-hidden="true">
+            <Coffee />
+          </span>
+          <div>
+            <span className="eyebrow">CAPPUCCINO FUND</span>
+            <h2 id="donation-title">{copy.donationTitle}</h2>
+            <p id="donation-description">{copy.donationDescription}</p>
+          </div>
+        </div>
+
+        <div
+          className="payment-tabs"
+          role="tablist"
+          aria-label={copy.donationTitle}
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={method === 'wechat'}
+            className={method === 'wechat' ? 'active wechat' : ''}
+            onClick={() => setMethod('wechat')}
+          >
+            <span aria-hidden="true">微</span>
+            {copy.wechatPay}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={method === 'alipay'}
+            className={method === 'alipay' ? 'active alipay' : ''}
+            onClick={() => setMethod('alipay')}
+          >
+            <span aria-hidden="true">支</span>
+            {copy.alipay}
+          </button>
+        </div>
+
+        <div className={`qr-stage ${method}`} role="tabpanel">
+          <DonationQr
+            key={method}
+            src={DONATION_QR[method]}
+            alt={`${methodLabel} QR code`}
+            missingLabel={copy.donationQrMissing}
+          />
+          <strong>{methodLabel}</strong>
+          <span>{copy.scanToSupport}</span>
+        </div>
+
+        <p className="donation-thanks">{copy.donationThanks}</p>
+      </section>
+    </div>
+  );
+}
+
+interface DonationQrProps {
+  src: string;
+  alt: string;
+  missingLabel: string;
+}
+
+function DonationQr({
+  src,
+  alt,
+  missingLabel,
+}: DonationQrProps): React.JSX.Element {
+  const [missing, setMissing] = useState(false);
+
+  if (missing) {
+    return (
+      <div className="qr-missing" role="status">
+        <QrCode />
+        <span>{missingLabel}</span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      className="donation-qr"
+      src={src}
+      alt={alt}
+      onError={() => setMissing(true)}
+    />
+  );
+}
+
+function DomainCard({
+  copy,
+  group,
+  language,
+  expanded,
+  busy,
+  onToggle,
+  onFocus,
+  onClose,
+  onSave,
+  onCloseGroup,
+  onDeduplicate,
+}: DomainCardProps): React.JSX.Element {
+  const shownTabs = expanded ? group.tabs : group.tabs.slice(0, 8);
+  const groupTitle = getLocalizedGroupTitle(group.key, group.title, language);
+  const groupDomain = getLocalizedGroupDomain(
+    group.key,
+    group.domain,
+    language,
+  );
+  const accentIndex =
+    [...group.key].reduce(
+      (sum, character) => sum + character.charCodeAt(0),
+      0,
+    ) % 4;
+  return (
+    <article className={`domain-card accent-${accentIndex}`}>
+      <header className="domain-card-header">
+        <div className="domain-identity">
+          <span className="domain-monogram">
+            {groupTitle.slice(0, 1).toUpperCase()}
+          </span>
+          <div>
+            <h2>{groupTitle}</h2>
+            <p>{groupDomain}</p>
+          </div>
+        </div>
+        <div className="domain-counts">
+          {group.duplicateCount > 0 ? (
+            <span className="dupe-badge">
+              {copy.duplicateBadge(group.duplicateCount)}
+            </span>
+          ) : null}
+          <span>{group.tabs.length}</span>
+          {group.duplicateCount > 0 ? (
+            <button
+              className="icon-button"
+              type="button"
+              title={copy.removeGroupDuplicates(groupTitle)}
+              aria-label={copy.removeGroupDuplicates(groupTitle)}
+              disabled={busy !== null}
+              onClick={() => onDeduplicate(group)}
+            >
+              <CopyMinus />
+            </button>
+          ) : null}
+          <button
+            className="icon-button danger-quiet"
+            type="button"
+            title={copy.closeAllGroupTabs(groupTitle)}
+            aria-label={copy.closeAllGroupTabs(groupTitle)}
+            disabled={busy !== null}
+            onClick={() => onCloseGroup(group)}
+          >
+            <Trash2 />
+          </button>
+        </div>
+      </header>
+      <div className="tab-list">
+        {shownTabs.map((tab) => (
+          <div className="tab-row" key={tab.id}>
+            <button
+              className="tab-main"
+              type="button"
+              title={tab.url}
+              onClick={() => onFocus(tab)}
+            >
+              {tab.faviconUrl.length > 0 ? (
+                <img
+                  src={tab.faviconUrl}
+                  alt=""
+                  onError={(event) => {
+                    event.currentTarget.style.visibility = 'hidden';
+                  }}
+                />
+              ) : (
+                <Globe2 />
+              )}
+              <span>
+                <strong>{tab.title || tab.hostname}</strong>
+                <small>{tab.hostname}</small>
+              </span>
+              <ArrowUpRight />
+            </button>
+            <div className="tab-actions">
+              <button
+                type="button"
+                title={copy.savedForLater}
+                aria-label={copy.saveTabForLater(tab.title)}
+                disabled={busy !== null}
+                onClick={() => onSave(tab)}
+              >
+                <Clock3 />
+              </button>
+              <button
+                type="button"
+                title={copy.closeTab(tab.title)}
+                aria-label={copy.closeTab(tab.title)}
+                disabled={busy !== null}
+                onClick={() => onClose(tab)}
+              >
+                <X />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+      {group.tabs.length > 8 ? (
+        <button className="expand-button" type="button" onClick={onToggle}>
+          {expanded ? <ChevronUp /> : <ChevronDown />}
+          {expanded ? copy.showLess : copy.showMore(group.tabs.length - 8)}
+        </button>
+      ) : null}
+    </article>
+  );
+}
+
+function SavedPanel({
+  copy,
+  language,
+  tabs,
+  busy,
+  onComplete,
+  onRestore,
+  onOpen,
+  onDelete,
+}: SavedPanelProps): React.JSX.Element {
+  const [view, setView] = useState<SavedTabView>('queue');
+  const [query, setQuery] = useState('');
+  const queueCount = tabs.filter((tab) => !tab.completed).length;
+  const archiveCount = tabs.length - queueCount;
+  const shown = filterSavedTabs(tabs, view === 'archive', query);
+
+  return (
+    <aside className="saved-panel" aria-labelledby="saved-heading">
+      <div className="section-heading compact">
+        <div>
+          <span className="eyebrow">{copy.readingQueue}</span>
+          <h2 id="saved-heading">{copy.savedForLaterTitle}</h2>
+        </div>
+        <Clock3 />
+      </div>
+      <div
+        className="saved-tabs"
+        role="tablist"
+        aria-label={copy.savedTabStatus}
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === 'queue'}
+          className={view === 'queue' ? 'active' : ''}
+          onClick={() => setView('queue')}
+        >
+          {copy.queue} <span>{queueCount}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === 'archive'}
+          className={view === 'archive' ? 'active' : ''}
+          onClick={() => setView('archive')}
+        >
+          {copy.archive} <span>{archiveCount}</span>
+        </button>
+      </div>
+      <label className="saved-search">
+        <Search />
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={view === 'queue' ? copy.searchQueue : copy.searchArchive}
+          aria-label={view === 'queue' ? copy.searchQueue : copy.searchArchive}
+        />
+      </label>
+      <div className="saved-list">
+        {shown.length === 0 ? (
+          <div className="saved-empty">
+            <Archive />
+            <strong>
+              {query
+                ? copy.noResults
+                : view === 'queue'
+                  ? copy.queueClear
+                  : copy.archiveEmpty}
+            </strong>
+            <span>{copy.savedSyncHint}</span>
+          </div>
+        ) : (
+          shown.map((tab) => (
+            <div className="saved-row" key={tab.id}>
+              <button
+                className="saved-main"
+                type="button"
+                title={tab.url}
+                onClick={() => onOpen(tab)}
+              >
+                <span>{tab.title || tab.url}</span>
+                <small>{formatSavedDate(tab.savedAt, language)}</small>
+              </button>
+              <div className="saved-actions">
+                {view === 'queue' ? (
+                  <button
+                    type="button"
+                    title={copy.markComplete(tab.title)}
+                    aria-label={copy.markComplete(tab.title)}
+                    disabled={busy !== null}
+                    onClick={() => onComplete(tab)}
+                  >
+                    <Check />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    title={copy.restoreAndOpen(tab.title)}
+                    aria-label={copy.restoreAndOpen(tab.title)}
+                    disabled={busy !== null}
+                    onClick={() => onRestore(tab)}
+                  >
+                    <RotateCcw />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  title={copy.openInNewTab(tab.title)}
+                  aria-label={copy.openInNewTab(tab.title)}
+                  disabled={busy !== null}
+                  onClick={() => onOpen(tab)}
+                >
+                  <ExternalLink />
+                </button>
+                <button
+                  className="danger-quiet"
+                  type="button"
+                  title={copy.deleteSavedItem(tab.title)}
+                  aria-label={copy.deleteSavedItem(tab.title)}
+                  disabled={busy !== null}
+                  onClick={() => onDelete(tab)}
+                >
+                  <Trash2 />
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </aside>
+  );
+}
+
+function formatSavedDate(value: string, language: AppLanguage): string {
+  return new Intl.DateTimeFormat(language === 'zh-CN' ? 'zh-CN' : 'en-US', {
+    month: 'short',
+    day: 'numeric',
+  }).format(new Date(value));
+}
