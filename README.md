@@ -15,6 +15,7 @@ A clean, fast tab workspace for Chrome. Organize tabs across windows by site, re
 - 在整洁的网格中查看所有窗口的标签页，并按网站域名自动归组
 - 在“按网站查看标签页”上方使用 Google、百度等快捷入口，并可自行添加或删除常用网站
 - 可选自动整理新打开的网页标签页，开启时会立即整理当前窗口
+- 页序创建的 Chrome 标签组仅在当前浏览器会话内保留，重启后自动拆组
 - 可选自动冻结闲置 30 分钟的网页标签页，使用 Chrome 原生机制释放内存
 - 可配置忽略域名、禁止分组域名和自定义分组名称
 - 自动跟随浏览器明暗模式，并提供四套强调色
@@ -109,6 +110,7 @@ https://github.com/cuiyuanS/Tabloom
 - See tabs from every Chrome window in a clean grid, grouped by domain
 - Launch Google, Baidu, and custom sites above the domain workspace
 - Optionally group newly opened web tabs automatically, organizing the current window as soon as it is enabled
+- Keep Chrome tab groups created by Tabloom session-scoped and automatically ungroup them after a browser restart
 - Optionally discard web tabs after 30 minutes of inactivity using Chrome's native memory-saving behavior
 - Configure ignored domains, blocked domains, and custom group names
 - Follow the browser color scheme with four selectable accent palettes

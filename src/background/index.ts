@@ -1,5 +1,6 @@
 import { getPopupState, groupCurrentWindow } from '../services/groupService';
 import { autoGroupTab, autoGroupWindow } from '../services/autoGroupService';
+import { cleanupRestoredGroups } from '../services/managedGroupService';
 import { getSettings, updateSettings } from '../services/storageService';
 import {
   AUTO_FREEZE_ALARM,
@@ -41,6 +42,10 @@ function initializeAutoGrouping(): void {
       if (window.id !== undefined) await autoGroupWindow(window.id);
     }
   });
+}
+
+function cleanupStartupGroups(): void {
+  enqueueAutoGroupingAction(() => cleanupRestoredGroups());
 }
 
 function enqueueTabActivity(action: () => Promise<void>): void {
@@ -167,7 +172,7 @@ chrome.runtime.onInstalled.addListener(() => {
   initializeAutoFreeze();
 });
 chrome.runtime.onStartup.addListener(() => {
-  initializeAutoGrouping();
+  cleanupStartupGroups();
   initializeAutoFreeze();
 });
 initializeAutoFreeze();

@@ -42,12 +42,12 @@
 3. Open another page on the same registrable domain and confirm it joins the existing group.
 4. Open two same-domain tabs quickly and confirm only one group is created.
 5. Confirm pinned tabs, `chrome://` pages, and extension pages are not grouped.
-6. Navigate a tab that is already grouped to another domain and confirm Tabloom does not override the existing group.
+6. Navigate a tab from Google to another domain such as `douyin.com` and confirm it leaves the Google group and moves into a correctly named domain group.
 7. Disable Automatic Grouping and confirm newly opened tabs remain ungrouped.
 8. Re-enable Automatic Grouping, open a new normal Chrome window, then navigate its first tab to a website and confirm it is grouped without opening the popup or clicking Group Tabs.
-9. Restart Chrome with Automatic Grouping enabled and confirm restored web tabs are scanned after startup.
+9. Restart Chrome with Automatic Grouping enabled and confirm Tabloom-created groups from the previous session are removed while user-created groups remain intact.
 10. Enable Collapse Groups, open another website with Automatic Grouping enabled, and confirm the automatically created group still starts expanded; manual Group Tabs should continue honoring Collapse Groups.
-11. Restore or open a window containing collapsed groups and confirm Automatic Grouping expands every existing group in that window.
+11. After restart cleanup completes, open or navigate a new web tab and confirm Automatic Grouping still creates an expanded group for it.
 
 ## Quick Launch
 

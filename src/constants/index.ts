@@ -44,4 +44,5 @@ export const KNOWN_GROUP_NAMES: Readonly<Record<string, string>> = {
   'github.com': 'GitHub',
   'zhihu.com': '知乎',
   'bilibili.com': 'Bilibili',
+  'douyin.com': '抖音',
 };

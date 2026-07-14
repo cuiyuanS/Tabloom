@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_SETTINGS } from '../constants';
 import type { ExtensionSettings } from '../types';
+import { getManagedGroupTitle } from '../utils/managedGroup';
 import {
   autoGroupTab,
   autoGroupWindow,
@@ -23,15 +24,86 @@ describe('automatic tab grouping', () => {
     expect(dependencies.getTab).not.toHaveBeenCalled();
   });
 
-  it.each([
-    { pinned: true, groupId: -1 },
-    { pinned: false, groupId: 8 },
-  ])('skips pinned or already grouped tabs', async (overrides) => {
+  it('skips pinned tabs', async () => {
     const dependencies = createDependencies({
-      tab: createTab(overrides),
+      tab: createTab({ pinned: true }),
     });
 
     await expect(autoGroupTab(1, dependencies)).resolves.toBe('skipped');
+    expect(dependencies.groupTab).not.toHaveBeenCalled();
+  });
+
+  it('creates a new group after a single-tab group navigates to a new domain', async () => {
+    const tab = createTab({
+      id: 2,
+      groupId: 7,
+      url: 'https://www.douyin.com/',
+    });
+    const dependencies = createDependencies({
+      tab,
+      windowTabs: [tab],
+      groups: [createGroup({ id: 7, title: 'Google' })],
+    });
+
+    await expect(autoGroupTab(2, dependencies)).resolves.toBe('created');
+    expect(dependencies.ungroupTab).toHaveBeenCalledWith(2);
+    expect(dependencies.groupTab).toHaveBeenCalledWith(2);
+    expect(dependencies.updateGroup).toHaveBeenCalledWith(
+      12,
+      expect.objectContaining({
+        title: getManagedGroupTitle('抖音'),
+        collapsed: false,
+      }),
+    );
+  });
+
+  it('keeps a single-tab group when its title already matches the domain', async () => {
+    const tab = createTab({
+      id: 2,
+      groupId: 7,
+      url: 'https://www.douyin.com/',
+    });
+    const dependencies = createDependencies({
+      tab,
+      windowTabs: [tab],
+      groups: [createGroup({ id: 7, title: '抖音' })],
+    });
+
+    await expect(autoGroupTab(2, dependencies)).resolves.toBe('updated');
+    expect(dependencies.ungroupTab).not.toHaveBeenCalled();
+    expect(dependencies.groupTab).not.toHaveBeenCalled();
+  });
+
+  it('moves a navigated tab out of a different-domain group', async () => {
+    const tab = createTab({
+      id: 2,
+      groupId: 7,
+      url: 'https://www.douyin.com/',
+    });
+    const dependencies = createDependencies({
+      tab,
+      windowTabs: [
+        createTab({ id: 1, groupId: 7, url: 'https://www.google.com/' }),
+        tab,
+      ],
+    });
+
+    await expect(autoGroupTab(2, dependencies)).resolves.toBe('created');
+    expect(dependencies.ungroupTab).toHaveBeenCalledWith(2);
+    expect(dependencies.groupTab).toHaveBeenCalledWith(2);
+    expect(dependencies.updateGroup).toHaveBeenCalledWith(
+      12,
+      expect.objectContaining({ title: getManagedGroupTitle('抖音') }),
+    );
+  });
+
+  it('ungroups a tab after navigation to an unsupported URL', async () => {
+    const dependencies = createDependencies({
+      tab: createTab({ id: 2, groupId: 7, url: 'chrome://settings/' }),
+    });
+
+    await expect(autoGroupTab(2, dependencies)).resolves.toBe('ungrouped');
+    expect(dependencies.ungroupTab).toHaveBeenCalledWith(2);
     expect(dependencies.groupTab).not.toHaveBeenCalled();
   });
 
@@ -49,9 +121,13 @@ describe('automatic tab grouping', () => {
 
     await expect(autoGroupTab(2, dependencies)).resolves.toBe('joined');
     expect(dependencies.groupTab).toHaveBeenCalledWith(2, 7);
-    expect(dependencies.updateGroup).toHaveBeenCalledWith(7, {
-      collapsed: false,
-    });
+    expect(dependencies.updateGroup).toHaveBeenCalledWith(
+      7,
+      expect.objectContaining({
+        title: getManagedGroupTitle('Google'),
+        collapsed: false,
+      }),
+    );
   });
 
   it('creates an expanded, stably labeled group when no match exists', async () => {
@@ -65,7 +141,7 @@ describe('automatic tab grouping', () => {
     expect(dependencies.updateGroup).toHaveBeenCalledWith(
       12,
       expect.objectContaining({
-        title: 'GitHub',
+        title: getManagedGroupTitle('GitHub'),
         collapsed: false,
       }),
     );
@@ -130,6 +206,7 @@ function createDependencies(
     queryWindowTabs: vi.fn(() => Promise.resolve(overrides.windowTabs ?? [])),
     queryWindowGroups: vi.fn(() => Promise.resolve(overrides.groups ?? [])),
     groupTab: vi.fn(() => Promise.resolve(12)),
+    ungroupTab: vi.fn(() => Promise.resolve()),
     updateGroup: vi.fn(() => Promise.resolve()),
   };
 }

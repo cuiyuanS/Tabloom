@@ -1,10 +1,12 @@
 import type { ExtensionSettings } from '../types';
 import { getStableGroupColor } from '../utils/color';
 import { extractHostname } from '../utils/domain';
+import { getManagedGroupTitle } from '../utils/managedGroup';
 import { createDefaultClassifier } from './groupService';
 import { getSettings } from './storageService';
 
-export type AutoGroupOutcome = 'disabled' | 'skipped' | 'joined' | 'created';
+export type AutoGroupOutcome =
+  'disabled' | 'skipped' | 'joined' | 'created' | 'updated' | 'ungrouped';
 
 export interface AutoGroupDependencies {
   getSettings: () => Promise<ExtensionSettings>;
@@ -12,6 +14,7 @@ export interface AutoGroupDependencies {
   queryWindowTabs: (windowId: number) => Promise<chrome.tabs.Tab[]>;
   queryWindowGroups: (windowId: number) => Promise<chrome.tabGroups.TabGroup[]>;
   groupTab: (tabId: number, groupId?: number) => Promise<number>;
+  ungroupTab: (tabId: number) => Promise<void>;
   updateGroup: (
     groupId: number,
     properties: chrome.tabGroups.UpdateProperties,
@@ -27,6 +30,9 @@ const DEFAULT_DEPENDENCIES: AutoGroupDependencies = {
     groupId === undefined
       ? chrome.tabs.group({ tabIds: [tabId] })
       : chrome.tabs.group({ tabIds: [tabId], groupId }),
+  ungroupTab: async (tabId) => {
+    await chrome.tabs.ungroup(tabId);
+  },
   updateGroup: async (groupId, properties) => {
     await chrome.tabGroups.update(groupId, properties);
   },
@@ -79,28 +85,76 @@ async function autoGroupTabWithSettings(
 
   const classifier = createDefaultClassifier(settings);
   const classification = await classifier.classify(toBrowserTab(tab));
-  if (classification === null) return 'skipped';
+  if (classification === null) {
+    if (tab.groupId >= 0) {
+      await dependencies.ungroupTab(tabId);
+      return 'ungrouped';
+    }
+    return 'skipped';
+  }
 
   const windowTabs = await dependencies.queryWindowTabs(tab.windowId);
+  const groupProperties = {
+    title: getManagedGroupTitle(classification.title),
+    color: getStableGroupColor(classification.domain),
+    collapsed: false,
+  } as const;
+
+  if (tab.groupId >= 0) {
+    const peers = windowTabs.filter(
+      (candidate) =>
+        candidate.id !== tabId && candidate.groupId === tab.groupId,
+    );
+    const matchingPeer = await hasMatchingDomain(
+      peers,
+      classification.domain,
+      classifier,
+    );
+    const singleTabGroupMatches =
+      peers.length === 0 &&
+      (await currentGroupHasTitle(
+        tab.windowId,
+        tab.groupId,
+        classification.title,
+        dependencies,
+      ));
+    if (matchingPeer || singleTabGroupMatches) {
+      await dependencies.updateGroup(tab.groupId, groupProperties);
+      return 'updated';
+    }
+  }
+
   const existingGroupId = await findMatchingGroupId(
     windowTabs,
     classification.domain,
     classifier,
+    tabId,
   );
 
   if (existingGroupId !== undefined) {
     await dependencies.groupTab(tabId, existingGroupId);
-    await dependencies.updateGroup(existingGroupId, { collapsed: false });
+    await dependencies.updateGroup(existingGroupId, groupProperties);
     return 'joined';
   }
 
+  if (tab.groupId >= 0) await dependencies.ungroupTab(tabId);
   const groupId = await dependencies.groupTab(tabId);
-  await dependencies.updateGroup(groupId, {
-    title: classification.title,
-    color: getStableGroupColor(classification.domain),
-    collapsed: false,
-  });
+  await dependencies.updateGroup(groupId, groupProperties);
   return 'created';
+}
+
+async function currentGroupHasTitle(
+  windowId: number,
+  groupId: number,
+  title: string,
+  dependencies: AutoGroupDependencies,
+): Promise<boolean> {
+  const groups = await dependencies.queryWindowGroups(windowId);
+  return groups.some(
+    (group) =>
+      group.id === groupId &&
+      (group.title === title || group.title === getManagedGroupTitle(title)),
+  );
 }
 
 function isEligibleTab(tab: chrome.tabs.Tab): tab is chrome.tabs.Tab & {
@@ -108,21 +162,36 @@ function isEligibleTab(tab: chrome.tabs.Tab): tab is chrome.tabs.Tab & {
   url: string;
 } {
   return (
-    tab.id !== undefined &&
-    tab.pinned !== true &&
-    tab.groupId < 0 &&
-    typeof tab.url === 'string' &&
-    extractHostname(tab.url).length > 0
+    tab.id !== undefined && tab.pinned !== true && typeof tab.url === 'string'
   );
+}
+
+async function hasMatchingDomain(
+  tabs: readonly chrome.tabs.Tab[],
+  domain: string,
+  classifier: ReturnType<typeof createDefaultClassifier>,
+): Promise<boolean> {
+  for (const tab of tabs) {
+    if (tab.id === undefined || tab.url === undefined) continue;
+    const classification = await classifier.classify(toBrowserTab(tab));
+    if (classification?.domain === domain) return true;
+  }
+  return false;
 }
 
 async function findMatchingGroupId(
   tabs: readonly chrome.tabs.Tab[],
   domain: string,
   classifier: ReturnType<typeof createDefaultClassifier>,
+  excludedTabId: number,
 ): Promise<number | undefined> {
   for (const tab of tabs) {
-    if (tab.groupId < 0 || tab.id === undefined || tab.url === undefined) {
+    if (
+      tab.id === excludedTabId ||
+      tab.groupId < 0 ||
+      tab.id === undefined ||
+      tab.url === undefined
+    ) {
       continue;
     }
     const classification = await classifier.classify(toBrowserTab(tab));

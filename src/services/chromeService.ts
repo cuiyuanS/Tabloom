@@ -1,6 +1,7 @@
 import type { BrowserTab, DomainGroup } from '../types';
 import { extractHostname } from '../utils/domain';
 import { normalizeError } from '../utils/error';
+import { getManagedGroupTitle } from '../utils/managedGroup';
 
 /** Returns normalized tabs from the currently focused Chrome window. */
 export async function getCurrentWindowTabs(): Promise<BrowserTab[]> {
@@ -34,7 +35,7 @@ export async function createTabGroup(
   try {
     const groupId = await chrome.tabs.group({ tabIds: group.tabs });
     await chrome.tabGroups.update(groupId, {
-      title: group.title,
+      title: getManagedGroupTitle(group.title),
       color: group.color,
       collapsed,
     });
