@@ -150,7 +150,7 @@ export function App() {
 
       <footer className="app-footer">
         <span>{copy.appName}</span>
-        <span>v0.1.0</span>
+        <span>v0.1.1</span>
       </footer>
 
       {notice ? <Toast kind={notice.kind}>{notice.message}</Toast> : null}
