@@ -13,6 +13,7 @@
 ### Task 1: New-Tab Clipboard Data And Panel
 
 **Files:**
+
 - Create `src/newtab/ClipboardPanel.tsx`
 - Modify `src/newtab/App.tsx`
 - Modify `src/newtab/newtab.css`
@@ -28,6 +29,7 @@
 ### Task 2: Homepage Settings Icon
 
 **Files:**
+
 - Modify `src/newtab/App.tsx`
 - Modify `src/newtab/newtab.css`
 
@@ -38,6 +40,7 @@
 ### Task 3: Options Clipboard Switch
 
 **Files:**
+
 - Modify `src/options/App.tsx`
 - Modify `src/options/options.css`
 - Modify `src/i18n/index.ts`
@@ -50,6 +53,7 @@
 ### Task 4: Documentation And Full Verification
 
 **Files:**
+
 - Modify `README.md`
 - Modify `docs/qa.md`
 

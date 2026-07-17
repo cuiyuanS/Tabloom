@@ -668,8 +668,155 @@ button:disabled {
 .saved-panel {
   min-width: 0;
   padding: 30px 22px 48px;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+
+.dashboard-side {
+  min-width: 0;
   border-left: 1px solid var(--line);
   background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+
+.newtab-clipboard-panel {
+  min-width: 0;
+  padding: 30px 22px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.newtab-clipboard-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.newtab-clipboard-heading h2 {
+  margin: 5px 0 0;
+  font-family: 'Bahnschrift', 'Aptos Display', sans-serif;
+  font-size: 18px;
+  font-weight: 560;
+}
+
+.newtab-clipboard-heading > svg {
+  width: 18px;
+  color: var(--teal);
+}
+
+.newtab-clipboard-scroll {
+  max-height: 540px;
+  overflow-y: auto;
+  padding-top: 13px;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.newtab-clipboard-date-group + .newtab-clipboard-date-group {
+  margin-top: 16px;
+}
+
+.newtab-clipboard-date-group h3 {
+  margin: 0 0 7px;
+  color: var(--faint);
+  font-size: 9px;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+
+.newtab-clipboard-record {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  min-width: 0;
+  align-items: center;
+  margin-bottom: 6px;
+  border-left: 3px solid var(--teal);
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface-raised) 74%, transparent);
+}
+
+.newtab-clipboard-record.clipboard-color-yellow {
+  border-left-color: #d3b829;
+}
+.newtab-clipboard-record.clipboard-color-green {
+  border-left-color: #54ad72;
+}
+.newtab-clipboard-record.clipboard-color-blue {
+  border-left-color: #4eaabe;
+}
+.newtab-clipboard-record.clipboard-color-pink {
+  border-left-color: #cf7096;
+}
+.newtab-clipboard-record.clipboard-color-purple {
+  border-left-color: #9276c7;
+}
+
+.newtab-clipboard-main {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  padding: 9px 7px 9px 10px;
+  border: 0;
+  color: var(--ink);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.newtab-clipboard-main span,
+.newtab-clipboard-main small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.newtab-clipboard-main span {
+  font-size: 11px;
+  font-weight: 620;
+}
+
+.newtab-clipboard-main small {
+  color: var(--faint);
+  font-size: 9px;
+}
+
+.newtab-clipboard-action {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  margin-right: 3px;
+  place-items: center;
+  border: 0;
+  border-radius: 4px;
+  color: var(--faint);
+  background: transparent;
+  cursor: pointer;
+}
+
+.newtab-clipboard-action:hover {
+  color: var(--teal);
+  background: var(--surface-hover);
+}
+
+.newtab-clipboard-action.danger:hover {
+  color: var(--coral);
+}
+
+.newtab-clipboard-action svg {
+  width: 14px;
+}
+
+.newtab-clipboard-empty {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.newtab-clipboard-empty svg {
+  width: 16px;
+  color: var(--faint);
 }
 .saved-tabs {
   display: grid;
@@ -847,6 +994,18 @@ button:disabled {
   font-size: 11px;
   transform: translateX(-50%);
   animation: toast-in 180ms ease-out both;
+}
+
+.dashboard-toast button {
+  margin-left: auto;
+  padding: 4px 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  color: var(--teal);
+  background: transparent;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
 }
 .dashboard-toast svg {
   width: 16px;
@@ -1363,6 +1522,13 @@ button:disabled {
     padding: 24px 14px 40px;
     border-top: 1px solid var(--line);
     border-left: 0;
+  }
+  .dashboard-side {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+  .newtab-clipboard-panel {
+    padding: 24px 14px 20px;
   }
   .tab-actions,
   .saved-actions {

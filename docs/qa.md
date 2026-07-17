@@ -39,6 +39,16 @@
 15. Reopen the popup and confirm the three remaining preferences are directly visible below the clipboard switch; no More preferences disclosure is present.
 16. Use Tab and Enter/Space to navigate the segmented tabs, switch, preference toggles, history source, delete, and Undo controls with visible focus.
 
+## New Tab Clipboard And Settings
+
+1. Open a new tab with clipboard enabled and confirm the right-side Clipboard panel appears above Reading queue with full date-grouped history.
+2. Confirm the panel shows a compact empty state when no records exist and does not change the main domain workspace layout.
+3. Use source, delete, and Undo actions in the homepage panel; verify exact-URL focus/new-tab navigation and chronological restoration.
+4. Disable clipboard in the Options page, save, return to the new tab, and confirm the panel disappears without deleting stored history.
+5. Re-enable clipboard in Options, save, and confirm the panel returns after a refresh or settings change event.
+6. Click the new-tab header settings icon and confirm it opens the existing Options page; verify light/dark themes and English/Chinese labels.
+7. Resize the new-tab page below 820px and confirm the clipboard panel stacks above Reading queue, remains scrollable, and does not overlap the domain workspace.
+
 ## New Tab Dashboard
 
 1. Click Chrome's plus button and confirm Tabloom replaces the default new-tab page.

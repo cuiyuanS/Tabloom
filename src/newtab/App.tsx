@@ -17,6 +17,7 @@ import {
   QrCode,
   RotateCcw,
   Search,
+  Settings2,
   Trash2,
   X,
 } from 'lucide-react';
@@ -28,6 +29,14 @@ import { useTheme } from '../hooks/useTheme';
 import { getLocalizedGroupDomain, getLocalizedGroupTitle } from '../i18n';
 import type { AppLanguage, NewTabMessages } from '../i18n';
 import { newTabService } from '../services/newTabService';
+import { getSettings } from '../services/storageService';
+import {
+  deleteClipboardHistoryRecord,
+  getClipboardHistory,
+  openClipboardHistorySource,
+  restoreClipboardHistoryRecord,
+} from '../popup/runtimeClient';
+import type { ClipboardRecord } from '../types';
 import { filterSavedTabs } from './newTabLogic';
 import { createQuickLink, hasDuplicateQuickLink } from './quickLinkLogic';
 import type {
@@ -38,6 +47,7 @@ import type {
   SavedTabView,
 } from './types';
 import type { QuickLink } from '../types';
+import { ClipboardPanel } from './ClipboardPanel';
 
 const INITIAL_SNAPSHOT: NewTabSnapshot = {
   tabs: [],
@@ -52,6 +62,7 @@ interface ToastState {
   id: number;
   message: string;
   tone: 'success' | 'error';
+  action?: { label: string; onAction: () => void };
 }
 
 interface DomainCardProps {
@@ -94,6 +105,31 @@ export function App(): React.JSX.Element {
   const [toast, setToast] = useState<ToastState | null>(null);
   const [donationOpen, setDonationOpen] = useState(false);
   const [quickLinksOpen, setQuickLinksOpen] = useState(false);
+  const [clipboardEnabled, setClipboardEnabled] = useState(true);
+  const [clipboardRecords, setClipboardRecords] = useState<ClipboardRecord[]>(
+    [],
+  );
+  const [clipboardLoading, setClipboardLoading] = useState(true);
+
+  const loadClipboard = useCallback(async (): Promise<void> => {
+    setClipboardLoading(true);
+    try {
+      const [settings, records] = await Promise.all([
+        getSettings(),
+        getClipboardHistory(),
+      ]);
+      setClipboardEnabled(settings.clipboardEnabled);
+      setClipboardRecords(records);
+    } catch {
+      setToast({
+        id: Date.now(),
+        message: copy.clipboard.loadError,
+        tone: 'error',
+      });
+    } finally {
+      setClipboardLoading(false);
+    }
+  }, [copy.clipboard.loadError]);
 
   const load = useCallback(
     async (showLoader = true): Promise<void> => {
@@ -102,6 +138,7 @@ export function App(): React.JSX.Element {
       }
       try {
         setSnapshot(await newTabService.getNewTabSnapshot());
+        await loadClipboard();
       } catch {
         setToast({
           id: Date.now(),
@@ -112,12 +149,78 @@ export function App(): React.JSX.Element {
         setLoading(false);
       }
     },
-    [copy.loadError],
+    [copy.loadError, loadClipboard],
   );
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    const handleSettingsChange = (
+      changes: Record<string, chrome.storage.StorageChange>,
+      areaName: string,
+    ): void => {
+      if (areaName !== 'sync' || !changes.settings) return;
+      const settings = changes.settings.newValue as
+        { clipboardEnabled?: boolean } | undefined;
+      setClipboardEnabled(settings?.clipboardEnabled ?? true);
+    };
+    chrome.storage.onChanged.addListener(handleSettingsChange);
+    return () => chrome.storage.onChanged.removeListener(handleSettingsChange);
+  }, []);
+
+  const deleteClipboardRecord = useCallback(
+    async (record: ClipboardRecord): Promise<void> => {
+      const previous = clipboardRecords;
+      setClipboardRecords(previous.filter(({ id }) => id !== record.id));
+      try {
+        await deleteClipboardHistoryRecord(record.id);
+        setToast({
+          id: Date.now(),
+          message: copy.clipboard.deleted,
+          tone: 'success',
+          action: {
+            label: copy.clipboard.undo,
+            onAction: () => {
+              void (async () => {
+                await restoreClipboardHistoryRecord(record);
+                setClipboardRecords(previous);
+                setToast({
+                  id: Date.now(),
+                  message: copy.clipboard.restored,
+                  tone: 'success',
+                });
+              })();
+            },
+          },
+        });
+      } catch {
+        setClipboardRecords(previous);
+        setToast({
+          id: Date.now(),
+          message: copy.actionError,
+          tone: 'error',
+        });
+      }
+    },
+    [clipboardRecords, copy.actionError, copy.clipboard],
+  );
+
+  const openClipboardRecord = useCallback(
+    async (record: ClipboardRecord): Promise<void> => {
+      try {
+        await openClipboardHistorySource(record.url);
+      } catch {
+        setToast({
+          id: Date.now(),
+          message: copy.actionError,
+          tone: 'error',
+        });
+      }
+    },
+    [copy.actionError],
+  );
 
   useEffect(() => {
     if (toast === null) {
@@ -223,6 +326,15 @@ export function App(): React.JSX.Element {
             language={language}
             onChange={(value) => void setLanguage(value)}
           />
+          <button
+            className="icon-button"
+            type="button"
+            title={copy.openSettings}
+            aria-label={copy.openSettings}
+            onClick={() => void chrome.runtime.openOptionsPage()}
+          >
+            <Settings2 />
+          </button>
           <button
             className="icon-button coffee-button"
             type="button"
@@ -414,40 +526,52 @@ export function App(): React.JSX.Element {
         )}
       </section>
 
-      <SavedPanel
-        copy={copy}
-        language={language}
-        tabs={snapshot.savedTabs}
-        busy={busy}
-        onComplete={(tab) => {
-          void runAction(
-            `complete-${tab.id}`,
-            () => newTabService.setSavedTabCompleted(tab.id, true),
-            copy.movedToArchive,
-          );
-        }}
-        onRestore={(tab) => {
-          void runAction(
-            `restore-${tab.id}`,
-            () => newTabService.restoreSavedTab(tab),
-            copy.restoredAndOpened,
-          );
-        }}
-        onOpen={(tab) => {
-          void runAction(
-            `open-${tab.id}`,
-            () => newTabService.openSavedTab(tab),
-            copy.openedInNewTab,
-          );
-        }}
-        onDelete={(tab) => {
-          void runAction(
-            `delete-${tab.id}`,
-            () => newTabService.deleteSavedTab(tab.id),
-            copy.savedItemDeleted,
-          );
-        }}
-      />
+      <div className="dashboard-side">
+        {clipboardEnabled ? (
+          <ClipboardPanel
+            copy={copy.clipboard}
+            language={language}
+            records={clipboardRecords}
+            loading={clipboardLoading}
+            onOpen={(record) => void openClipboardRecord(record)}
+            onDelete={(record) => void deleteClipboardRecord(record)}
+          />
+        ) : null}
+        <SavedPanel
+          copy={copy}
+          language={language}
+          tabs={snapshot.savedTabs}
+          busy={busy}
+          onComplete={(tab) => {
+            void runAction(
+              `complete-${tab.id}`,
+              () => newTabService.setSavedTabCompleted(tab.id, true),
+              copy.movedToArchive,
+            );
+          }}
+          onRestore={(tab) => {
+            void runAction(
+              `restore-${tab.id}`,
+              () => newTabService.restoreSavedTab(tab),
+              copy.restoredAndOpened,
+            );
+          }}
+          onOpen={(tab) => {
+            void runAction(
+              `open-${tab.id}`,
+              () => newTabService.openSavedTab(tab),
+              copy.openedInNewTab,
+            );
+          }}
+          onDelete={(tab) => {
+            void runAction(
+              `delete-${tab.id}`,
+              () => newTabService.deleteSavedTab(tab.id),
+              copy.savedItemDeleted,
+            );
+          }}
+        />
+      </div>
 
       {busy !== null ? (
         <div className="busy-indicator">
@@ -462,6 +586,11 @@ export function App(): React.JSX.Element {
         >
           {toast.tone === 'success' ? <Check /> : <CircleX />}
           {toast.message}
+          {toast.action ? (
+            <button type="button" onClick={toast.action.onAction}>
+              {toast.action.label}
+            </button>
+          ) : null}
         </div>
       ) : null}
       {donationOpen ? (

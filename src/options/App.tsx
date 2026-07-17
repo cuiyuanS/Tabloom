@@ -1,5 +1,6 @@
 import {
   AlertCircle,
+  ClipboardList,
   Check,
   EyeOff,
   LoaderCircle,
@@ -89,6 +90,7 @@ export function App(): React.JSX.Element {
         customRules: draft.customRules,
         themeMode: draft.themeMode,
         accentTheme: draft.accentTheme,
+        clipboardEnabled: draft.clipboardEnabled,
       });
       setSavedSettings(settings);
       setDraft(settings);
@@ -169,6 +171,35 @@ export function App(): React.JSX.Element {
             )
           }
         />
+
+        <section className="rule-section clipboard-options-section">
+          <div className="rule-heading">
+            <span className="section-icon appearance" aria-hidden="true">
+              <ClipboardList />
+            </span>
+            <div>
+              <h2>{copy.clipboardTitle}</h2>
+              <p>{copy.clipboardDescription}</p>
+            </div>
+          </div>
+          <label className="options-clipboard-toggle">
+            <span>{copy.clipboardTitle}</span>
+            <input
+              type="checkbox"
+              checked={draft.clipboardEnabled}
+              onChange={(event) =>
+                setDraft((current) =>
+                  current === null
+                    ? current
+                    : { ...current, clipboardEnabled: event.target.checked },
+                )
+              }
+            />
+            <span className="options-toggle-track" aria-hidden="true">
+              <span />
+            </span>
+          </label>
+        </section>
 
         <DomainRuleSection
           icon={<EyeOff />}
@@ -596,5 +627,6 @@ function serializeRules(settings: ExtensionSettings): string {
     customRules: settings.customRules,
     themeMode: settings.themeMode,
     accentTheme: settings.accentTheme,
+    clipboardEnabled: settings.clipboardEnabled,
   });
 }

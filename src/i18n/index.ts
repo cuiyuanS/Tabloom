@@ -134,6 +134,20 @@ export interface NewTabMessages {
   noQuickLinks: string;
   quickLinksSaved: string;
   closeQuickLinks: string;
+  openSettings: string;
+  clipboard: {
+    title: string;
+    count: (count: number) => string;
+    today: string;
+    yesterday: string;
+    empty: string;
+    openRecord: (title: string) => string;
+    deleteRecord: (title: string) => string;
+    deleted: string;
+    restored: string;
+    undo: string;
+    loadError: string;
+  };
 }
 
 export interface OptionsMessages {
@@ -156,6 +170,8 @@ export interface OptionsMessages {
   accentBlue: string;
   accentCoral: string;
   accentViolet: string;
+  clipboardTitle: string;
+  clipboardDescription: string;
   ignoredTitle: string;
   ignoredDescription: string;
   blockedTitle: string;
@@ -321,6 +337,20 @@ const EN_MESSAGES: Messages = {
     noQuickLinks: 'No quick links yet.',
     quickLinksSaved: 'Quick links updated',
     closeQuickLinks: 'Close quick-link manager',
+    openSettings: 'Open settings',
+    clipboard: {
+      title: 'Clipboard',
+      count: (count) => `${count} ${count === 1 ? 'item' : 'items'}`,
+      today: 'Today',
+      yesterday: 'Yesterday',
+      empty: 'Your saved selections will appear here.',
+      openRecord: (title) => `Open source page ${title}`,
+      deleteRecord: (title) => `Delete selection from ${title}`,
+      deleted: 'Selection deleted',
+      restored: 'Selection restored',
+      undo: 'Undo',
+      loadError: 'Unable to load clipboard history.',
+    },
   },
   options: {
     eyebrow: 'Rules and exceptions',
@@ -344,6 +374,9 @@ const EN_MESSAGES: Messages = {
     accentBlue: 'Blue',
     accentCoral: 'Coral',
     accentViolet: 'Violet',
+    clipboardTitle: 'Selection Clipboard',
+    clipboardDescription:
+      'Enable or disable selection capture, homepage history, and local saving.',
     ignoredTitle: 'Ignored domains',
     ignoredDescription:
       'Utility and local sites that should stay outside automatic grouping.',
@@ -504,6 +537,20 @@ const ZH_MESSAGES: Messages = {
     noQuickLinks: '暂无快捷跳转。',
     quickLinksSaved: '快捷跳转已更新',
     closeQuickLinks: '关闭快捷跳转管理',
+    openSettings: '打开设置',
+    clipboard: {
+      title: '剪切板',
+      count: (count) => `${count} 条记录`,
+      today: '今天',
+      yesterday: '昨天',
+      empty: '保存过的划词会显示在这里。',
+      openRecord: (title) => `打开来源网页 ${title}`,
+      deleteRecord: (title) => `删除来自 ${title} 的划词`,
+      deleted: '已删除划词',
+      restored: '已恢复划词',
+      undo: '撤销',
+      loadError: '无法加载剪切板历史。',
+    },
   },
   options: {
     eyebrow: '规则与例外',
@@ -525,6 +572,8 @@ const ZH_MESSAGES: Messages = {
     accentBlue: '蓝色',
     accentCoral: '珊瑚',
     accentViolet: '紫色',
+    clipboardTitle: '划词剪切板',
+    clipboardDescription: '控制网页划词、主页历史和本地保存功能。',
     ignoredTitle: '忽略域名',
     ignoredDescription: '不应参与自动分组的工具站点和本地站点。',
     blockedTitle: '禁止分组域名',
