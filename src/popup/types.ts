@@ -7,5 +7,9 @@ import type { ExtensionSettings } from '../types';
 
 export type PopupSettings = Pick<
   ExtensionSettings,
-  'rememberColors' | 'collapseGroups' | 'autoGroupNewTabs' | 'autoFreezeTabs'
+  | 'rememberColors'
+  | 'collapseGroups'
+  | 'autoGroupNewTabs'
+  | 'autoFreezeTabs'
+  | 'clipboardEnabled'
 >;

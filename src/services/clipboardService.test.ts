@@ -38,8 +38,8 @@ function record(overrides: Partial<ClipboardRecord> = {}): ClipboardRecord {
 
 describe('clipboard service', () => {
   const storage: Record<string, unknown> = {};
-  const get = vi.fn(async () => ({ ...storage }));
-  const set = vi.fn(async (values: Record<string, unknown>) => {
+  const get = vi.fn(() => ({ ...storage }));
+  const set = vi.fn((values: Record<string, unknown>) => {
     Object.assign(storage, values);
   });
   const query = vi.fn(() => Promise.resolve([] as chrome.tabs.Tab[]));

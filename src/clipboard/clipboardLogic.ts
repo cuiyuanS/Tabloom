@@ -7,10 +7,9 @@ import type {
   ClipboardDateGroup,
   ClipboardRecord,
   ClipboardRecordInput,
-  HighlightColor,
 } from '../types';
 
-const HIGHLIGHT_COLORS = new Set<HighlightColor>(
+const HIGHLIGHT_COLORS: ReadonlySet<string> = new Set(
   HIGHLIGHT_PALETTE.map(({ id }) => id),
 );
 
@@ -73,7 +72,7 @@ export function isClipboardRecord(value: unknown): value is ClipboardRecord {
     record.text.trim().length > 0 &&
     record.text.length <= CLIPBOARD_TEXT_LIMIT &&
     typeof record.color === 'string' &&
-    HIGHLIGHT_COLORS.has(record.color as HighlightColor) &&
+    HIGHLIGHT_COLORS.has(record.color) &&
     typeof record.pageTitle === 'string' &&
     typeof record.url === 'string' &&
     isHttpUrl(record.url) &&

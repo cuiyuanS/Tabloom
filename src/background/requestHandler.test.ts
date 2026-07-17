@@ -23,7 +23,7 @@ describe('extension clipboard request handler', () => {
     vi.stubGlobal('chrome', {
       storage: {
         local: {
-          get: vi.fn(async () => ({ ...storage })),
+          get: vi.fn(() => ({ ...storage })),
           set: vi.fn(async (values: Record<string, unknown>) => {
             await Promise.resolve();
             Object.assign(storage, values);

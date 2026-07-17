@@ -7,10 +7,15 @@ export const DEFAULT_POPUP_SETTINGS: PopupSettings = {
   collapseGroups: false,
   autoGroupNewTabs: false,
   autoFreezeTabs: false,
+  clipboardEnabled: true,
 };
 
-type Notice =
-  | { kind: 'success'; message: string }
+export type PopupNotice =
+  | {
+      kind: 'success';
+      message: string;
+      action?: { label: string; onAction: () => void };
+    }
   | { kind: 'error'; message: string }
   | null;
 
@@ -20,7 +25,7 @@ interface PopupState {
   isLoading: boolean;
   isGrouping: boolean;
   hasLoaded: boolean;
-  notice: Notice;
+  notice: PopupNotice;
   setStats: (stats: WindowStats) => void;
   setSettings: (settings: PopupSettings) => void;
   patchSetting: <Key extends keyof PopupSettings>(
@@ -30,7 +35,7 @@ interface PopupState {
   setLoading: (isLoading: boolean) => void;
   setGrouping: (isGrouping: boolean) => void;
   setHasLoaded: (hasLoaded: boolean) => void;
-  setNotice: (notice: Notice) => void;
+  setNotice: (notice: PopupNotice) => void;
 }
 
 /** Holds transient popup state independently from extension business logic. */

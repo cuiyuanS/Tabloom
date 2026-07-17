@@ -9,6 +9,7 @@ import { Toast } from '../components/Toast';
 import { usePopupController } from '../hooks/usePopupController';
 import { useTheme } from '../hooks/useTheme';
 import { useLanguage } from '../hooks/useLanguage';
+import { ClipboardHistory } from './ClipboardHistory';
 
 /** Main popup interface for organizing the active Chrome window. */
 export function App() {
@@ -24,6 +25,12 @@ export function App() {
     notice,
     groupTabs,
     updateSetting,
+    clipboardRecords,
+    clipboardView,
+    isClipboardLoading,
+    deleteClipboardRecord,
+    openClipboardRecord,
+    setClipboardView,
   } = usePopupController(copy);
   const hasTabs = stats.tabCount > 0;
 
@@ -74,6 +81,19 @@ export function App() {
         />
       </section>
 
+      {settings.clipboardEnabled && clipboardView === 'history' ? (
+        <ClipboardHistory
+          copy={copy.clipboard}
+          language={language}
+          records={clipboardRecords}
+          view={clipboardView}
+          isLoading={isClipboardLoading}
+          onViewChange={setClipboardView}
+          onOpen={(url) => void openClipboardRecord(url)}
+          onDelete={(id) => void deleteClipboardRecord(id)}
+        />
+      ) : (
+        <>
       <section className="action-section" aria-live="polite">
         {!isLoading && !hasTabs ? (
           <div className="empty-state">
@@ -108,6 +128,29 @@ export function App() {
 
       <section className="settings-section" aria-labelledby="settings-title">
         <h2 id="settings-title">{copy.preferences}</h2>
+        <div className="settings-list">
+          <SettingToggle
+            label={copy.clipboard.enabledLabel}
+            description={copy.clipboard.enabledDescription}
+            checked={settings.clipboardEnabled}
+            disabled={!hasLoaded || isGrouping}
+            onChange={(checked) =>
+              void updateSetting('clipboardEnabled', checked)
+            }
+          />
+        </div>
+        {settings.clipboardEnabled ? (
+          <ClipboardHistory
+            copy={copy.clipboard}
+            language={language}
+            records={clipboardRecords}
+            view="overview"
+            isLoading={isClipboardLoading}
+            onViewChange={setClipboardView}
+            onOpen={(url) => void openClipboardRecord(url)}
+            onDelete={(id) => void deleteClipboardRecord(id)}
+          />
+        ) : null}
         <div className="settings-list">
           <SettingToggle
             label={copy.rememberColors}
@@ -147,13 +190,23 @@ export function App() {
           />
         </div>
       </section>
+        </>
+      )}
 
       <footer className="app-footer">
         <span>{copy.appName}</span>
         <span>v0.1.1</span>
       </footer>
 
-      {notice ? <Toast kind={notice.kind}>{notice.message}</Toast> : null}
+      {notice ? (
+        <Toast
+          actionLabel={notice.kind === 'success' ? notice.action?.label : undefined}
+          kind={notice.kind}
+          onAction={notice.kind === 'success' ? notice.action?.onAction : undefined}
+        >
+          {notice.message}
+        </Toast>
+      ) : null}
     </main>
   );
 }

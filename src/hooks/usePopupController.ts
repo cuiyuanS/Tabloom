@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-import { getPopupState, groupCurrentWindow } from '../popup/runtimeClient';
+import { useClipboardStore } from '../popup/clipboardStore';
+import {
+  deleteClipboardHistoryRecord,
+  getClipboardHistory as fetchClipboardHistory,
+  getPopupState,
+  groupCurrentWindow,
+  openClipboardHistorySource,
+  restoreClipboardHistoryRecord,
+} from '../popup/runtimeClient';
 import { DEFAULT_POPUP_SETTINGS, usePopupStore } from '../popup/store';
 import { updateSettings } from '../services/storageService';
 import type { PopupMessages } from '../i18n';
@@ -8,7 +16,7 @@ import type { PopupSettings } from '../popup/types';
 
 const NOTICE_DURATION_MS = 2800;
 
-/** Coordinates popup data, settings persistence, and background requests. */
+/** Coordinates popup data, clipboard history, settings, and background requests. */
 export function usePopupController(copy: PopupMessages) {
   const stats = usePopupStore((state) => state.stats);
   const settings = usePopupStore((state) => state.settings);
@@ -23,12 +31,28 @@ export function usePopupController(copy: PopupMessages) {
   const setGrouping = usePopupStore((state) => state.setGrouping);
   const setHasLoaded = usePopupStore((state) => state.setHasLoaded);
   const setNotice = usePopupStore((state) => state.setNotice);
+  const clipboardRecords = useClipboardStore((state) => state.records);
+  const clipboardView = useClipboardStore((state) => state.view);
+  const isClipboardLoading = useClipboardStore((state) => state.isLoading);
+  const pendingUndo = useClipboardStore((state) => state.pendingUndo);
+  const setClipboardRecords = useClipboardStore((state) => state.setRecords);
+  const setClipboardView = useClipboardStore((state) => state.setView);
+  const setClipboardLoading = useClipboardStore((state) => state.setLoading);
+  const setPendingUndo = useClipboardStore((state) => state.setPendingUndo);
   const noticeTimer = useRef<number | undefined>(undefined);
 
   const showNotice = useCallback(
-    (kind: 'success' | 'error', message: string) => {
+    (
+      kind: 'success' | 'error',
+      message: string,
+      action?: { label: string; onAction: () => void },
+    ) => {
       window.clearTimeout(noticeTimer.current);
-      setNotice({ kind, message });
+      setNotice(
+        action && kind === 'success'
+          ? { kind, message, action }
+          : { kind, message },
+      );
       noticeTimer.current = window.setTimeout(
         () => setNotice(null),
         NOTICE_DURATION_MS,
@@ -49,6 +73,22 @@ export function usePopupController(copy: PopupMessages) {
     }
   }, [copy.readWindowError, setStats, showNotice]);
 
+  const refreshClipboardHistory = useCallback(async () => {
+    setClipboardLoading(true);
+    try {
+      setClipboardRecords(await fetchClipboardHistory());
+    } catch {
+      showNotice('error', copy.clipboard.historyLoadError);
+    } finally {
+      setClipboardLoading(false);
+    }
+  }, [
+    copy.clipboard.historyLoadError,
+    setClipboardLoading,
+    setClipboardRecords,
+    showNotice,
+  ]);
+
   useEffect(() => {
     let active = true;
 
@@ -62,6 +102,7 @@ export function usePopupController(copy: PopupMessages) {
           tabCount: popupState.tabCount,
           groupCount: popupState.groupCount,
         });
+        await refreshClipboardHistory();
       } catch {
         if (active) showNotice('error', copy.loadError);
       } finally {
@@ -79,6 +120,7 @@ export function usePopupController(copy: PopupMessages) {
     };
   }, [
     copy.loadError,
+    refreshClipboardHistory,
     setHasLoaded,
     setLoading,
     setSettings,
@@ -123,8 +165,75 @@ export function usePopupController(copy: PopupMessages) {
       if (key === 'autoGroupNewTabs' && value === true) {
         await groupTabs();
       }
+      if (key === 'clipboardEnabled') {
+        setClipboardView('overview');
+        if (value === true) await refreshClipboardHistory();
+      }
     },
-    [copy.saveSettingError, groupTabs, patchSetting, settings, showNotice],
+    [
+      copy.saveSettingError,
+      groupTabs,
+      patchSetting,
+      refreshClipboardHistory,
+      setClipboardView,
+      settings,
+      showNotice,
+    ],
+  );
+
+  const deleteClipboardRecord = useCallback(
+    async (recordId: string): Promise<void> => {
+      const record = clipboardRecords.find(({ id }) => id === recordId);
+      if (!record) return;
+      const previousRecords = clipboardRecords;
+      setClipboardRecords(previousRecords.filter(({ id }) => id !== recordId));
+      setPendingUndo(record);
+      try {
+        await deleteClipboardHistoryRecord(recordId);
+        showNotice('success', copy.clipboard.deleted, {
+          label: copy.clipboard.undo,
+          onAction: () => {
+            void (async () => {
+              try {
+                await restoreClipboardHistoryRecord(record);
+                setClipboardRecords(
+                  [...previousRecords].sort(
+                    (left, right) => right.createdAt - left.createdAt,
+                  ),
+                );
+                setPendingUndo(null);
+                showNotice('success', copy.clipboard.restored);
+              } catch {
+                showNotice('error', copy.clipboard.historyLoadError);
+              }
+            })();
+          },
+        });
+      } catch {
+        setClipboardRecords(previousRecords);
+        setPendingUndo(null);
+        showNotice('error', copy.saveSettingError);
+      }
+    },
+    [
+      clipboardRecords,
+      copy.clipboard,
+      copy.saveSettingError,
+      setClipboardRecords,
+      setPendingUndo,
+      showNotice,
+    ],
+  );
+
+  const openClipboardRecord = useCallback(
+    async (url: string): Promise<void> => {
+      try {
+        await openClipboardHistorySource(url);
+      } catch {
+        showNotice('error', copy.clipboard.openError);
+      }
+    },
+    [copy.clipboard.openError, showNotice],
   );
 
   return {
@@ -136,5 +245,12 @@ export function usePopupController(copy: PopupMessages) {
     notice,
     groupTabs,
     updateSetting,
+    clipboardRecords,
+    clipboardView,
+    isClipboardLoading,
+    pendingUndo,
+    deleteClipboardRecord,
+    openClipboardRecord,
+    setClipboardView,
   };
 }
