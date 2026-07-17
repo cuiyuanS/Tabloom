@@ -21,7 +21,7 @@ Workspace is the compact default task surface:
 1. Existing header and tab/group statistics remain unchanged.
 2. Group Tabs remains the single primary action.
 3. A short preferences block contains the clipboard switch first.
-4. Remaining low-frequency settings are hidden behind a `More preferences` disclosure, collapsed by default and local to the popup session.
+4. Remaining settings stay directly visible below the clipboard switch; no extra disclosure control is shown.
 
 Clipboard is a focused history surface:
 

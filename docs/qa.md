@@ -36,8 +36,8 @@
 12. With Selection Clipboard disabled, confirm the popup shows only the Workspace tab and the switch explanation; no Clipboard tab, count badge, history, or empty state is present.
 13. Enable Selection Clipboard and confirm the Clipboard tab appears, Workspace remains selected, and the Clipboard count badge appears only after at least one record exists.
 14. Click Clipboard and confirm the view has a compact header, no repeated switch or long preferences list, and an independently scrolling history region.
-15. Reopen the popup and confirm More preferences starts collapsed; expand it, verify all four existing settings, then close and reopen to confirm it collapses again.
-16. Use Tab and Enter/Space to navigate the segmented tabs, switch, More preferences disclosure, history source, delete, and Undo controls with visible focus.
+15. Reopen the popup and confirm the three remaining preferences are directly visible below the clipboard switch; no More preferences disclosure is present.
+16. Use Tab and Enter/Space to navigate the segmented tabs, switch, preference toggles, history source, delete, and Undo controls with visible focus.
 
 ## New Tab Dashboard
 

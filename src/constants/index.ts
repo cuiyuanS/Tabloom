@@ -18,7 +18,6 @@ export const TAB_GROUP_COLORS: readonly TabGroupColor[] = [
 ] as const;
 
 export const DEFAULT_SETTINGS: Readonly<ExtensionSettings> = {
-  rememberColors: true,
   collapseGroups: false,
   autoGroupNewTabs: false,
   ignoredDomains: [],

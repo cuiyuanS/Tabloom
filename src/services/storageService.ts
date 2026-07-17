@@ -9,9 +9,11 @@ import { normalizeError } from '../utils/error';
 function mergeSettings(
   settings?: Partial<ExtensionSettings>,
 ): ExtensionSettings {
+  const cleanSettings = { ...(settings ?? {}) };
+  delete (cleanSettings as Record<string, unknown>).rememberColors;
   return {
     ...DEFAULT_SETTINGS,
-    ...settings,
+    ...cleanSettings,
     ignoredDomains: [
       ...(settings?.ignoredDomains ?? DEFAULT_SETTINGS.ignoredDomains),
     ],

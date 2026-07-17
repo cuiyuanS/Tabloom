@@ -1,11 +1,4 @@
-import {
-  ArrowRight,
-  ChevronDown,
-  Inbox,
-  Layers3,
-  Settings2,
-} from 'lucide-react';
-import { useState } from 'react';
+import { ArrowRight, Inbox, Layers3, Settings2 } from 'lucide-react';
 
 import { BrandMark } from '../components/BrandMark';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
@@ -25,7 +18,6 @@ import {
 /** Main popup interface for organizing the active Chrome window. */
 export function App() {
   useTheme();
-  const [showAdvancedSettings, setShowAdvancedSettings] = useState(false);
   const { language, messages, setLanguage } = useLanguage();
   const copy = messages.popup;
   const {
@@ -195,62 +187,35 @@ export function App() {
                 }
               />
             </div>
-            <button
-              className="preferences-disclosure"
-              type="button"
-              aria-expanded={showAdvancedSettings}
-              onClick={() => setShowAdvancedSettings((value) => !value)}
-            >
-              <span>
-                {showAdvancedSettings
-                  ? copy.clipboard.lessPreferences
-                  : copy.clipboard.morePreferences}
-              </span>
-              <ChevronDown
-                className={showAdvancedSettings ? 'is-open' : ''}
-                aria-hidden="true"
+            <div className="settings-list">
+              <SettingToggle
+                label={copy.collapseGroups}
+                description={copy.collapseGroupsDescription}
+                checked={settings.collapseGroups}
+                disabled={!hasLoaded || isGrouping}
+                onChange={(checked) =>
+                  void updateSetting('collapseGroups', checked)
+                }
               />
-            </button>
-            {showAdvancedSettings ? (
-              <div className="settings-list advanced-settings-list">
-                <SettingToggle
-                  label={copy.rememberColors}
-                  description={copy.rememberColorsDescription}
-                  checked={settings.rememberColors}
-                  disabled={!hasLoaded || isGrouping}
-                  onChange={(checked) =>
-                    void updateSetting('rememberColors', checked)
-                  }
-                />
-                <SettingToggle
-                  label={copy.collapseGroups}
-                  description={copy.collapseGroupsDescription}
-                  checked={settings.collapseGroups}
-                  disabled={!hasLoaded || isGrouping}
-                  onChange={(checked) =>
-                    void updateSetting('collapseGroups', checked)
-                  }
-                />
-                <SettingToggle
-                  label={copy.autoGroupNewTabs}
-                  description={copy.autoGroupDescription}
-                  checked={settings.autoGroupNewTabs}
-                  disabled={!hasLoaded || isGrouping}
-                  onChange={(checked) =>
-                    void updateSetting('autoGroupNewTabs', checked)
-                  }
-                />
-                <SettingToggle
-                  label={copy.autoFreezeTabs}
-                  description={copy.autoFreezeDescription}
-                  checked={settings.autoFreezeTabs}
-                  disabled={!hasLoaded || isGrouping}
-                  onChange={(checked) =>
-                    void updateSetting('autoFreezeTabs', checked)
-                  }
-                />
-              </div>
-            ) : null}
+              <SettingToggle
+                label={copy.autoGroupNewTabs}
+                description={copy.autoGroupDescription}
+                checked={settings.autoGroupNewTabs}
+                disabled={!hasLoaded || isGrouping}
+                onChange={(checked) =>
+                  void updateSetting('autoGroupNewTabs', checked)
+                }
+              />
+              <SettingToggle
+                label={copy.autoFreezeTabs}
+                description={copy.autoFreezeDescription}
+                checked={settings.autoFreezeTabs}
+                disabled={!hasLoaded || isGrouping}
+                onChange={(checked) =>
+                  void updateSetting('autoFreezeTabs', checked)
+                }
+              />
+            </div>
           </section>
         </>
       )}

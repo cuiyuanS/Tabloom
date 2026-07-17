@@ -3,8 +3,6 @@ export type AppLanguage = 'en' | 'zh-CN';
 export interface ClipboardMessages {
   workspaceTab: string;
   clipboardTab: string;
-  morePreferences: string;
-  lessPreferences: string;
   clipboardCount: (count: number) => string;
   enabledLabel: string;
   enabledDescription: string;
@@ -38,8 +36,6 @@ export interface PopupMessages {
   organizing: string;
   groupTabs: string;
   preferences: string;
-  rememberColors: string;
-  rememberColorsDescription: string;
   collapseGroups: string;
   collapseGroupsDescription: string;
   autoGroupNewTabs: string;
@@ -205,8 +201,6 @@ const EN_MESSAGES: Messages = {
     organizing: 'Organizing...',
     groupTabs: 'Group Tabs',
     preferences: 'Preferences',
-    rememberColors: 'Remember Colors',
-    rememberColorsDescription: 'Keep site colors consistent',
     collapseGroups: 'Collapse Groups',
     collapseGroupsDescription: 'Fold groups after manual organizing',
     autoGroupNewTabs: 'Automatic Grouping',
@@ -223,8 +217,6 @@ const EN_MESSAGES: Messages = {
     clipboard: {
       workspaceTab: 'Workspace',
       clipboardTab: 'Clipboard',
-      morePreferences: 'More preferences',
-      lessPreferences: 'Less preferences',
       clipboardCount: (count) => `${count}`,
       enabledLabel: 'Selection Clipboard',
       enabledDescription: 'Highlight, copy, and save selected text locally',
@@ -394,8 +386,6 @@ const ZH_MESSAGES: Messages = {
     organizing: '整理中...',
     groupTabs: '整理标签页',
     preferences: '偏好设置',
-    rememberColors: '记住颜色',
-    rememberColorsDescription: '同一网站始终使用相同颜色',
     collapseGroups: '折叠分组',
     collapseGroupsDescription: '手动整理完成后自动折叠',
     autoGroupNewTabs: '自动整理标签页',
@@ -412,8 +402,6 @@ const ZH_MESSAGES: Messages = {
     clipboard: {
       workspaceTab: '工作区',
       clipboardTab: '剪切板',
-      morePreferences: '更多偏好设置',
-      lessPreferences: '收起偏好设置',
       clipboardCount: (count) => `${count}`,
       enabledLabel: '划词剪切板',
       enabledDescription: '高亮、复制并在本地保存选中的文字',

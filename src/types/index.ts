@@ -58,7 +58,6 @@ export interface ClipboardDateGroup {
 }
 
 export interface ExtensionSettings {
-  rememberColors: boolean;
   collapseGroups: boolean;
   autoGroupNewTabs: boolean;
   ignoredDomains: string[];

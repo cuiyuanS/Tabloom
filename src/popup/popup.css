@@ -417,46 +417,6 @@ input {
   border-top: 1px solid var(--border);
 }
 
-.preferences-disclosure {
-  display: flex;
-  width: 100%;
-  min-height: 42px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 2px;
-  border: 0;
-  border-bottom: 1px solid var(--border);
-  color: var(--muted);
-  background: transparent;
-  cursor: pointer;
-  font-size: 10px;
-  font-weight: 650;
-  text-align: left;
-}
-
-.preferences-disclosure:hover {
-  color: var(--accent);
-}
-
-.preferences-disclosure:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
-  outline-offset: 2px;
-}
-
-.preferences-disclosure svg {
-  width: 14px;
-  height: 14px;
-  transition: transform 140ms ease;
-}
-
-.preferences-disclosure svg.is-open {
-  transform: rotate(180deg);
-}
-
-.advanced-settings-list {
-  border-top: 0;
-}
-
 .clipboard-recent {
   padding: 12px 0 3px;
 }
