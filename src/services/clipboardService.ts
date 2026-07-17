@@ -1,0 +1,131 @@
+import { createClipboardRecord, isClipboardRecord, normalizeClipboardRecords } from '../clipboard/clipboardLogic';
+import { STORAGE_KEYS } from '../constants';
+import type { ClipboardRecord, ClipboardRecordInput } from '../types';
+import { ExtensionError } from '../types';
+import { normalizeError } from '../utils/error';
+
+async function saveClipboardHistory(
+  records: readonly ClipboardRecord[],
+): Promise<ClipboardRecord[]> {
+  const normalized = normalizeClipboardRecords([...records]);
+  await chrome.storage.local.set({
+    [STORAGE_KEYS.clipboardHistory]: normalized,
+  });
+  return normalized;
+}
+
+/** Reads valid local clipboard history in newest-first order. */
+export async function getClipboardHistory(): Promise<ClipboardRecord[]> {
+  try {
+    const stored = await chrome.storage.local.get(
+      STORAGE_KEYS.clipboardHistory,
+    );
+    return normalizeClipboardRecords(stored[STORAGE_KEYS.clipboardHistory]);
+  } catch (error: unknown) {
+    throw normalizeError(error, 'CLIPBOARD_HISTORY_READ_FAILED');
+  }
+}
+
+/** Validates and appends a page selection to local clipboard history. */
+export async function addClipboardRecord(
+  input: ClipboardRecordInput,
+  createdAt = Date.now(),
+  id?: string,
+): Promise<ClipboardRecord> {
+  const record = createClipboardRecord(input, createdAt, id);
+  if (!record) {
+    throw new ExtensionError(
+      'INVALID_CLIPBOARD_RECORD',
+      'The selected text could not be saved.',
+    );
+  }
+
+  try {
+    const current = await getClipboardHistory();
+    await saveClipboardHistory([record, ...current]);
+    return record;
+  } catch (error: unknown) {
+    throw normalizeError(error, 'CLIPBOARD_HISTORY_WRITE_FAILED');
+  }
+}
+
+/** Removes one clipboard record by its stable identifier. */
+export async function deleteClipboardRecord(id: string): Promise<void> {
+  if (id.trim().length === 0) {
+    throw new ExtensionError(
+      'INVALID_CLIPBOARD_RECORD_ID',
+      'The clipboard record identifier is invalid.',
+    );
+  }
+
+  try {
+    const current = await getClipboardHistory();
+    await saveClipboardHistory(current.filter((record) => record.id !== id));
+  } catch (error: unknown) {
+    throw normalizeError(error, 'CLIPBOARD_HISTORY_WRITE_FAILED');
+  }
+}
+
+/** Restores a deleted clipboard record while preventing duplicate IDs. */
+export async function restoreClipboardRecord(
+  record: ClipboardRecord,
+): Promise<void> {
+  if (!isClipboardRecord(record)) {
+    throw new ExtensionError(
+      'INVALID_CLIPBOARD_RECORD',
+      'The clipboard record could not be restored.',
+    );
+  }
+
+  try {
+    const current = await getClipboardHistory();
+    await saveClipboardHistory([
+      record,
+      ...current.filter(({ id }) => id !== record.id),
+    ]);
+  } catch (error: unknown) {
+    throw normalizeError(error, 'CLIPBOARD_HISTORY_WRITE_FAILED');
+  }
+}
+
+/** Focuses an exact source URL if open, otherwise creates a new tab. */
+export async function openClipboardSource(url: string): Promise<void> {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new ExtensionError(
+      'INVALID_CLIPBOARD_SOURCE',
+      'The source page URL is invalid.',
+    );
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new ExtensionError(
+      'INVALID_CLIPBOARD_SOURCE',
+      'The source page URL is invalid.',
+    );
+  }
+
+  try {
+    const tabs = await chrome.tabs.query({ url });
+    const existing = tabs.find(
+      (tab) => tab.url === url && tab.id !== undefined,
+    );
+    if (existing?.id !== undefined) {
+      await chrome.tabs.update(existing.id, { active: true });
+      await chrome.windows.update(existing.windowId, { focused: true });
+      return;
+    }
+    await chrome.tabs.create({ url });
+  } catch (error: unknown) {
+    throw normalizeError(error, 'CLIPBOARD_SOURCE_OPEN_FAILED');
+  }
+}
+
+export const clipboardService = {
+  getClipboardHistory,
+  addClipboardRecord,
+  deleteClipboardRecord,
+  restoreClipboardRecord,
+  openClipboardSource,
+};

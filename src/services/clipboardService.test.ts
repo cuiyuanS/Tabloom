@@ -1,0 +1,130 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { STORAGE_KEYS } from '../constants';
+import type { ClipboardRecord, ClipboardRecordInput } from '../types';
+import {
+  addClipboardRecord,
+  deleteClipboardRecord,
+  getClipboardHistory,
+  openClipboardSource,
+  restoreClipboardRecord,
+} from './clipboardService';
+
+const SOURCE_URL = 'https://example.com/article';
+
+function input(
+  overrides: Partial<ClipboardRecordInput> = {},
+): ClipboardRecordInput {
+  return {
+    text: 'A useful sentence.',
+    color: 'yellow',
+    pageTitle: 'Example article',
+    url: SOURCE_URL,
+    ...overrides,
+  };
+}
+
+function record(overrides: Partial<ClipboardRecord> = {}): ClipboardRecord {
+  return {
+    id: 'record-1',
+    text: 'A useful sentence.',
+    color: 'yellow',
+    pageTitle: 'Example article',
+    url: SOURCE_URL,
+    createdAt: 100,
+    ...overrides,
+  };
+}
+
+describe('clipboard service', () => {
+  const storage: Record<string, unknown> = {};
+  const get = vi.fn(async () => ({ ...storage }));
+  const set = vi.fn(async (values: Record<string, unknown>) => {
+    Object.assign(storage, values);
+  });
+  const query = vi.fn(() => Promise.resolve([] as chrome.tabs.Tab[]));
+  const updateTab = vi.fn(() => Promise.resolve({} as chrome.tabs.Tab));
+  const updateWindow = vi.fn(() => Promise.resolve({} as chrome.windows.Window));
+  const createTab = vi.fn(() => Promise.resolve({} as chrome.tabs.Tab));
+
+  beforeEach(() => {
+    for (const key of Object.keys(storage)) delete storage[key];
+    vi.clearAllMocks();
+    vi.stubGlobal('chrome', {
+      storage: { local: { get, set } },
+      tabs: { query, update: updateTab, create: createTab },
+      windows: { update: updateWindow },
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('adds a record and caps local history at 500 newest items', async () => {
+    storage[STORAGE_KEYS.clipboardHistory] = Array.from(
+      { length: 500 },
+      (_, index) => record({ id: String(index), createdAt: index }),
+    );
+
+    const added = await addClipboardRecord(input(), 1000, 'new-record');
+    const history = await getClipboardHistory();
+
+    expect(added.id).toBe('new-record');
+    expect(history).toHaveLength(500);
+    expect(history[0]?.id).toBe('new-record');
+    expect(history.some(({ id }) => id === '0')).toBe(false);
+  });
+
+  it('ignores malformed storage data when reading history', async () => {
+    storage[STORAGE_KEYS.clipboardHistory] = [
+      { broken: true },
+      record({ id: 'valid' }),
+    ];
+
+    await expect(getClipboardHistory()).resolves.toEqual([
+      record({ id: 'valid' }),
+    ]);
+  });
+
+  it('deletes and restores a record without duplicating its id', async () => {
+    storage[STORAGE_KEYS.clipboardHistory] = [
+      record({ id: 'keep', createdAt: 200 }),
+      record({ id: 'restore', createdAt: 100 }),
+    ];
+
+    await deleteClipboardRecord('restore');
+    expect((await getClipboardHistory()).map(({ id }) => id)).toEqual(['keep']);
+
+    await restoreClipboardRecord(record({ id: 'restore', createdAt: 100 }));
+    await restoreClipboardRecord(record({ id: 'restore', createdAt: 100 }));
+    expect((await getClipboardHistory()).map(({ id }) => id)).toEqual([
+      'keep',
+      'restore',
+    ]);
+  });
+
+  it('focuses an existing exact URL before creating a tab', async () => {
+    query.mockResolvedValue([
+      { id: 8, windowId: 2, url: SOURCE_URL },
+      { id: 9, windowId: 3, url: `${SOURCE_URL}?other=true` },
+    ] as chrome.tabs.Tab[]);
+
+    await openClipboardSource(SOURCE_URL);
+
+    expect(updateTab).toHaveBeenCalledWith(8, { active: true });
+    expect(updateWindow).toHaveBeenCalledWith(2, { focused: true });
+    expect(createTab).not.toHaveBeenCalled();
+  });
+
+  it('opens a new tab when no exact source URL is available', async () => {
+    query.mockResolvedValue([
+      { id: 9, windowId: 3, url: `${SOURCE_URL}?other=true` },
+    ] as chrome.tabs.Tab[]);
+
+    await openClipboardSource(SOURCE_URL);
+
+    expect(createTab).toHaveBeenCalledWith({ url: SOURCE_URL });
+    expect(updateTab).not.toHaveBeenCalled();
+  });
+});
