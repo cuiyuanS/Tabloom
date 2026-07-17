@@ -36,6 +36,26 @@ export interface QuickLink {
 
 export type ThemeMode = 'auto' | 'light' | 'dark';
 export type AccentTheme = 'teal' | 'blue' | 'coral' | 'violet';
+export type HighlightColor = 'yellow' | 'green' | 'blue' | 'pink' | 'purple';
+
+export interface ClipboardRecordInput {
+  text: string;
+  color: HighlightColor;
+  pageTitle: string;
+  url: string;
+}
+
+export interface ClipboardRecord extends ClipboardRecordInput {
+  id: string;
+  createdAt: number;
+}
+
+export interface ClipboardDateGroup {
+  key: string;
+  kind: 'today' | 'yesterday' | 'date';
+  date: number;
+  records: ClipboardRecord[];
+}
 
 export interface ExtensionSettings {
   rememberColors: boolean;
@@ -48,6 +68,7 @@ export interface ExtensionSettings {
   accentTheme: AccentTheme;
   autoFreezeTabs: boolean;
   quickLinks: QuickLink[];
+  clipboardEnabled: boolean;
 }
 
 export interface GroupingSummary {

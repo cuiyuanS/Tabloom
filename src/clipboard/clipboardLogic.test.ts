@@ -1,0 +1,112 @@
+import { describe, expect, it } from 'vitest';
+
+import type { ClipboardRecord, ClipboardRecordInput } from '../types';
+import {
+  createClipboardRecord,
+  groupClipboardRecords,
+  isClipboardRecord,
+  normalizeClipboardRecords,
+} from './clipboardLogic';
+
+const SOURCE_URL = 'https://example.com/article';
+
+function input(
+  overrides: Partial<ClipboardRecordInput> = {},
+): ClipboardRecordInput {
+  return {
+    text: 'A useful sentence.',
+    color: 'yellow',
+    pageTitle: 'Example article',
+    url: SOURCE_URL,
+    ...overrides,
+  };
+}
+
+function record(overrides: Partial<ClipboardRecord> = {}): ClipboardRecord {
+  return {
+    id: 'record-1',
+    text: 'A useful sentence.',
+    color: 'yellow',
+    pageTitle: 'Example article',
+    url: SOURCE_URL,
+    createdAt: new Date(2026, 6, 17, 12).getTime(),
+    ...overrides,
+  };
+}
+
+describe('clipboard domain logic', () => {
+  it('normalizes selected text and creates a stable record', () => {
+    expect(
+      createClipboardRecord(
+        input({ text: '  A useful\n\n sentence.  ', pageTitle: '  Example  ' }),
+        123,
+        'fixed-id',
+      ),
+    ).toEqual({
+      id: 'fixed-id',
+      text: 'A useful sentence.',
+      color: 'yellow',
+      pageTitle: 'Example',
+      url: SOURCE_URL,
+      createdAt: 123,
+    });
+  });
+
+  it('rejects oversized text, unknown colors, and unsafe URLs', () => {
+    expect(createClipboardRecord(input({ text: 'a'.repeat(5001) }))).toBeNull();
+    expect(
+      createClipboardRecord({ ...input(), color: 'orange' as 'yellow' }),
+    ).toBeNull();
+    expect(createClipboardRecord(input({ url: 'chrome://settings' }))).toBeNull();
+  });
+
+  it('recognizes only complete persisted records', () => {
+    expect(isClipboardRecord(record())).toBe(true);
+    expect(isClipboardRecord({ ...record(), id: '' })).toBe(false);
+    expect(isClipboardRecord({ ...record(), createdAt: Number.NaN })).toBe(false);
+    expect(isClipboardRecord({ ...record(), text: 'a'.repeat(5001) })).toBe(false);
+  });
+
+  it('keeps the newest 500 valid records', () => {
+    const records = Array.from({ length: 501 }, (_, index) =>
+      record({ id: String(index), createdAt: index }),
+    );
+    const normalized = normalizeClipboardRecords([
+      { broken: true },
+      ...records,
+    ]);
+
+    expect(normalized).toHaveLength(500);
+    expect(normalized[0]?.id).toBe('500');
+    expect(normalized.at(-1)?.id).toBe('1');
+  });
+
+  it('groups records using local calendar days', () => {
+    const now = new Date(2026, 6, 17, 12).getTime();
+    const records = [
+      record({ id: 'today', createdAt: new Date(2026, 6, 17, 9).getTime() }),
+      record({
+        id: 'yesterday',
+        createdAt: new Date(2026, 6, 16, 23).getTime(),
+      }),
+      record({ id: 'older', createdAt: new Date(2026, 6, 12, 8).getTime() }),
+    ];
+
+    expect(
+      groupClipboardRecords(records, now).map((group) => group.kind),
+    ).toEqual(['today', 'yesterday', 'date']);
+  });
+
+  it('sorts records newest first inside date groups', () => {
+    const now = new Date(2026, 6, 17, 12).getTime();
+    const groups = groupClipboardRecords(
+      [
+        record({ id: 'older', createdAt: new Date(2026, 6, 17, 8).getTime() }),
+        record({ id: 'newer', createdAt: new Date(2026, 6, 17, 10).getTime() }),
+      ],
+      now,
+    );
+
+    expect(groups[0]?.records.map(({ id }) => id)).toEqual(['newer', 'older']);
+  });
+});

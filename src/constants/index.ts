@@ -1,4 +1,9 @@
-import type { ExtensionSettings, QuickLink, TabGroupColor } from '../types';
+import type {
+  ExtensionSettings,
+  HighlightColor,
+  QuickLink,
+  TabGroupColor,
+} from '../types';
 
 export const TAB_GROUP_COLORS: readonly TabGroupColor[] = [
   'grey',
@@ -26,15 +31,32 @@ export const DEFAULT_SETTINGS: Readonly<ExtensionSettings> = {
     { id: 'google', title: 'Google', url: 'https://www.google.com/' },
     { id: 'baidu', title: '百度', url: 'https://www.baidu.com/' },
   ],
+  clipboardEnabled: true,
 };
 
 export const STORAGE_KEYS = {
   settings: 'settings',
   lastSummary: 'lastSummary',
   schemaVersion: 'schemaVersion',
+  clipboardHistory: 'clipboardHistory',
 } as const;
 
-export const STORAGE_SCHEMA_VERSION = 3;
+export const STORAGE_SCHEMA_VERSION = 4;
+
+export const CLIPBOARD_HISTORY_LIMIT = 500;
+export const CLIPBOARD_TEXT_LIMIT = 5000;
+
+export const HIGHLIGHT_PALETTE: ReadonlyArray<{
+  id: HighlightColor;
+  value: string;
+  translucent: string;
+}> = [
+  { id: 'yellow', value: '#ffe36e', translucent: 'rgba(255, 227, 110, 0.68)' },
+  { id: 'green', value: '#9be6b4', translucent: 'rgba(155, 230, 180, 0.68)' },
+  { id: 'blue', value: '#8edbed', translucent: 'rgba(142, 219, 237, 0.68)' },
+  { id: 'pink', value: '#f7a8c4', translucent: 'rgba(247, 168, 196, 0.68)' },
+  { id: 'purple', value: '#c7b0ee', translucent: 'rgba(199, 176, 238, 0.68)' },
+] as const;
 
 export const DEFAULT_QUICK_LINKS: readonly QuickLink[] =
   DEFAULT_SETTINGS.quickLinks;
