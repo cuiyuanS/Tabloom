@@ -44,6 +44,7 @@ export const STORAGE_SCHEMA_VERSION = 4;
 
 export const CLIPBOARD_HISTORY_LIMIT = 500;
 export const CLIPBOARD_TEXT_LIMIT = 5000;
+export const MAX_PINNED_CLIPBOARD_RECORDS = 5;
 
 export const HIGHLIGHT_PALETTE: ReadonlyArray<{
   id: HighlightColor;

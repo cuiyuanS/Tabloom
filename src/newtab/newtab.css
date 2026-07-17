@@ -797,6 +797,10 @@ button:disabled {
   background: var(--surface-hover);
 }
 
+.newtab-clipboard-action.is-pinned {
+  color: var(--teal);
+}
+
 .newtab-clipboard-action.danger:hover {
   color: var(--coral);
 }

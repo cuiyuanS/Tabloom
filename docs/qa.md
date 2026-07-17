@@ -37,7 +37,9 @@
 13. Enable Selection Clipboard and confirm the Clipboard tab appears, Workspace remains selected, and the Clipboard count badge appears only after at least one record exists.
 14. Click Clipboard and confirm the view has a compact header, no repeated switch or long preferences list, and an independently scrolling history region.
 15. Reopen the popup and confirm the three remaining preferences are directly visible below the clipboard switch; no More preferences disclosure is present.
-16. Use Tab and Enter/Space to navigate the segmented tabs, switch, preference toggles, history source, delete, and Undo controls with visible focus.
+16. In Clipboard history, click Copy on a record and confirm it is written to the system clipboard without opening a page.
+17. Pin records from both the popup and new-tab panel. Confirm pinned records appear in a dedicated section above date groups, and pinning a sixth record automatically unpins the oldest pinned record while keeping all six records.
+18. Use Tab and Enter/Space to navigate the segmented tabs, switch, preference toggles, history source, delete, and Undo controls with visible focus.
 
 ## New Tab Clipboard And Settings
 
@@ -46,8 +48,9 @@
 3. Use source, delete, and Undo actions in the homepage panel; verify exact-URL focus/new-tab navigation and chronological restoration.
 4. Disable clipboard in the Options page, save, return to the new tab, and confirm the panel disappears without deleting stored history.
 5. Re-enable clipboard in Options, save, and confirm the panel returns after a refresh or settings change event.
-6. Click the new-tab header settings icon and confirm it opens the existing Options page; verify light/dark themes and English/Chinese labels.
-7. Resize the new-tab page below 820px and confirm the clipboard panel stacks above Reading queue, remains scrollable, and does not overlap the domain workspace.
+6. Click Copy and Pin actions in the panel and confirm success feedback, local persistence after reopening the tab, and source navigation still work from the record body.
+7. Click the new-tab header settings icon and confirm it opens the existing Options page; verify light/dark themes and English/Chinese labels.
+8. Resize the new-tab page below 820px and confirm the clipboard panel stacks above Reading queue, remains scrollable, and does not overlap the domain workspace.
 
 ## New Tab Dashboard
 

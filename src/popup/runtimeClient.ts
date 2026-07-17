@@ -55,6 +55,13 @@ export async function restoreClipboardHistoryRecord(
   return sendMessage<void>({ type: 'RESTORE_CLIPBOARD_RECORD', record });
 }
 
+/** Toggles a clipboard record's pinned state and returns updated history. */
+export async function toggleClipboardHistoryPin(
+  id: string,
+): Promise<ClipboardRecord[]> {
+  return sendMessage<ClipboardRecord[]>({ type: 'TOGGLE_CLIPBOARD_PIN', id });
+}
+
 /** Focuses or opens the source page for a clipboard record. */
 export async function openClipboardHistorySource(url: string): Promise<void> {
   return sendMessage<void>({ type: 'OPEN_CLIPBOARD_SOURCE', url });

@@ -26,6 +26,7 @@ A clean, fast tab workspace for Chrome. Organize tabs across windows by site, re
 - 将页面保存到“稍后阅读”，通过待处理清单和归档继续管理
 - 开启划词剪切板：选择网页文字、选择荧光色后自动高亮、复制并保存到本地历史
 - 在控制面板按今天、昨天和具体日期查看剪切板历史，删除记录或跳转来源网页
+- 可一键重新复制历史划词，置顶重要记录；最多置顶 5 条，超出时自动取消最早的一条置顶
 - 在新标签页主页右侧直接查看完整剪切板历史，并可删除、撤销或跳转来源网页
 - 从新标签页顶栏的设置图标进入统一配置页，直接开关剪切板功能
 - 单独显示 localhost 端口，方便区分同时运行的本地开发项目
@@ -128,6 +129,7 @@ https://github.com/cuiyuanS/Tabloom
 - Save pages for later in a checklist with queue and archive views
 - Select text on ordinary web pages, choose a highlighter color, and automatically copy and save it locally
 - Review clipboard history by Today, Yesterday, or date; delete entries, undo a deletion, or jump to the source page
+- Copy any saved selection again with one click and pin important records; up to five pins are kept, with the oldest pin automatically released
 - Review the full local clipboard history beside the new-tab reading queue, with delete, undo, and source navigation
 - Open the unified Options page from the new-tab settings icon and configure the clipboard switch directly
 - Keep localhost ports visible so local development projects are easy to tell apart

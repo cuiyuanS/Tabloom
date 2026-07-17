@@ -1,4 +1,11 @@
-import { ClipboardList, ExternalLink, Trash2 } from 'lucide-react';
+import {
+  ClipboardList,
+  Copy,
+  ExternalLink,
+  Pin,
+  PinOff,
+  Trash2,
+} from 'lucide-react';
 
 import { groupClipboardRecords } from '../clipboard/clipboardLogic';
 import type { NewTabMessages, AppLanguage } from '../i18n';
@@ -11,6 +18,8 @@ interface ClipboardPanelProps {
   loading: boolean;
   onOpen: (record: ClipboardRecord) => void;
   onDelete: (record: ClipboardRecord) => void;
+  onCopy: (record: ClipboardRecord) => void;
+  onTogglePin: (record: ClipboardRecord) => void;
 }
 
 function sourceLabel(record: ClipboardRecord): string {
@@ -43,21 +52,27 @@ function DateGroup({
   language,
   onOpen,
   onDelete,
+  onCopy,
+  onTogglePin,
 }: {
   copy: NewTabMessages['clipboard'];
   group: ClipboardDateGroup;
   language: AppLanguage;
   onOpen: (record: ClipboardRecord) => void;
   onDelete: (record: ClipboardRecord) => void;
+  onCopy: (record: ClipboardRecord) => void;
+  onTogglePin: (record: ClipboardRecord) => void;
 }): React.JSX.Element {
   return (
     <section className="newtab-clipboard-date-group">
       <h3>
-        {group.kind === 'today'
-          ? copy.today
-          : group.kind === 'yesterday'
-            ? copy.yesterday
-            : formatDate(group.date, language)}
+        {group.key === 'pinned'
+          ? copy.pinnedTitle
+          : group.kind === 'today'
+            ? copy.today
+            : group.kind === 'yesterday'
+              ? copy.yesterday
+              : formatDate(group.date, language)}
       </h3>
       {group.records.map((record) => {
         const source = sourceLabel(record);
@@ -76,6 +91,36 @@ function DateGroup({
               <small>
                 {source} · {formatTime(record.createdAt, language)}
               </small>
+            </button>
+            <button
+              className="newtab-clipboard-action"
+              type="button"
+              title={copy.copyRecord(source)}
+              aria-label={copy.copyRecord(source)}
+              onClick={() => onCopy(record)}
+            >
+              <Copy aria-hidden="true" />
+            </button>
+            <button
+              className={`newtab-clipboard-action${record.isPinned ? 'is-pinned' : ''}`}
+              type="button"
+              title={
+                record.isPinned
+                  ? copy.unpinRecord(source)
+                  : copy.pinRecord(source)
+              }
+              aria-label={
+                record.isPinned
+                  ? copy.unpinRecord(source)
+                  : copy.pinRecord(source)
+              }
+              onClick={() => onTogglePin(record)}
+            >
+              {record.isPinned ? (
+                <PinOff aria-hidden="true" />
+              ) : (
+                <Pin aria-hidden="true" />
+              )}
             </button>
             <button
               className="newtab-clipboard-action"
@@ -110,8 +155,13 @@ export function ClipboardPanel({
   loading,
   onOpen,
   onDelete,
+  onCopy,
+  onTogglePin,
 }: ClipboardPanelProps): React.JSX.Element {
-  const groups = groupClipboardRecords(records);
+  const groups = groupClipboardRecords(
+    records.filter((record) => !record.isPinned),
+  );
+  const pinnedRecords = records.filter((record) => record.isPinned);
   return (
     <aside
       className="newtab-clipboard-panel"
@@ -133,16 +183,36 @@ export function ClipboardPanel({
             <span>{copy.empty}</span>
           </div>
         ) : (
-          groups.map((group) => (
-            <DateGroup
-              copy={copy}
-              group={group}
-              key={group.key}
-              language={language}
-              onDelete={onDelete}
-              onOpen={onOpen}
-            />
-          ))
+          <>
+            {pinnedRecords.length > 0 ? (
+              <DateGroup
+                copy={copy}
+                group={{
+                  key: 'pinned',
+                  kind: 'date',
+                  date: pinnedRecords[0]?.createdAt ?? 0,
+                  records: pinnedRecords,
+                }}
+                language={language}
+                onCopy={onCopy}
+                onDelete={onDelete}
+                onOpen={onOpen}
+                onTogglePin={onTogglePin}
+              />
+            ) : null}
+            {groups.map((group) => (
+              <DateGroup
+                copy={copy}
+                group={group}
+                key={group.key}
+                language={language}
+                onCopy={onCopy}
+                onDelete={onDelete}
+                onOpen={onOpen}
+                onTogglePin={onTogglePin}
+              />
+            ))}
+          </>
         )}
       </div>
     </aside>

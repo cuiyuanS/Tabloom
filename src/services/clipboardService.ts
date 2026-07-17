@@ -3,7 +3,7 @@ import {
   isClipboardRecord,
   normalizeClipboardRecords,
 } from '../clipboard/clipboardLogic';
-import { STORAGE_KEYS } from '../constants';
+import { MAX_PINNED_CLIPBOARD_RECORDS, STORAGE_KEYS } from '../constants';
 import type { ClipboardRecord, ClipboardRecordInput } from '../types';
 import { ExtensionError } from '../types';
 import { normalizeError } from '../utils/error';
@@ -92,6 +92,34 @@ export async function restoreClipboardRecord(
   }
 }
 
+/** Toggles one record's pinned state and evicts the oldest pin at the cap. */
+export async function toggleClipboardPin(
+  id: string,
+): Promise<ClipboardRecord[]> {
+  try {
+    const current = await getClipboardHistory();
+    const target = current.find((record) => record.id === id);
+    if (!target) return current;
+    const next = current.map((record) =>
+      record.id === id ? { ...record, isPinned: !record.isPinned } : record,
+    );
+    const pinned = next
+      .filter((record) => record.isPinned)
+      .sort((left, right) => left.createdAt - right.createdAt);
+    if (pinned.length > MAX_PINNED_CLIPBOARD_RECORDS) {
+      const evicted = pinned[0];
+      if (evicted) {
+        for (const record of next) {
+          if (record.id === evicted.id) record.isPinned = false;
+        }
+      }
+    }
+    return saveClipboardHistory(next);
+  } catch (error: unknown) {
+    throw normalizeError(error, 'CLIPBOARD_HISTORY_WRITE_FAILED');
+  }
+}
+
 /** Focuses an exact source URL if open, otherwise creates a new tab. */
 export async function openClipboardSource(url: string): Promise<void> {
   let parsed: URL;
@@ -131,5 +159,6 @@ export const clipboardService = {
   addClipboardRecord,
   deleteClipboardRecord,
   restoreClipboardRecord,
+  toggleClipboardPin,
   openClipboardSource,
 };

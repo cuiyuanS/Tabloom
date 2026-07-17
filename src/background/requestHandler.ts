@@ -8,6 +8,7 @@ import {
   getClipboardHistory,
   openClipboardSource,
   restoreClipboardRecord,
+  toggleClipboardPin,
 } from '../services/clipboardService';
 import { getPopupState, groupCurrentWindow } from '../services/groupService';
 import { getSettings, updateSettings } from '../services/storageService';
@@ -83,6 +84,8 @@ export function isExtensionRequest(
       return typeof message.id === 'string' && message.id.trim().length > 0;
     case 'RESTORE_CLIPBOARD_RECORD':
       return isClipboardRecord(message.record);
+    case 'TOGGLE_CLIPBOARD_PIN':
+      return typeof message.id === 'string' && message.id.trim().length > 0;
     case 'OPEN_CLIPBOARD_SOURCE':
       return isHttpUrl(message.url);
     default:
@@ -122,6 +125,13 @@ export async function handleExtensionRequest(
           restoreClipboardRecord(request.record),
         );
         return { ok: true, data: undefined };
+      case 'TOGGLE_CLIPBOARD_PIN':
+        return {
+          ok: true,
+          data: await enqueueClipboardMutation(() =>
+            toggleClipboardPin(request.id),
+          ),
+        };
       case 'OPEN_CLIPBOARD_SOURCE':
         await openClipboardSource(request.url);
         return { ok: true, data: undefined };

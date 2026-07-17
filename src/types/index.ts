@@ -47,6 +47,7 @@ export interface ClipboardRecordInput {
 
 export interface ClipboardRecord extends ClipboardRecordInput {
   id: string;
+  isPinned: boolean;
   createdAt: number;
 }
 
@@ -101,6 +102,7 @@ export type ExtensionRequest =
   | { type: 'GET_CLIPBOARD_HISTORY' }
   | { type: 'DELETE_CLIPBOARD_RECORD'; id: string }
   | { type: 'RESTORE_CLIPBOARD_RECORD'; record: ClipboardRecord }
+  | { type: 'TOGGLE_CLIPBOARD_PIN'; id: string }
   | { type: 'OPEN_CLIPBOARD_SOURCE'; url: string };
 
 export type ExtensionResponse<T = undefined> =

@@ -8,6 +8,7 @@ import {
   getClipboardHistory,
   openClipboardSource,
   restoreClipboardRecord,
+  toggleClipboardPin,
 } from './clipboardService';
 
 const SOURCE_URL = 'https://example.com/article';
@@ -31,6 +32,7 @@ function record(overrides: Partial<ClipboardRecord> = {}): ClipboardRecord {
     color: 'yellow',
     pageTitle: 'Example article',
     url: SOURCE_URL,
+    isPinned: false,
     createdAt: 100,
     ...overrides,
   };
@@ -128,5 +130,23 @@ describe('clipboard service', () => {
 
     expect(createTab).toHaveBeenCalledWith({ url: SOURCE_URL });
     expect(updateTab).not.toHaveBeenCalled();
+  });
+
+  it('evicts the oldest pinned record when pinning a sixth item', async () => {
+    storage[STORAGE_KEYS.clipboardHistory] = Array.from(
+      { length: 6 },
+      (_, index) =>
+        record({
+          id: String(index),
+          createdAt: index + 1,
+          isPinned: index < 5,
+        }),
+    );
+
+    const history = await toggleClipboardPin('5');
+
+    expect(history.filter(({ isPinned }) => isPinned)).toHaveLength(5);
+    expect(history.find(({ id }) => id === '0')?.isPinned).toBe(false);
+    expect(history.find(({ id }) => id === '5')?.isPinned).toBe(true);
   });
 });

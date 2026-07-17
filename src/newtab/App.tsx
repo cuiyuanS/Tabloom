@@ -24,6 +24,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { copyClipboardText } from '../clipboard/copyText';
 import { useLanguage } from '../hooks/useLanguage';
 import { useTheme } from '../hooks/useTheme';
 import { getLocalizedGroupDomain, getLocalizedGroupTitle } from '../i18n';
@@ -35,6 +36,7 @@ import {
   getClipboardHistory,
   openClipboardHistorySource,
   restoreClipboardHistoryRecord,
+  toggleClipboardHistoryPin,
 } from '../popup/runtimeClient';
 import type { ClipboardRecord } from '../types';
 import { filterSavedTabs } from './newTabLogic';
@@ -220,6 +222,50 @@ export function App(): React.JSX.Element {
       }
     },
     [copy.actionError],
+  );
+
+  const copyClipboardRecord = useCallback(
+    async (record: ClipboardRecord): Promise<void> => {
+      try {
+        await copyClipboardText(record.text);
+        setToast({
+          id: Date.now(),
+          message: copy.clipboard.copied,
+          tone: 'success',
+        });
+      } catch {
+        setToast({
+          id: Date.now(),
+          message: copy.clipboard.copyFailed,
+          tone: 'error',
+        });
+      }
+    },
+    [copy.clipboard],
+  );
+
+  const toggleClipboardPinRecord = useCallback(
+    async (record: ClipboardRecord): Promise<void> => {
+      try {
+        const next = await toggleClipboardHistoryPin(record.id);
+        setClipboardRecords(next);
+        const updated = next.find(({ id }) => id === record.id);
+        setToast({
+          id: Date.now(),
+          message: updated?.isPinned
+            ? copy.clipboard.pinnedTitle
+            : copy.clipboard.unpinRecord(record.pageTitle || record.url),
+          tone: 'success',
+        });
+      } catch {
+        setToast({
+          id: Date.now(),
+          message: copy.clipboard.loadError,
+          tone: 'error',
+        });
+      }
+    },
+    [copy.clipboard],
   );
 
   useEffect(() => {
@@ -535,6 +581,8 @@ export function App(): React.JSX.Element {
             loading={clipboardLoading}
             onOpen={(record) => void openClipboardRecord(record)}
             onDelete={(record) => void deleteClipboardRecord(record)}
+            onCopy={(record) => void copyClipboardRecord(record)}
+            onTogglePin={(record) => void toggleClipboardPinRecord(record)}
           />
         ) : null}
         <SavedPanel

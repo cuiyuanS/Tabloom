@@ -21,6 +21,12 @@ export interface ClipboardMessages {
   undo: string;
   historyLoadError: string;
   openError: string;
+  copied: string;
+  copyFailed: string;
+  pinnedTitle: string;
+  copyRecord: (title: string) => string;
+  pinRecord: (title: string) => string;
+  unpinRecord: (title: string) => string;
 }
 
 export interface PopupMessages {
@@ -146,6 +152,12 @@ export interface NewTabMessages {
     deleted: string;
     restored: string;
     undo: string;
+    copied: string;
+    copyFailed: string;
+    pinnedTitle: string;
+    copyRecord: (title: string) => string;
+    pinRecord: (title: string) => string;
+    unpinRecord: (title: string) => string;
     loadError: string;
   };
 }
@@ -258,6 +270,12 @@ const EN_MESSAGES: Messages = {
       deleted: 'Selection deleted',
       restored: 'Selection restored',
       undo: 'Undo',
+      copied: 'Copied to clipboard',
+      copyFailed: 'Unable to copy this selection.',
+      pinnedTitle: 'Pinned selections',
+      copyRecord: (title) => `Copy selection from ${title}`,
+      pinRecord: (title) => `Pin selection from ${title}`,
+      unpinRecord: (title) => `Unpin selection from ${title}`,
       historyLoadError: 'Unable to load clipboard history.',
       openError: 'Unable to open the source page.',
     },
@@ -357,6 +375,12 @@ const EN_MESSAGES: Messages = {
       deleted: 'Selection deleted',
       restored: 'Selection restored',
       undo: 'Undo',
+      copied: 'Copied to clipboard',
+      copyFailed: 'Unable to copy this selection.',
+      pinnedTitle: 'Pinned selections',
+      copyRecord: (title) => `Copy selection from ${title}`,
+      pinRecord: (title) => `Pin selection from ${title}`,
+      unpinRecord: (title) => `Unpin selection from ${title}`,
       loadError: 'Unable to load clipboard history.',
     },
   },
@@ -467,6 +491,12 @@ const ZH_MESSAGES: Messages = {
       deleted: '已删除划词',
       restored: '已恢复划词',
       undo: '撤销',
+      copied: '已复制到剪切板',
+      copyFailed: '复制失败，请重试。',
+      pinnedTitle: '置顶划词',
+      copyRecord: (title) => `复制来自 ${title} 的划词`,
+      pinRecord: (title) => `置顶来自 ${title} 的划词`,
+      unpinRecord: (title) => `取消置顶来自 ${title} 的划词`,
       historyLoadError: '无法加载剪切板历史。',
       openError: '无法打开来源网页。',
     },
@@ -565,6 +595,12 @@ const ZH_MESSAGES: Messages = {
       deleted: '已删除划词',
       restored: '已恢复划词',
       undo: '撤销',
+      copied: '已复制到剪切板',
+      copyFailed: '复制失败，请重试。',
+      pinnedTitle: '置顶划词',
+      copyRecord: (title) => `复制来自 ${title} 的划词`,
+      pinRecord: (title) => `置顶来自 ${title} 的划词`,
+      unpinRecord: (title) => `取消置顶来自 ${title} 的划词`,
       loadError: '无法加载剪切板历史。',
     },
   },

@@ -67,6 +67,7 @@ export function createClipboardRecord(
     color: input.color,
     pageTitle,
     url: input.url,
+    isPinned: false,
     createdAt,
   };
 }
@@ -99,7 +100,7 @@ export function normalizeClipboardRecords(value: unknown): ClipboardRecord[] {
     .filter(isClipboardRecord)
     .sort((left, right) => right.createdAt - left.createdAt)
     .slice(0, CLIPBOARD_HISTORY_LIMIT)
-    .map((record) => ({ ...record }));
+    .map((record) => ({ ...record, isPinned: record.isPinned === true }));
 }
 
 /** Groups clipboard records by local calendar day, newest first. */

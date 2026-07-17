@@ -1,7 +1,10 @@
 import {
   ClipboardList,
+  Copy,
   ExternalLink,
   LoaderCircle,
+  Pin,
+  PinOff,
   Trash2,
 } from 'lucide-react';
 
@@ -20,6 +23,8 @@ interface ClipboardHistoryProps {
   onViewChange: (view: ClipboardView) => void;
   onOpen: (url: string) => void;
   onDelete: (id: string) => void;
+  onCopy: (record: ClipboardRecord) => void;
+  onTogglePin: (record: ClipboardRecord) => void;
 }
 
 function getSourceLabel(record: ClipboardRecord): string {
@@ -52,12 +57,16 @@ function HistoryCard({
   record,
   onOpen,
   onDelete,
+  onCopy,
+  onTogglePin,
 }: {
   copy: ClipboardMessages;
   language: AppLanguage;
   record: ClipboardRecord;
   onOpen: (url: string) => void;
   onDelete: (id: string) => void;
+  onCopy: (record: ClipboardRecord) => void;
+  onTogglePin: (record: ClipboardRecord) => void;
 }) {
   const source = getSourceLabel(record);
   return (
@@ -76,6 +85,32 @@ function HistoryCard({
             {formatTime(record.createdAt, language)}
           </time>
         </span>
+      </button>
+      <button
+        className="clipboard-icon-button"
+        type="button"
+        title={copy.copyRecord(source)}
+        aria-label={copy.copyRecord(source)}
+        onClick={() => onCopy(record)}
+      >
+        <Copy aria-hidden="true" />
+      </button>
+      <button
+        className={`clipboard-icon-button${record.isPinned ? 'is-pinned' : ''}`}
+        type="button"
+        title={
+          record.isPinned ? copy.unpinRecord(source) : copy.pinRecord(source)
+        }
+        aria-label={
+          record.isPinned ? copy.unpinRecord(source) : copy.pinRecord(source)
+        }
+        onClick={() => onTogglePin(record)}
+      >
+        {record.isPinned ? (
+          <PinOff aria-hidden="true" />
+        ) : (
+          <Pin aria-hidden="true" />
+        )}
       </button>
       <button
         className="clipboard-icon-button"
@@ -105,12 +140,16 @@ function DateGroups({
   groups,
   onOpen,
   onDelete,
+  onCopy,
+  onTogglePin,
 }: {
   copy: ClipboardMessages;
   language: AppLanguage;
   groups: ClipboardDateGroup[];
   onOpen: (url: string) => void;
   onDelete: (id: string) => void;
+  onCopy: (record: ClipboardRecord) => void;
+  onTogglePin: (record: ClipboardRecord) => void;
 }) {
   return (
     <div className="clipboard-groups">
@@ -132,6 +171,8 @@ function DateGroups({
                 onDelete={onDelete}
                 onOpen={onOpen}
                 record={record}
+                onCopy={onCopy}
+                onTogglePin={onTogglePin}
               />
             ))}
           </div>
@@ -151,6 +192,8 @@ export function ClipboardHistory({
   onViewChange,
   onOpen,
   onDelete,
+  onCopy,
+  onTogglePin,
 }: ClipboardHistoryProps) {
   if (view === 'history') {
     return (
@@ -175,12 +218,37 @@ export function ClipboardHistory({
           </div>
         ) : (
           <div className="clipboard-history-scroll">
+            {records.some((record) => record.isPinned) ? (
+              <section className="clipboard-date-group clipboard-pinned-group">
+                <h3>{copy.pinnedTitle}</h3>
+                <div className="clipboard-record-list">
+                  {records
+                    .filter((record) => record.isPinned)
+                    .map((record) => (
+                      <HistoryCard
+                        copy={copy}
+                        key={record.id}
+                        language={language}
+                        onCopy={onCopy}
+                        onDelete={onDelete}
+                        onOpen={onOpen}
+                        onTogglePin={onTogglePin}
+                        record={record}
+                      />
+                    ))}
+                </div>
+              </section>
+            ) : null}
             <DateGroups
               copy={copy}
-              groups={groupClipboardRecords(records)}
+              groups={groupClipboardRecords(
+                records.filter((record) => !record.isPinned),
+              )}
               language={language}
+              onCopy={onCopy}
               onDelete={onDelete}
               onOpen={onOpen}
+              onTogglePin={onTogglePin}
             />
           </div>
         )}
@@ -223,6 +291,8 @@ export function ClipboardHistory({
           language={language}
           onDelete={onDelete}
           onOpen={onOpen}
+          onCopy={onCopy}
+          onTogglePin={onTogglePin}
         />
       )}
     </section>

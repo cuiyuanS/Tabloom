@@ -33,6 +33,8 @@ export function App() {
     isClipboardLoading,
     deleteClipboardRecord,
     openClipboardRecord,
+    copyClipboardRecord,
+    toggleClipboardPinRecord,
     panelView,
     setPanelView,
   } = usePopupController(copy);
@@ -130,6 +132,8 @@ export function App() {
           onViewChange={() => setPanelView('workspace')}
           onOpen={(url) => void openClipboardRecord(url)}
           onDelete={(id) => void deleteClipboardRecord(id)}
+          onCopy={(record) => void copyClipboardRecord(record)}
+          onTogglePin={(record) => void toggleClipboardPinRecord(record.id)}
         />
       ) : (
         <>

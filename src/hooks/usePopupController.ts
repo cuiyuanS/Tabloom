@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 
 import { useClipboardStore } from '../popup/clipboardStore';
+import { copyClipboardText } from '../clipboard/copyText';
 import {
   deleteClipboardHistoryRecord,
   getClipboardHistory as fetchClipboardHistory,
@@ -8,6 +9,7 @@ import {
   groupCurrentWindow,
   openClipboardHistorySource,
   restoreClipboardHistoryRecord,
+  toggleClipboardHistoryPin,
 } from '../popup/runtimeClient';
 import { DEFAULT_POPUP_SETTINGS, usePopupStore } from '../popup/store';
 import { updateSettings } from '../services/storageService';
@@ -240,6 +242,39 @@ export function usePopupController(copy: PopupMessages) {
     [copy.clipboard.openError, showNotice],
   );
 
+  const copyClipboardRecord = useCallback(
+    async (record: (typeof clipboardRecords)[number]): Promise<void> => {
+      try {
+        await copyClipboardText(record.text);
+        showNotice('success', copy.clipboard.copied);
+      } catch {
+        showNotice('error', copy.clipboard.copyFailed);
+      }
+    },
+    [copy.clipboard, showNotice],
+  );
+
+  const toggleClipboardPinRecord = useCallback(
+    async (recordId: string): Promise<void> => {
+      try {
+        const nextRecords = await toggleClipboardHistoryPin(recordId);
+        setClipboardRecords(nextRecords);
+        const record = nextRecords.find(({ id }) => id === recordId);
+        if (record) {
+          showNotice(
+            'success',
+            record.isPinned
+              ? copy.clipboard.pinnedTitle
+              : copy.clipboard.unpinRecord('selection'),
+          );
+        }
+      } catch {
+        showNotice('error', copy.clipboard.historyLoadError);
+      }
+    },
+    [copy.clipboard, setClipboardRecords, showNotice],
+  );
+
   return {
     stats,
     settings,
@@ -256,6 +291,8 @@ export function usePopupController(copy: PopupMessages) {
     pendingUndo,
     deleteClipboardRecord,
     openClipboardRecord,
+    copyClipboardRecord,
+    toggleClipboardPinRecord,
     setClipboardView,
     setPanelView,
   };

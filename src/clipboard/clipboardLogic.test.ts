@@ -31,6 +31,7 @@ function record(overrides: Partial<ClipboardRecord> = {}): ClipboardRecord {
     url: SOURCE_URL,
     createdAt: new Date(2026, 6, 17, 12).getTime(),
     ...overrides,
+    isPinned: overrides.isPinned ?? false,
   };
 }
 
@@ -48,6 +49,7 @@ describe('clipboard domain logic', () => {
       color: 'yellow',
       pageTitle: 'Example',
       url: SOURCE_URL,
+      isPinned: false,
       createdAt: 123,
     });
   });

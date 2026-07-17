@@ -14,6 +14,7 @@ function record(id: string, createdAt: number): ClipboardRecord {
     color: 'yellow',
     pageTitle: 'Example',
     url: 'https://example.com',
+    isPinned: false,
     createdAt,
   };
 }
