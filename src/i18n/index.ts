@@ -1,8 +1,14 @@
 export type AppLanguage = 'en' | 'zh-CN';
 
 export interface ClipboardMessages {
+  workspaceTab: string;
+  clipboardTab: string;
+  morePreferences: string;
+  lessPreferences: string;
+  clipboardCount: (count: number) => string;
   enabledLabel: string;
   enabledDescription: string;
+  disabledDescription: string;
   recentTitle: string;
   viewAll: string;
   historyTitle: string;
@@ -215,8 +221,15 @@ const EN_MESSAGES: Messages = {
     grouped: (tabs, groups) => `Organized ${tabs} tabs into ${groups} groups.`,
     noMatchingTabs: 'No matching tabs to group.',
     clipboard: {
+      workspaceTab: 'Workspace',
+      clipboardTab: 'Clipboard',
+      morePreferences: 'More preferences',
+      lessPreferences: 'Less preferences',
+      clipboardCount: (count) => `${count}`,
       enabledLabel: 'Selection Clipboard',
       enabledDescription: 'Highlight, copy, and save selected text locally',
+      disabledDescription:
+        'Enable to show the Clipboard tab and save selections',
       recentTitle: 'Recent copies',
       viewAll: 'View all',
       historyTitle: 'Clipboard history',
@@ -397,8 +410,14 @@ const ZH_MESSAGES: Messages = {
     grouped: (tabs, groups) => `已将 ${tabs} 个标签页整理为 ${groups} 个分组。`,
     noMatchingTabs: '没有可分组的标签页。',
     clipboard: {
+      workspaceTab: '工作区',
+      clipboardTab: '剪切板',
+      morePreferences: '更多偏好设置',
+      lessPreferences: '收起偏好设置',
+      clipboardCount: (count) => `${count}`,
       enabledLabel: '划词剪切板',
       enabledDescription: '高亮、复制并在本地保存选中的文字',
+      disabledDescription: '开启后显示剪切板标签并保存划词',
       recentTitle: '最近复制',
       viewAll: '查看全部',
       historyTitle: '剪切板历史',

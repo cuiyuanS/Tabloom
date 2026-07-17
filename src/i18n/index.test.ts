@@ -39,5 +39,13 @@ describe('interface localization', () => {
     expect(MESSAGES['zh-CN'].popup.clipboard.today).toBe('今天');
     expect(MESSAGES.en.popup.clipboard.recordCount(2)).toContain('2');
     expect(MESSAGES['zh-CN'].popup.clipboard.recordCount(2)).toContain('2');
+    expect(MESSAGES.en.popup.clipboard.workspaceTab).toBe('Workspace');
+    expect(MESSAGES.en.popup.clipboard.clipboardTab).toBe('Clipboard');
+    expect(MESSAGES['zh-CN'].popup.clipboard.workspaceTab).toBe('工作区');
+    expect(MESSAGES['zh-CN'].popup.clipboard.clipboardTab).toBe('剪切板');
+    expect(MESSAGES.en.popup.clipboard.disabledDescription).toContain('Enable');
+    expect(MESSAGES['zh-CN'].popup.clipboard.disabledDescription).toContain(
+      '开启',
+    );
   });
 });
