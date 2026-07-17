@@ -1,4 +1,11 @@
-import { ArrowRight, Inbox, Layers3, Settings2 } from 'lucide-react';
+import {
+  ArrowRight,
+  ChevronDown,
+  Inbox,
+  Layers3,
+  Settings2,
+} from 'lucide-react';
+import { useState } from 'react';
 
 import { BrandMark } from '../components/BrandMark';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
@@ -10,10 +17,15 @@ import { usePopupController } from '../hooks/usePopupController';
 import { useTheme } from '../hooks/useTheme';
 import { useLanguage } from '../hooks/useLanguage';
 import { ClipboardHistory } from './ClipboardHistory';
+import {
+  getClipboardCountBadgeVisible,
+  getVisiblePanelTabs,
+} from './clipboardHistoryLogic';
 
 /** Main popup interface for organizing the active Chrome window. */
 export function App() {
   useTheme();
+  const [showAdvancedSettings, setShowAdvancedSettings] = useState(false);
   const { language, messages, setLanguage } = useLanguage();
   const copy = messages.popup;
   const {
@@ -26,13 +38,14 @@ export function App() {
     groupTabs,
     updateSetting,
     clipboardRecords,
-    clipboardView,
     isClipboardLoading,
     deleteClipboardRecord,
     openClipboardRecord,
-    setClipboardView,
+    panelView,
+    setPanelView,
   } = usePopupController(copy);
   const hasTabs = stats.tabCount > 0;
+  const panelTabs = getVisiblePanelTabs(settings.clipboardEnabled);
 
   return (
     <main className="app-shell">
@@ -81,14 +94,48 @@ export function App() {
         />
       </section>
 
-      {settings.clipboardEnabled && clipboardView === 'history' ? (
+      <nav className="panel-tabs" aria-label={copy.clipboard.workspaceTab}>
+        {panelTabs.map((tab) => {
+          const isSelected = panelView === tab;
+          const isClipboardTab = tab === 'clipboard';
+          return (
+            <button
+              aria-selected={isSelected}
+              className={isSelected ? 'panel-tab is-active' : 'panel-tab'}
+              key={tab}
+              role="tab"
+              type="button"
+              onClick={() => setPanelView(tab)}
+            >
+              <span>
+                {isClipboardTab
+                  ? copy.clipboard.clipboardTab
+                  : copy.clipboard.workspaceTab}
+              </span>
+              {isClipboardTab &&
+              getClipboardCountBadgeVisible(clipboardRecords.length) ? (
+                <span
+                  className="panel-tab-count"
+                  aria-label={copy.clipboard.clipboardCount(
+                    clipboardRecords.length,
+                  )}
+                >
+                  {copy.clipboard.clipboardCount(clipboardRecords.length)}
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
+      </nav>
+
+      {settings.clipboardEnabled && panelView === 'clipboard' ? (
         <ClipboardHistory
           copy={copy.clipboard}
           language={language}
           records={clipboardRecords}
-          view={clipboardView}
+          view="history"
           isLoading={isClipboardLoading}
-          onViewChange={setClipboardView}
+          onViewChange={() => setPanelView('workspace')}
           onOpen={(url) => void openClipboardRecord(url)}
           onDelete={(id) => void deleteClipboardRecord(id)}
         />
@@ -136,7 +183,11 @@ export function App() {
             <div className="settings-list">
               <SettingToggle
                 label={copy.clipboard.enabledLabel}
-                description={copy.clipboard.enabledDescription}
+                description={
+                  settings.clipboardEnabled
+                    ? copy.clipboard.enabledDescription
+                    : copy.clipboard.disabledDescription
+                }
                 checked={settings.clipboardEnabled}
                 disabled={!hasLoaded || isGrouping}
                 onChange={(checked) =>
@@ -144,56 +195,62 @@ export function App() {
                 }
               />
             </div>
-            {settings.clipboardEnabled ? (
-              <ClipboardHistory
-                copy={copy.clipboard}
-                language={language}
-                records={clipboardRecords}
-                view="overview"
-                isLoading={isClipboardLoading}
-                onViewChange={setClipboardView}
-                onOpen={(url) => void openClipboardRecord(url)}
-                onDelete={(id) => void deleteClipboardRecord(id)}
+            <button
+              className="preferences-disclosure"
+              type="button"
+              aria-expanded={showAdvancedSettings}
+              onClick={() => setShowAdvancedSettings((value) => !value)}
+            >
+              <span>
+                {showAdvancedSettings
+                  ? copy.clipboard.lessPreferences
+                  : copy.clipboard.morePreferences}
+              </span>
+              <ChevronDown
+                className={showAdvancedSettings ? 'is-open' : ''}
+                aria-hidden="true"
               />
+            </button>
+            {showAdvancedSettings ? (
+              <div className="settings-list advanced-settings-list">
+                <SettingToggle
+                  label={copy.rememberColors}
+                  description={copy.rememberColorsDescription}
+                  checked={settings.rememberColors}
+                  disabled={!hasLoaded || isGrouping}
+                  onChange={(checked) =>
+                    void updateSetting('rememberColors', checked)
+                  }
+                />
+                <SettingToggle
+                  label={copy.collapseGroups}
+                  description={copy.collapseGroupsDescription}
+                  checked={settings.collapseGroups}
+                  disabled={!hasLoaded || isGrouping}
+                  onChange={(checked) =>
+                    void updateSetting('collapseGroups', checked)
+                  }
+                />
+                <SettingToggle
+                  label={copy.autoGroupNewTabs}
+                  description={copy.autoGroupDescription}
+                  checked={settings.autoGroupNewTabs}
+                  disabled={!hasLoaded || isGrouping}
+                  onChange={(checked) =>
+                    void updateSetting('autoGroupNewTabs', checked)
+                  }
+                />
+                <SettingToggle
+                  label={copy.autoFreezeTabs}
+                  description={copy.autoFreezeDescription}
+                  checked={settings.autoFreezeTabs}
+                  disabled={!hasLoaded || isGrouping}
+                  onChange={(checked) =>
+                    void updateSetting('autoFreezeTabs', checked)
+                  }
+                />
+              </div>
             ) : null}
-            <div className="settings-list">
-              <SettingToggle
-                label={copy.rememberColors}
-                description={copy.rememberColorsDescription}
-                checked={settings.rememberColors}
-                disabled={!hasLoaded || isGrouping}
-                onChange={(checked) =>
-                  void updateSetting('rememberColors', checked)
-                }
-              />
-              <SettingToggle
-                label={copy.collapseGroups}
-                description={copy.collapseGroupsDescription}
-                checked={settings.collapseGroups}
-                disabled={!hasLoaded || isGrouping}
-                onChange={(checked) =>
-                  void updateSetting('collapseGroups', checked)
-                }
-              />
-              <SettingToggle
-                label={copy.autoGroupNewTabs}
-                description={copy.autoGroupDescription}
-                checked={settings.autoGroupNewTabs}
-                disabled={!hasLoaded || isGrouping}
-                onChange={(checked) =>
-                  void updateSetting('autoGroupNewTabs', checked)
-                }
-              />
-              <SettingToggle
-                label={copy.autoFreezeTabs}
-                description={copy.autoFreezeDescription}
-                checked={settings.autoFreezeTabs}
-                disabled={!hasLoaded || isGrouping}
-                onChange={(checked) =>
-                  void updateSetting('autoFreezeTabs', checked)
-                }
-              />
-            </div>
           </section>
         </>
       )}

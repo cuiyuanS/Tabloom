@@ -1,5 +1,4 @@
 import {
-  ArrowLeft,
   ClipboardList,
   ExternalLink,
   LoaderCircle,
@@ -160,15 +159,6 @@ export function ClipboardHistory({
         aria-labelledby="clipboard-history-title"
       >
         <header className="clipboard-history-header">
-          <button
-            className="clipboard-back-button"
-            type="button"
-            title={copy.recentTitle}
-            aria-label={copy.recentTitle}
-            onClick={() => onViewChange('overview')}
-          >
-            <ArrowLeft aria-hidden="true" />
-          </button>
           <div>
             <h2 id="clipboard-history-title">{copy.historyTitle}</h2>
             <span>{copy.recordCount(records.length)}</span>
