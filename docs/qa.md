@@ -33,6 +33,11 @@
 9. Click a history card's source action when the exact URL is already open and confirm Chrome focuses that tab/window; close it and confirm the next click opens a new tab.
 10. Reload the source page and confirm the session-only highlight is gone while its clipboard history record remains.
 11. Switch English/Chinese and light/dark themes; verify labels, dates, focus rings, icon tooltips, empty states, and reduced-motion behavior.
+12. With Selection Clipboard disabled, confirm the popup shows only the Workspace tab and the switch explanation; no Clipboard tab, count badge, history, or empty state is present.
+13. Enable Selection Clipboard and confirm the Clipboard tab appears, Workspace remains selected, and the Clipboard count badge appears only after at least one record exists.
+14. Click Clipboard and confirm the view has a compact header, no repeated switch or long preferences list, and an independently scrolling history region.
+15. Reopen the popup and confirm More preferences starts collapsed; expand it, verify all four existing settings, then close and reopen to confirm it collapses again.
+16. Use Tab and Enter/Space to navigate the segmented tabs, switch, More preferences disclosure, history source, delete, and Undo controls with visible focus.
 
 ## New Tab Dashboard
 
