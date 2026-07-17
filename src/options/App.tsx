@@ -5,8 +5,6 @@ import {
   EyeOff,
   LoaderCircle,
   Plus,
-  RotateCcw,
-  Save,
   SunMoon,
   ShieldOff,
   Tags,
@@ -44,7 +42,6 @@ export function App(): React.JSX.Element {
   );
   const [draft, setDraft] = useState<ExtensionSettings | null>(null);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
 
   useEffect(() => {
@@ -79,9 +76,8 @@ export function App(): React.JSX.Element {
     if (dirty) setNotice(null);
   }, [dirty]);
 
-  const save = async (): Promise<void> => {
+  const save = useCallback(async (): Promise<void> => {
     if (draft === null || !dirty) return;
-    setSaving(true);
     setNotice(null);
     try {
       const settings = await updateSettings({
@@ -100,41 +96,14 @@ export function App(): React.JSX.Element {
       setNotice('saved');
     } catch {
       setNotice('error');
-    } finally {
-      setSaving(false);
     }
-  };
+  }, [draft, dirty]);
 
-  const updateBehaviorSetting = useCallback(
-    async (
-      key:
-        | 'clipboardEnabled'
-        | 'collapseGroups'
-        | 'autoGroupNewTabs'
-        | 'autoFreezeTabs',
-      value: boolean,
-    ): Promise<void> => {
-      if (draft === null || savedSettings === null) return;
-      const previous = savedSettings;
-      const nextDraft = { ...draft, [key]: value };
-      setDraft(nextDraft);
-      setSaving(true);
-      setNotice(null);
-      try {
-        const settings = await updateSettings({ [key]: value });
-        setSavedSettings(settings);
-        setDraft(settings);
-        setNotice('saved');
-      } catch {
-        setSavedSettings(previous);
-        setDraft(previous);
-        setNotice('error');
-      } finally {
-        setSaving(false);
-      }
-    },
-    [draft, savedSettings],
-  );
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const timer = window.setTimeout(() => void save(), 250);
+    return () => window.clearTimeout(timer);
+  }, [dirty, save]);
 
   if (loading) {
     return (
@@ -222,7 +191,9 @@ export function App(): React.JSX.Element {
               description={copy.clipboardDescription}
               checked={draft.clipboardEnabled}
               onChange={(clipboardEnabled) =>
-                void updateBehaviorSetting('clipboardEnabled', clipboardEnabled)
+                setDraft((current) =>
+                  current === null ? current : { ...current, clipboardEnabled },
+                )
               }
             />
             <OptionsSettingToggle
@@ -230,7 +201,9 @@ export function App(): React.JSX.Element {
               description={copy.collapseGroupsDescription}
               checked={draft.collapseGroups}
               onChange={(collapseGroups) =>
-                void updateBehaviorSetting('collapseGroups', collapseGroups)
+                setDraft((current) =>
+                  current === null ? current : { ...current, collapseGroups },
+                )
               }
             />
             <OptionsSettingToggle
@@ -238,7 +211,9 @@ export function App(): React.JSX.Element {
               description={copy.autoGroupDescription}
               checked={draft.autoGroupNewTabs}
               onChange={(autoGroupNewTabs) =>
-                void updateBehaviorSetting('autoGroupNewTabs', autoGroupNewTabs)
+                setDraft((current) =>
+                  current === null ? current : { ...current, autoGroupNewTabs },
+                )
               }
             />
             <OptionsSettingToggle
@@ -246,7 +221,9 @@ export function App(): React.JSX.Element {
               description={copy.autoFreezeDescription}
               checked={draft.autoFreezeTabs}
               onChange={(autoFreezeTabs) =>
-                void updateBehaviorSetting('autoFreezeTabs', autoFreezeTabs)
+                setDraft((current) =>
+                  current === null ? current : { ...current, autoFreezeTabs },
+                )
               }
             />
           </div>
@@ -336,26 +313,6 @@ export function App(): React.JSX.Element {
               </span>
             ) : null}
           </div>
-          <button
-            className="secondary-button"
-            type="button"
-            disabled={!dirty || saving}
-            onClick={() => {
-              setDraft(savedSettings);
-              setNotice(null);
-            }}
-          >
-            <RotateCcw /> {copy.resetChanges}
-          </button>
-          <button
-            className="primary-button"
-            type="button"
-            disabled={!dirty || saving}
-            onClick={() => void save()}
-          >
-            {saving ? <LoaderCircle className="spin" /> : <Save />}
-            {copy.saveChanges}
-          </button>
         </footer>
       </div>
     </main>
