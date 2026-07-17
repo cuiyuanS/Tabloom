@@ -1,5 +1,24 @@
 export type AppLanguage = 'en' | 'zh-CN';
 
+export interface ClipboardMessages {
+  enabledLabel: string;
+  enabledDescription: string;
+  recentTitle: string;
+  viewAll: string;
+  historyTitle: string;
+  recordCount: (count: number) => string;
+  today: string;
+  yesterday: string;
+  empty: string;
+  deleteRecord: (title: string) => string;
+  openRecord: (title: string) => string;
+  deleted: string;
+  restored: string;
+  undo: string;
+  historyLoadError: string;
+  openError: string;
+}
+
 export interface PopupMessages {
   appName: string;
   currentWindow: string;
@@ -28,6 +47,7 @@ export interface PopupMessages {
   groupError: string;
   grouped: (tabs: number, groups: number) => string;
   noMatchingTabs: string;
+  clipboard: ClipboardMessages;
 }
 
 export interface NewTabMessages {
@@ -194,6 +214,24 @@ const EN_MESSAGES: Messages = {
     groupError: 'Unable to group these tabs.',
     grouped: (tabs, groups) => `Organized ${tabs} tabs into ${groups} groups.`,
     noMatchingTabs: 'No matching tabs to group.',
+    clipboard: {
+      enabledLabel: 'Selection Clipboard',
+      enabledDescription: 'Highlight, copy, and save selected text locally',
+      recentTitle: 'Recent copies',
+      viewAll: 'View all',
+      historyTitle: 'Clipboard history',
+      recordCount: (count) => `${count} ${count === 1 ? 'item' : 'items'}`,
+      today: 'Today',
+      yesterday: 'Yesterday',
+      empty: 'Your saved selections will appear here.',
+      deleteRecord: (title) => `Delete selection from ${title}`,
+      openRecord: (title) => `Open source page ${title}`,
+      deleted: 'Selection deleted',
+      restored: 'Selection restored',
+      undo: 'Undo',
+      historyLoadError: 'Unable to load clipboard history.',
+      openError: 'Unable to open the source page.',
+    },
   },
   newTab: {
     appName: 'Tabloom',
@@ -358,6 +396,24 @@ const ZH_MESSAGES: Messages = {
     groupError: '无法整理这些标签页。',
     grouped: (tabs, groups) => `已将 ${tabs} 个标签页整理为 ${groups} 个分组。`,
     noMatchingTabs: '没有可分组的标签页。',
+    clipboard: {
+      enabledLabel: '划词剪切板',
+      enabledDescription: '高亮、复制并在本地保存选中的文字',
+      recentTitle: '最近复制',
+      viewAll: '查看全部',
+      historyTitle: '剪切板历史',
+      recordCount: (count) => `${count} 条记录`,
+      today: '今天',
+      yesterday: '昨天',
+      empty: '保存过的划词会显示在这里。',
+      deleteRecord: (title) => `删除来自 ${title} 的划词`,
+      openRecord: (title) => `打开来源网页 ${title}`,
+      deleted: '已删除划词',
+      restored: '已恢复划词',
+      undo: '撤销',
+      historyLoadError: '无法加载剪切板历史。',
+      openError: '无法打开来源网页。',
+    },
   },
   newTab: {
     appName: '页序',

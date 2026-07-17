@@ -29,4 +29,15 @@ describe('interface localization', () => {
       'GitHub',
     );
   });
+
+  it('provides complete clipboard copy in both languages', () => {
+    expect(MESSAGES.en.popup.clipboard.enabledLabel).toBe(
+      'Selection Clipboard',
+    );
+    expect(MESSAGES['zh-CN'].popup.clipboard.enabledLabel).toBe('划词剪切板');
+    expect(MESSAGES.en.popup.clipboard.today).toBe('Today');
+    expect(MESSAGES['zh-CN'].popup.clipboard.today).toBe('今天');
+    expect(MESSAGES.en.popup.clipboard.recordCount(2)).toContain('2');
+    expect(MESSAGES['zh-CN'].popup.clipboard.recordCount(2)).toContain('2');
+  });
 });
