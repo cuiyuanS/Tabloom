@@ -1,0 +1,81 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { STORAGE_KEYS } from '../constants';
+import type { ClipboardRecordInput, ExtensionRequest } from '../types';
+import { handleExtensionRequest, isExtensionRequest } from './requestHandler';
+
+const SOURCE_URL = 'https://example.com/article';
+
+function recordInput(text: string): ClipboardRecordInput {
+  return {
+    text,
+    color: 'yellow',
+    pageTitle: 'Example',
+    url: SOURCE_URL,
+  };
+}
+
+describe('extension clipboard request handler', () => {
+  const storage: Record<string, unknown> = {};
+
+  beforeEach(() => {
+    for (const key of Object.keys(storage)) delete storage[key];
+    vi.stubGlobal('chrome', {
+      storage: {
+        local: {
+          get: vi.fn(async () => ({ ...storage })),
+          set: vi.fn(async (values: Record<string, unknown>) => {
+            await Promise.resolve();
+            Object.assign(storage, values);
+          }),
+        },
+      },
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('rejects malformed clipboard requests before routing', () => {
+    expect(
+      isExtensionRequest({
+        type: 'ADD_CLIPBOARD_RECORD',
+        record: { ...recordInput('text'), color: 'orange' },
+      }),
+    ).toBe(false);
+    expect(
+      isExtensionRequest({
+        type: 'ADD_CLIPBOARD_RECORD',
+        record: recordInput('a'.repeat(5001)),
+      }),
+    ).toBe(false);
+    expect(
+      isExtensionRequest({
+        type: 'OPEN_CLIPBOARD_SOURCE',
+        url: 'chrome://settings',
+      }),
+    ).toBe(false);
+  });
+
+  it('serializes concurrent record writes without losing history', async () => {
+    const requests: ExtensionRequest[] = [
+      { type: 'ADD_CLIPBOARD_RECORD', record: recordInput('First') },
+      { type: 'ADD_CLIPBOARD_RECORD', record: recordInput('Second') },
+    ];
+
+    const responses = await Promise.all(requests.map(handleExtensionRequest));
+    const historyResponse = await handleExtensionRequest({
+      type: 'GET_CLIPBOARD_HISTORY',
+    });
+
+    expect(responses.every((response) => response.ok)).toBe(true);
+    expect(historyResponse.ok).toBe(true);
+    if (historyResponse.ok) {
+      expect(historyResponse.data).toHaveLength(2);
+    }
+    expect(
+      (storage[STORAGE_KEYS.clipboardHistory] as unknown[]).length,
+    ).toBe(2);
+  });
+});

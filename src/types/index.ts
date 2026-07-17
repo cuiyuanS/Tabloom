@@ -97,7 +97,12 @@ export type ExtensionRequest =
   | { type: 'GROUP_CURRENT_WINDOW'; settings?: Partial<ExtensionSettings> }
   | { type: 'GET_POPUP_STATE' }
   | { type: 'GET_SETTINGS' }
-  | { type: 'UPDATE_SETTINGS'; settings: Partial<ExtensionSettings> };
+  | { type: 'UPDATE_SETTINGS'; settings: Partial<ExtensionSettings> }
+  | { type: 'ADD_CLIPBOARD_RECORD'; record: ClipboardRecordInput }
+  | { type: 'GET_CLIPBOARD_HISTORY' }
+  | { type: 'DELETE_CLIPBOARD_RECORD'; id: string }
+  | { type: 'RESTORE_CLIPBOARD_RECORD'; record: ClipboardRecord }
+  | { type: 'OPEN_CLIPBOARD_SOURCE'; url: string };
 
 export type ExtensionResponse<T = undefined> =
   { ok: true; data: T } | { ok: false; error: string };

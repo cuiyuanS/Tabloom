@@ -1,4 +1,6 @@
 import type {
+  ClipboardRecord,
+  ClipboardRecordInput,
   ExtensionRequest,
   ExtensionResponse,
   GroupingSummary,
@@ -27,4 +29,33 @@ export async function getPopupState(): Promise<PopupState> {
 /** Requests grouping for the active Chrome window. */
 export async function groupCurrentWindow(): Promise<GroupingSummary> {
   return sendMessage<GroupingSummary>({ type: 'GROUP_CURRENT_WINDOW' });
+}
+
+/** Saves one selected text record through the extension service worker. */
+export async function addClipboardHistoryRecord(
+  record: ClipboardRecordInput,
+): Promise<ClipboardRecord> {
+  return sendMessage<ClipboardRecord>({ type: 'ADD_CLIPBOARD_RECORD', record });
+}
+
+/** Reads local clipboard history in newest-first order. */
+export async function getClipboardHistory(): Promise<ClipboardRecord[]> {
+  return sendMessage<ClipboardRecord[]>({ type: 'GET_CLIPBOARD_HISTORY' });
+}
+
+/** Deletes one clipboard history record. */
+export async function deleteClipboardHistoryRecord(id: string): Promise<void> {
+  return sendMessage<void>({ type: 'DELETE_CLIPBOARD_RECORD', id });
+}
+
+/** Restores a recently deleted clipboard history record. */
+export async function restoreClipboardHistoryRecord(
+  record: ClipboardRecord,
+): Promise<void> {
+  return sendMessage<void>({ type: 'RESTORE_CLIPBOARD_RECORD', record });
+}
+
+/** Focuses or opens the source page for a clipboard record. */
+export async function openClipboardHistorySource(url: string): Promise<void> {
+  return sendMessage<void>({ type: 'OPEN_CLIPBOARD_SOURCE', url });
 }

@@ -1,7 +1,5 @@
-import { getPopupState, groupCurrentWindow } from '../services/groupService';
 import { autoGroupTab, autoGroupWindow } from '../services/autoGroupService';
 import { cleanupRestoredGroups } from '../services/managedGroupService';
-import { getSettings, updateSettings } from '../services/storageService';
 import {
   AUTO_FREEZE_ALARM,
   ensureAutoFreezeAlarm,
@@ -10,8 +8,8 @@ import {
   recordTabActivity,
   removeTabActivity,
 } from '../services/tabFreezeService';
-import type { ExtensionRequest, ExtensionResponse } from '../types';
 import { getErrorMessage } from '../utils/error';
+import { handleExtensionRequest, isExtensionRequest } from './requestHandler';
 
 let autoGroupingQueue: Promise<void> = Promise.resolve();
 let tabActivityQueue: Promise<void> = Promise.resolve();
@@ -68,40 +66,6 @@ function initializeAutoFreeze(): void {
       if (tab.id !== undefined) activeTabsByWindow.set(tab.windowId, tab.id);
     }
   });
-}
-
-function isExtensionRequest(message: unknown): message is ExtensionRequest {
-  if (typeof message !== 'object' || message === null || !('type' in message)) {
-    return false;
-  }
-
-  const type = message.type;
-  return (
-    type === 'GROUP_CURRENT_WINDOW' ||
-    type === 'GET_POPUP_STATE' ||
-    type === 'GET_SETTINGS' ||
-    (type === 'UPDATE_SETTINGS' && 'settings' in message)
-  );
-}
-
-/** Handles a validated popup request and returns a serializable response envelope. */
-export async function handleExtensionRequest(
-  request: ExtensionRequest,
-): Promise<ExtensionResponse<unknown>> {
-  try {
-    switch (request.type) {
-      case 'GROUP_CURRENT_WINDOW':
-        return { ok: true, data: await groupCurrentWindow(request.settings) };
-      case 'GET_POPUP_STATE':
-        return { ok: true, data: await getPopupState() };
-      case 'GET_SETTINGS':
-        return { ok: true, data: await getSettings() };
-      case 'UPDATE_SETTINGS':
-        return { ok: true, data: await updateSettings(request.settings) };
-    }
-  } catch (error: unknown) {
-    return { ok: false, error: getErrorMessage(error) };
-  }
 }
 
 chrome.runtime.onMessage.addListener(
