@@ -330,6 +330,7 @@ function initialize(): void {
     });
 
   document.addEventListener('mouseup', handleSelection, true);
+  document.addEventListener('pointerup', handleSelection, true);
   document.addEventListener('pointerdown', dismissOnOutside, true);
   document.addEventListener('scroll', removeHost, true);
   window.addEventListener('resize', removeHost);

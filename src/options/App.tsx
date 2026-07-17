@@ -12,7 +12,7 @@ import {
   Tags,
   Trash2,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { useLanguage } from '../hooks/useLanguage';
@@ -105,6 +105,37 @@ export function App(): React.JSX.Element {
     }
   };
 
+  const updateBehaviorSetting = useCallback(
+    async (
+      key:
+        | 'clipboardEnabled'
+        | 'collapseGroups'
+        | 'autoGroupNewTabs'
+        | 'autoFreezeTabs',
+      value: boolean,
+    ): Promise<void> => {
+      if (draft === null || savedSettings === null) return;
+      const previous = savedSettings;
+      const nextDraft = { ...draft, [key]: value };
+      setDraft(nextDraft);
+      setSaving(true);
+      setNotice(null);
+      try {
+        const settings = await updateSettings({ [key]: value });
+        setSavedSettings(settings);
+        setDraft(settings);
+        setNotice('saved');
+      } catch {
+        setSavedSettings(previous);
+        setDraft(previous);
+        setNotice('error');
+      } finally {
+        setSaving(false);
+      }
+    },
+    [draft, savedSettings],
+  );
+
   if (loading) {
     return (
       <main className="options-loading" aria-label={copy.loading}>
@@ -191,9 +222,7 @@ export function App(): React.JSX.Element {
               description={copy.clipboardDescription}
               checked={draft.clipboardEnabled}
               onChange={(clipboardEnabled) =>
-                setDraft((current) =>
-                  current === null ? current : { ...current, clipboardEnabled },
-                )
+                void updateBehaviorSetting('clipboardEnabled', clipboardEnabled)
               }
             />
             <OptionsSettingToggle
@@ -201,9 +230,7 @@ export function App(): React.JSX.Element {
               description={copy.collapseGroupsDescription}
               checked={draft.collapseGroups}
               onChange={(collapseGroups) =>
-                setDraft((current) =>
-                  current === null ? current : { ...current, collapseGroups },
-                )
+                void updateBehaviorSetting('collapseGroups', collapseGroups)
               }
             />
             <OptionsSettingToggle
@@ -211,9 +238,7 @@ export function App(): React.JSX.Element {
               description={copy.autoGroupDescription}
               checked={draft.autoGroupNewTabs}
               onChange={(autoGroupNewTabs) =>
-                setDraft((current) =>
-                  current === null ? current : { ...current, autoGroupNewTabs },
-                )
+                void updateBehaviorSetting('autoGroupNewTabs', autoGroupNewTabs)
               }
             />
             <OptionsSettingToggle
@@ -221,9 +246,7 @@ export function App(): React.JSX.Element {
               description={copy.autoFreezeDescription}
               checked={draft.autoFreezeTabs}
               onChange={(autoFreezeTabs) =>
-                setDraft((current) =>
-                  current === null ? current : { ...current, autoFreezeTabs },
-                )
+                void updateBehaviorSetting('autoFreezeTabs', autoFreezeTabs)
               }
             />
           </div>
