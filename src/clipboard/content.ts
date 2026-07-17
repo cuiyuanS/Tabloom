@@ -8,8 +8,8 @@ import {
 } from './contentLogic';
 
 const ROOT_ID = 'tabloom-selection-clipboard';
-const PALETTE_WIDTH = 210;
-const PALETTE_HEIGHT = 48;
+const PALETTE_WIDTH = 286;
+const PALETTE_HEIGHT = 78;
 
 let enabled = DEFAULT_SETTINGS.clipboardEnabled;
 let host: HTMLDivElement | null = null;
@@ -21,7 +21,9 @@ let closeTimer: number | undefined;
 const PALETTE_STYLE = `
   :host { all: initial; position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; }
   .palette, .notice { box-sizing: border-box; position: fixed; pointer-events: auto; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-  .palette { display: flex; align-items: center; gap: 8px; width: ${PALETTE_WIDTH}px; min-height: ${PALETTE_HEIGHT}px; padding: 9px 11px; border: 1px solid rgba(255,255,255,.2); border-radius: 9px; background: #20272b; box-shadow: 0 12px 30px rgba(20, 28, 32, .28); animation: in 140ms ease-out both; }
+  .palette { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: ${PALETTE_WIDTH}px; min-height: ${PALETTE_HEIGHT}px; padding: 10px 12px; border: 1px solid rgba(255,255,255,.2); border-radius: 9px; background: #20272b; box-shadow: 0 12px 30px rgba(20, 28, 32, .28); animation: in 140ms ease-out both; }
+  .palette-label { color: rgba(245,247,247,.82); font-size: 11px; line-height: 1.25; letter-spacing: .01em; }
+  .palette-colors { display: flex; align-items: center; gap: 8px; }
   .palette button { width: 27px; height: 27px; padding: 0; border: 2px solid rgba(255,255,255,.52); border-radius: 6px; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); transition: transform 120ms ease, border-color 120ms ease; }
   .palette button:hover, .palette button:focus-visible { border-color: #fff; transform: translateY(-1px); outline: none; }
   .palette button:focus-visible { box-shadow: 0 0 0 3px rgba(123, 224, 207, .55); }
@@ -256,6 +258,15 @@ function showPalette(range: Range, text: string, rect: DOMRect): void {
     getLanguageIsChinese() ? '选择高亮颜色' : 'Choose highlight color',
   );
 
+  const label = document.createElement('span');
+  label.className = 'palette-label';
+  label.textContent = getLanguageIsChinese()
+    ? 'Tabloom 划词剪切板：选择颜色以高亮、复制并保存'
+    : 'Tabloom Selection Clipboard: choose a color to highlight, copy, and save';
+  const colors = document.createElement('div');
+  colors.className = 'palette-colors';
+  nextPanel.append(label, colors);
+
   for (const paletteColor of HIGHLIGHT_PALETTE) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -272,7 +283,7 @@ function showPalette(range: Range, text: string, rect: DOMRect): void {
         child.disabled = true;
       void completeSelection(paletteColor.id);
     });
-    nextPanel.append(button);
+    colors.append(button);
   }
 
   positionPanel(rect);

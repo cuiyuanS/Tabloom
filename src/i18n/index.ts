@@ -255,7 +255,8 @@ const EN_MESSAGES: Messages = {
       clipboardTab: 'Clipboard',
       clipboardCount: (count) => `${count}`,
       enabledLabel: 'Selection Clipboard',
-      enabledDescription: 'Highlight, copy, and save selected text locally',
+      enabledDescription:
+        'Select text on a webpage, choose a color to highlight it, then copy and save it locally.',
       disabledDescription:
         'Enable to show the Clipboard tab and save selections',
       recentTitle: 'Recent copies',
@@ -408,7 +409,7 @@ const EN_MESSAGES: Messages = {
     accentViolet: 'Violet',
     clipboardTitle: 'Selection Clipboard',
     clipboardDescription:
-      'Enable or disable selection capture, homepage history, and local saving.',
+      'Select webpage text, choose a color to highlight it, and Tabloom will copy and save it locally.',
     behaviorTitle: 'Workspace behavior',
     behaviorDescription: 'Choose how Tabloom organizes and manages your tabs.',
     collapseGroups: 'Collapse Groups',
@@ -477,7 +478,8 @@ const ZH_MESSAGES: Messages = {
       clipboardTab: '剪切板',
       clipboardCount: (count) => `${count}`,
       enabledLabel: '划词剪切板',
-      enabledDescription: '高亮、复制并在本地保存选中的文字',
+      enabledDescription:
+        '选中网页文字后选择颜色，页序会高亮、复制并在本地保存划词。',
       disabledDescription: '开启后显示剪切板标签并保存划词',
       recentTitle: '最近复制',
       viewAll: '查看全部',
@@ -625,7 +627,8 @@ const ZH_MESSAGES: Messages = {
     accentCoral: '珊瑚',
     accentViolet: '紫色',
     clipboardTitle: '划词剪切板',
-    clipboardDescription: '控制网页划词、主页历史和本地保存功能。',
+    clipboardDescription:
+      '选中网页文字后选择颜色，页序会高亮、复制并在本地保存划词。',
     behaviorTitle: '工作区行为',
     behaviorDescription: '配置页序如何整理和管理你的标签页。',
     collapseGroups: '折叠分组',
