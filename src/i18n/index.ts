@@ -172,6 +172,14 @@ export interface OptionsMessages {
   accentViolet: string;
   clipboardTitle: string;
   clipboardDescription: string;
+  behaviorTitle: string;
+  behaviorDescription: string;
+  collapseGroups: string;
+  collapseGroupsDescription: string;
+  autoGroupNewTabs: string;
+  autoGroupDescription: string;
+  autoFreezeTabs: string;
+  autoFreezeDescription: string;
   ignoredTitle: string;
   ignoredDescription: string;
   blockedTitle: string;
@@ -377,6 +385,14 @@ const EN_MESSAGES: Messages = {
     clipboardTitle: 'Selection Clipboard',
     clipboardDescription:
       'Enable or disable selection capture, homepage history, and local saving.',
+    behaviorTitle: 'Workspace behavior',
+    behaviorDescription: 'Choose how Tabloom organizes and manages your tabs.',
+    collapseGroups: 'Collapse Groups',
+    collapseGroupsDescription: 'Fold groups after manual organizing',
+    autoGroupNewTabs: 'Automatic Grouping',
+    autoGroupDescription: 'Organize this window and keep new tabs grouped',
+    autoFreezeTabs: 'Automatic Tab Freezing',
+    autoFreezeDescription: 'Release memory after 30 minutes of inactivity',
     ignoredTitle: 'Ignored domains',
     ignoredDescription:
       'Utility and local sites that should stay outside automatic grouping.',
@@ -574,6 +590,14 @@ const ZH_MESSAGES: Messages = {
     accentViolet: '紫色',
     clipboardTitle: '划词剪切板',
     clipboardDescription: '控制网页划词、主页历史和本地保存功能。',
+    behaviorTitle: '工作区行为',
+    behaviorDescription: '配置页序如何整理和管理你的标签页。',
+    collapseGroups: '折叠分组',
+    collapseGroupsDescription: '手动整理完成后自动折叠',
+    autoGroupNewTabs: '自动整理标签页',
+    autoGroupDescription: '整理当前窗口，并持续整理新标签页',
+    autoFreezeTabs: '自动冻结标签页',
+    autoFreezeDescription: '标签页闲置 30 分钟后释放内存',
     ignoredTitle: '忽略域名',
     ignoredDescription: '不应参与自动分组的工具站点和本地站点。',
     blockedTitle: '禁止分组域名',

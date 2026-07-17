@@ -91,6 +91,9 @@ export function App(): React.JSX.Element {
         themeMode: draft.themeMode,
         accentTheme: draft.accentTheme,
         clipboardEnabled: draft.clipboardEnabled,
+        collapseGroups: draft.collapseGroups,
+        autoGroupNewTabs: draft.autoGroupNewTabs,
+        autoFreezeTabs: draft.autoFreezeTabs,
       });
       setSavedSettings(settings);
       setDraft(settings);
@@ -178,27 +181,52 @@ export function App(): React.JSX.Element {
               <ClipboardList />
             </span>
             <div>
-              <h2>{copy.clipboardTitle}</h2>
-              <p>{copy.clipboardDescription}</p>
+              <h2>{copy.behaviorTitle}</h2>
+              <p>{copy.behaviorDescription}</p>
             </div>
           </div>
-          <label className="options-clipboard-toggle">
-            <span>{copy.clipboardTitle}</span>
-            <input
-              type="checkbox"
+          <div className="options-setting-list">
+            <OptionsSettingToggle
+              label={copy.clipboardTitle}
+              description={copy.clipboardDescription}
               checked={draft.clipboardEnabled}
-              onChange={(event) =>
+              onChange={(clipboardEnabled) =>
                 setDraft((current) =>
-                  current === null
-                    ? current
-                    : { ...current, clipboardEnabled: event.target.checked },
+                  current === null ? current : { ...current, clipboardEnabled },
                 )
               }
             />
-            <span className="options-toggle-track" aria-hidden="true">
-              <span />
-            </span>
-          </label>
+            <OptionsSettingToggle
+              label={copy.collapseGroups}
+              description={copy.collapseGroupsDescription}
+              checked={draft.collapseGroups}
+              onChange={(collapseGroups) =>
+                setDraft((current) =>
+                  current === null ? current : { ...current, collapseGroups },
+                )
+              }
+            />
+            <OptionsSettingToggle
+              label={copy.autoGroupNewTabs}
+              description={copy.autoGroupDescription}
+              checked={draft.autoGroupNewTabs}
+              onChange={(autoGroupNewTabs) =>
+                setDraft((current) =>
+                  current === null ? current : { ...current, autoGroupNewTabs },
+                )
+              }
+            />
+            <OptionsSettingToggle
+              label={copy.autoFreezeTabs}
+              description={copy.autoFreezeDescription}
+              checked={draft.autoFreezeTabs}
+              onChange={(autoFreezeTabs) =>
+                setDraft((current) =>
+                  current === null ? current : { ...current, autoFreezeTabs },
+                )
+              }
+            />
+          </div>
         </section>
 
         <DomainRuleSection
@@ -628,5 +656,37 @@ function serializeRules(settings: ExtensionSettings): string {
     themeMode: settings.themeMode,
     accentTheme: settings.accentTheme,
     clipboardEnabled: settings.clipboardEnabled,
+    collapseGroups: settings.collapseGroups,
+    autoGroupNewTabs: settings.autoGroupNewTabs,
+    autoFreezeTabs: settings.autoFreezeTabs,
   });
+}
+
+function OptionsSettingToggle({
+  label,
+  description,
+  checked,
+  onChange,
+}: {
+  label: string;
+  description: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}): React.JSX.Element {
+  return (
+    <label className="options-setting-toggle">
+      <span>
+        <strong>{label}</strong>
+        <small>{description}</small>
+      </span>
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      <span className="options-toggle-track" aria-hidden="true">
+        <span />
+      </span>
+    </label>
+  );
 }

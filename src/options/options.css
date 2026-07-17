@@ -291,20 +291,42 @@ button:disabled {
   align-items: center;
 }
 
-.options-clipboard-toggle {
+.options-setting-list {
+  display: grid;
+}
+
+.options-setting-toggle {
   display: flex;
-  min-height: 46px;
+  min-height: 58px;
   align-items: center;
   justify-content: space-between;
   gap: 18px;
-  padding: 0 4px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--line);
   color: var(--ink);
   cursor: pointer;
   font-size: 12px;
   font-weight: 650;
 }
 
-.options-clipboard-toggle input {
+.options-setting-toggle > span:first-child {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.options-setting-toggle strong {
+  font-size: 12px;
+}
+
+.options-setting-toggle small {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 450;
+  line-height: 1.35;
+}
+
+.options-setting-toggle input {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -332,15 +354,15 @@ button:disabled {
   transition: transform 160ms ease;
 }
 
-.options-clipboard-toggle input:checked + .options-toggle-track {
+.options-setting-toggle input:checked + .options-toggle-track {
   background: var(--teal);
 }
 
-.options-clipboard-toggle input:checked + .options-toggle-track span {
+.options-setting-toggle input:checked + .options-toggle-track span {
   transform: translateX(16px);
 }
 
-.options-clipboard-toggle input:focus-visible + .options-toggle-track {
+.options-setting-toggle input:focus-visible + .options-toggle-track {
   outline: 2px solid var(--teal);
   outline-offset: 3px;
 }
