@@ -5,7 +5,14 @@
   "version": "0.1.1",
   "default_locale": "en",
   "minimum_chrome_version": "116",
-  "permissions": ["alarms", "storage", "tabGroups", "tabs"],
+  "permissions": ["alarms", "clipboardWrite", "storage", "tabGroups", "tabs"],
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["src/clipboard/content.ts"],
+      "run_at": "document_idle"
+    }
+  ],
   "background": {
     "service_worker": "src/background/index.ts",
     "type": "module"
