@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ClipboardRecord } from '../types';
-import { getRecentClipboardRecords } from './clipboardHistoryLogic';
+import {
+  getClipboardCountBadgeVisible,
+  getRecentClipboardRecords,
+  getVisiblePanelTabs,
+} from './clipboardHistoryLogic';
 
 function record(id: string, createdAt: number): ClipboardRecord {
   return {
@@ -28,5 +32,15 @@ describe('popup clipboard history logic', () => {
       'second',
       'third',
     ]);
+  });
+
+  it('hides the Clipboard tab while the feature is disabled', () => {
+    expect(getVisiblePanelTabs(false)).toEqual(['workspace']);
+    expect(getVisiblePanelTabs(true)).toEqual(['workspace', 'clipboard']);
+  });
+
+  it('shows a count badge only when records exist', () => {
+    expect(getClipboardCountBadgeVisible(0)).toBe(false);
+    expect(getClipboardCountBadgeVisible(1)).toBe(true);
   });
 });

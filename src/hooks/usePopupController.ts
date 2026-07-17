@@ -32,10 +32,12 @@ export function usePopupController(copy: PopupMessages) {
   const setHasLoaded = usePopupStore((state) => state.setHasLoaded);
   const setNotice = usePopupStore((state) => state.setNotice);
   const clipboardRecords = useClipboardStore((state) => state.records);
+  const panelView = useClipboardStore((state) => state.panelView);
   const clipboardView = useClipboardStore((state) => state.view);
   const isClipboardLoading = useClipboardStore((state) => state.isLoading);
   const pendingUndo = useClipboardStore((state) => state.pendingUndo);
   const setClipboardRecords = useClipboardStore((state) => state.setRecords);
+  const setPanelView = useClipboardStore((state) => state.setPanelView);
   const setClipboardView = useClipboardStore((state) => state.setView);
   const setClipboardLoading = useClipboardStore((state) => state.setLoading);
   const setPendingUndo = useClipboardStore((state) => state.setPendingUndo);
@@ -166,6 +168,7 @@ export function usePopupController(copy: PopupMessages) {
         await groupTabs();
       }
       if (key === 'clipboardEnabled') {
+        if (value === false) setPanelView('workspace');
         setClipboardView('overview');
         if (value === true) await refreshClipboardHistory();
       }
@@ -175,6 +178,7 @@ export function usePopupController(copy: PopupMessages) {
       groupTabs,
       patchSetting,
       refreshClipboardHistory,
+      setPanelView,
       setClipboardView,
       settings,
       showNotice,
@@ -246,11 +250,13 @@ export function usePopupController(copy: PopupMessages) {
     groupTabs,
     updateSetting,
     clipboardRecords,
+    panelView,
     clipboardView,
     isClipboardLoading,
     pendingUndo,
     deleteClipboardRecord,
     openClipboardRecord,
     setClipboardView,
+    setPanelView,
   };
 }
