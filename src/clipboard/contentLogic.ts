@@ -46,7 +46,8 @@ export function clampPalettePosition(
   gap = 10,
   margin = 8,
 ): { left: number; top: number } {
-  const centeredLeft = (selection.left + selection.right) / 2 - palette.width / 2;
+  const centeredLeft =
+    (selection.left + selection.right) / 2 - palette.width / 2;
   const left = Math.min(
     Math.max(margin, centeredLeft),
     Math.max(margin, viewport.width - palette.width - margin),

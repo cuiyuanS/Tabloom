@@ -44,7 +44,9 @@ describe('clipboard service', () => {
   });
   const query = vi.fn(() => Promise.resolve([] as chrome.tabs.Tab[]));
   const updateTab = vi.fn(() => Promise.resolve({} as chrome.tabs.Tab));
-  const updateWindow = vi.fn(() => Promise.resolve({} as chrome.windows.Window));
+  const updateWindow = vi.fn(() =>
+    Promise.resolve({} as chrome.windows.Window),
+  );
   const createTab = vi.fn(() => Promise.resolve({} as chrome.tabs.Tab));
 
   beforeEach(() => {

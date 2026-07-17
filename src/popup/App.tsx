@@ -94,102 +94,107 @@ export function App() {
         />
       ) : (
         <>
-      <section className="action-section" aria-live="polite">
-        {!isLoading && !hasTabs ? (
-          <div className="empty-state">
-            <Inbox className="empty-icon" aria-hidden="true" />
-            <div>
-              <strong>{copy.noTabs}</strong>
-              <span>{copy.openPage}</span>
-            </div>
-          </div>
-        ) : (
-          <button
-            className={isGrouping ? 'group-button is-working' : 'group-button'}
-            type="button"
-            disabled={!hasLoaded || isLoading || isGrouping}
-            onClick={() => void groupTabs()}
-          >
-            {isGrouping ? (
-              <>
-                <Spinner label={copy.groupingTabs} />
-                <span>{copy.organizing}</span>
-              </>
+          <section className="action-section" aria-live="polite">
+            {!isLoading && !hasTabs ? (
+              <div className="empty-state">
+                <Inbox className="empty-icon" aria-hidden="true" />
+                <div>
+                  <strong>{copy.noTabs}</strong>
+                  <span>{copy.openPage}</span>
+                </div>
+              </div>
             ) : (
-              <>
-                <Layers3 className="button-icon" aria-hidden="true" />
-                <span>{copy.groupTabs}</span>
-                <ArrowRight className="button-arrow" aria-hidden="true" />
-              </>
+              <button
+                className={
+                  isGrouping ? 'group-button is-working' : 'group-button'
+                }
+                type="button"
+                disabled={!hasLoaded || isLoading || isGrouping}
+                onClick={() => void groupTabs()}
+              >
+                {isGrouping ? (
+                  <>
+                    <Spinner label={copy.groupingTabs} />
+                    <span>{copy.organizing}</span>
+                  </>
+                ) : (
+                  <>
+                    <Layers3 className="button-icon" aria-hidden="true" />
+                    <span>{copy.groupTabs}</span>
+                    <ArrowRight className="button-arrow" aria-hidden="true" />
+                  </>
+                )}
+              </button>
             )}
-          </button>
-        )}
-      </section>
+          </section>
 
-      <section className="settings-section" aria-labelledby="settings-title">
-        <h2 id="settings-title">{copy.preferences}</h2>
-        <div className="settings-list">
-          <SettingToggle
-            label={copy.clipboard.enabledLabel}
-            description={copy.clipboard.enabledDescription}
-            checked={settings.clipboardEnabled}
-            disabled={!hasLoaded || isGrouping}
-            onChange={(checked) =>
-              void updateSetting('clipboardEnabled', checked)
-            }
-          />
-        </div>
-        {settings.clipboardEnabled ? (
-          <ClipboardHistory
-            copy={copy.clipboard}
-            language={language}
-            records={clipboardRecords}
-            view="overview"
-            isLoading={isClipboardLoading}
-            onViewChange={setClipboardView}
-            onOpen={(url) => void openClipboardRecord(url)}
-            onDelete={(id) => void deleteClipboardRecord(id)}
-          />
-        ) : null}
-        <div className="settings-list">
-          <SettingToggle
-            label={copy.rememberColors}
-            description={copy.rememberColorsDescription}
-            checked={settings.rememberColors}
-            disabled={!hasLoaded || isGrouping}
-            onChange={(checked) =>
-              void updateSetting('rememberColors', checked)
-            }
-          />
-          <SettingToggle
-            label={copy.collapseGroups}
-            description={copy.collapseGroupsDescription}
-            checked={settings.collapseGroups}
-            disabled={!hasLoaded || isGrouping}
-            onChange={(checked) =>
-              void updateSetting('collapseGroups', checked)
-            }
-          />
-          <SettingToggle
-            label={copy.autoGroupNewTabs}
-            description={copy.autoGroupDescription}
-            checked={settings.autoGroupNewTabs}
-            disabled={!hasLoaded || isGrouping}
-            onChange={(checked) =>
-              void updateSetting('autoGroupNewTabs', checked)
-            }
-          />
-          <SettingToggle
-            label={copy.autoFreezeTabs}
-            description={copy.autoFreezeDescription}
-            checked={settings.autoFreezeTabs}
-            disabled={!hasLoaded || isGrouping}
-            onChange={(checked) =>
-              void updateSetting('autoFreezeTabs', checked)
-            }
-          />
-        </div>
-      </section>
+          <section
+            className="settings-section"
+            aria-labelledby="settings-title"
+          >
+            <h2 id="settings-title">{copy.preferences}</h2>
+            <div className="settings-list">
+              <SettingToggle
+                label={copy.clipboard.enabledLabel}
+                description={copy.clipboard.enabledDescription}
+                checked={settings.clipboardEnabled}
+                disabled={!hasLoaded || isGrouping}
+                onChange={(checked) =>
+                  void updateSetting('clipboardEnabled', checked)
+                }
+              />
+            </div>
+            {settings.clipboardEnabled ? (
+              <ClipboardHistory
+                copy={copy.clipboard}
+                language={language}
+                records={clipboardRecords}
+                view="overview"
+                isLoading={isClipboardLoading}
+                onViewChange={setClipboardView}
+                onOpen={(url) => void openClipboardRecord(url)}
+                onDelete={(id) => void deleteClipboardRecord(id)}
+              />
+            ) : null}
+            <div className="settings-list">
+              <SettingToggle
+                label={copy.rememberColors}
+                description={copy.rememberColorsDescription}
+                checked={settings.rememberColors}
+                disabled={!hasLoaded || isGrouping}
+                onChange={(checked) =>
+                  void updateSetting('rememberColors', checked)
+                }
+              />
+              <SettingToggle
+                label={copy.collapseGroups}
+                description={copy.collapseGroupsDescription}
+                checked={settings.collapseGroups}
+                disabled={!hasLoaded || isGrouping}
+                onChange={(checked) =>
+                  void updateSetting('collapseGroups', checked)
+                }
+              />
+              <SettingToggle
+                label={copy.autoGroupNewTabs}
+                description={copy.autoGroupDescription}
+                checked={settings.autoGroupNewTabs}
+                disabled={!hasLoaded || isGrouping}
+                onChange={(checked) =>
+                  void updateSetting('autoGroupNewTabs', checked)
+                }
+              />
+              <SettingToggle
+                label={copy.autoFreezeTabs}
+                description={copy.autoFreezeDescription}
+                checked={settings.autoFreezeTabs}
+                disabled={!hasLoaded || isGrouping}
+                onChange={(checked) =>
+                  void updateSetting('autoFreezeTabs', checked)
+                }
+              />
+            </div>
+          </section>
         </>
       )}
 
@@ -200,9 +205,13 @@ export function App() {
 
       {notice ? (
         <Toast
-          actionLabel={notice.kind === 'success' ? notice.action?.label : undefined}
+          actionLabel={
+            notice.kind === 'success' ? notice.action?.label : undefined
+          }
           kind={notice.kind}
-          onAction={notice.kind === 'success' ? notice.action?.onAction : undefined}
+          onAction={
+            notice.kind === 'success' ? notice.action?.onAction : undefined
+          }
         >
           {notice.message}
         </Toast>

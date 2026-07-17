@@ -1,4 +1,8 @@
-import { createClipboardRecord, isClipboardRecord, normalizeClipboardRecords } from '../clipboard/clipboardLogic';
+import {
+  createClipboardRecord,
+  isClipboardRecord,
+  normalizeClipboardRecords,
+} from '../clipboard/clipboardLogic';
 import { STORAGE_KEYS } from '../constants';
 import type { ClipboardRecord, ClipboardRecordInput } from '../types';
 import { ExtensionError } from '../types';

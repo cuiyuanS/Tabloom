@@ -20,6 +20,20 @@
 9. Confirm the popup shows a loading state, success feedback, current tab count, and candidate group count.
 10. Switch the operating-system color scheme and confirm the popup remains legible in light and dark modes.
 
+## Selection Clipboard
+
+1. Build and reload the extension, open a normal HTTP or HTTPS article, select a short sentence, and confirm the five-color palette appears near the selection.
+2. Choose yellow, green, blue, pink, and purple in turn. Confirm the current selection receives the matching translucent highlight and the system clipboard contains the normalized text.
+3. Open the popup and confirm Selection Clipboard is enabled by default, the latest record appears under Recent copies, and its source title/time/color rail are readable.
+4. Select text in an input, textarea, contenteditable region, or a Chrome internal page and confirm no palette appears.
+5. Select more than 5,000 characters and confirm a concise limit message appears without changing the page.
+6. Disable Selection Clipboard in the popup. Confirm the history section disappears, existing records remain stored, and open pages stop responding without a reload.
+7. Re-enable the setting and confirm history returns. Open View all and verify Today, Yesterday, and older localized date groups, newest-first order, independent scrolling, and the back button.
+8. Delete a record, confirm it disappears immediately, then use Undo before the toast expires and confirm it returns in chronological position.
+9. Click a history card's source action when the exact URL is already open and confirm Chrome focuses that tab/window; close it and confirm the next click opens a new tab.
+10. Reload the source page and confirm the session-only highlight is gone while its clipboard history record remains.
+11. Switch English/Chinese and light/dark themes; verify labels, dates, focus rings, icon tooltips, empty states, and reduced-motion behavior.
+
 ## New Tab Dashboard
 
 1. Click Chrome's plus button and confirm Tabloom replaces the default new-tab page.

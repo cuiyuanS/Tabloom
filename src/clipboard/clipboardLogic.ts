@@ -37,6 +37,16 @@ export function createClipboardRecord(
   createdAt = Date.now(),
   id: string = crypto.randomUUID(),
 ): ClipboardRecord | null {
+  if (
+    typeof input !== 'object' ||
+    input === null ||
+    typeof input.text !== 'string' ||
+    typeof input.pageTitle !== 'string' ||
+    typeof input.url !== 'string' ||
+    typeof input.color !== 'string'
+  ) {
+    return null;
+  }
   const text = normalizeText(input.text);
   const pageTitle = normalizeText(input.pageTitle);
   if (
@@ -116,7 +126,12 @@ export function groupClipboardRecords(
     const first = groupRecords[0];
     return {
       key,
-      kind: key === todayKey ? 'today' : key === yesterdayKey ? 'yesterday' : 'date',
+      kind:
+        key === todayKey
+          ? 'today'
+          : key === yesterdayKey
+            ? 'yesterday'
+            : 'date',
       date: first?.createdAt ?? now,
       records: groupRecords,
     };

@@ -1,4 +1,7 @@
-import { createClipboardRecord, isClipboardRecord } from '../clipboard/clipboardLogic';
+import {
+  createClipboardRecord,
+  isClipboardRecord,
+} from '../clipboard/clipboardLogic';
 import {
   addClipboardRecord,
   deleteClipboardRecord,
@@ -33,9 +36,20 @@ function isHttpUrl(value: unknown): value is string {
 
 function isClipboardRecordInput(value: unknown): value is ClipboardRecordInput {
   if (!isObject(value)) return false;
+  if (
+    typeof value.text !== 'string' ||
+    typeof value.pageTitle !== 'string' ||
+    typeof value.url !== 'string' ||
+    typeof value.color !== 'string'
+  ) {
+    return false;
+  }
   return (
-    createClipboardRecord(value as unknown as ClipboardRecordInput, 0, 'validation') !==
-    null
+    createClipboardRecord(
+      value as unknown as ClipboardRecordInput,
+      0,
+      'validation',
+    ) !== null
   );
 }
 
@@ -49,7 +63,9 @@ function enqueueClipboardMutation<T>(action: () => Promise<T>): Promise<T> {
 }
 
 /** Validates messages before they cross the extension service boundary. */
-export function isExtensionRequest(message: unknown): message is ExtensionRequest {
+export function isExtensionRequest(
+  message: unknown,
+): message is ExtensionRequest {
   if (!isObject(message) || typeof message.type !== 'string') return false;
 
   switch (message.type) {
@@ -99,9 +115,7 @@ export async function handleExtensionRequest(
         await clipboardMutationQueue;
         return { ok: true, data: await getClipboardHistory() };
       case 'DELETE_CLIPBOARD_RECORD':
-        await enqueueClipboardMutation(() =>
-          deleteClipboardRecord(request.id),
-        );
+        await enqueueClipboardMutation(() => deleteClipboardRecord(request.id));
         return { ok: true, data: undefined };
       case 'RESTORE_CLIPBOARD_RECORD':
         await enqueueClipboardMutation(() =>

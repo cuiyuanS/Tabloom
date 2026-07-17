@@ -155,7 +155,10 @@ export function ClipboardHistory({
 }: ClipboardHistoryProps) {
   if (view === 'history') {
     return (
-      <section className="clipboard-history-view" aria-labelledby="clipboard-history-title">
+      <section
+        className="clipboard-history-view"
+        aria-labelledby="clipboard-history-title"
+      >
         <header className="clipboard-history-header">
           <button
             className="clipboard-back-button"
@@ -197,7 +200,10 @@ export function ClipboardHistory({
 
   const recentRecords = getRecentClipboardRecords(records);
   return (
-    <section className="clipboard-recent" aria-labelledby="clipboard-recent-title">
+    <section
+      className="clipboard-recent"
+      aria-labelledby="clipboard-recent-title"
+    >
       <header className="clipboard-section-header">
         <h2 id="clipboard-recent-title">{copy.recentTitle}</h2>
         {records.length > 3 ? (

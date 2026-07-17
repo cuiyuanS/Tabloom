@@ -57,14 +57,23 @@ describe('clipboard domain logic', () => {
     expect(
       createClipboardRecord({ ...input(), color: 'orange' as 'yellow' }),
     ).toBeNull();
-    expect(createClipboardRecord(input({ url: 'chrome://settings' }))).toBeNull();
+    expect(
+      createClipboardRecord(input({ url: 'chrome://settings' })),
+    ).toBeNull();
+    expect(
+      createClipboardRecord({ ...input(), text: 12 as unknown as string }),
+    ).toBeNull();
   });
 
   it('recognizes only complete persisted records', () => {
     expect(isClipboardRecord(record())).toBe(true);
     expect(isClipboardRecord({ ...record(), id: '' })).toBe(false);
-    expect(isClipboardRecord({ ...record(), createdAt: Number.NaN })).toBe(false);
-    expect(isClipboardRecord({ ...record(), text: 'a'.repeat(5001) })).toBe(false);
+    expect(isClipboardRecord({ ...record(), createdAt: Number.NaN })).toBe(
+      false,
+    );
+    expect(isClipboardRecord({ ...record(), text: 'a'.repeat(5001) })).toBe(
+      false,
+    );
   });
 
   it('keeps the newest 500 valid records', () => {

@@ -111,7 +111,10 @@ function positionPanel(selectionRect: DOMRect): void {
   if (!panel) return;
   const position = clampPalettePosition(
     selectionRect,
-    { width: panel.getBoundingClientRect().width || PALETTE_WIDTH, height: panel.getBoundingClientRect().height || PALETTE_HEIGHT },
+    {
+      width: panel.getBoundingClientRect().width || PALETTE_WIDTH,
+      height: panel.getBoundingClientRect().height || PALETTE_HEIGHT,
+    },
     { width: window.innerWidth, height: window.innerHeight },
   );
   panel.style.left = `${position.left}px`;
@@ -122,8 +125,9 @@ function isSkippableTextNode(node: Text): boolean {
   const parent = node.parentElement;
   return (
     parent === null ||
-    parent.closest('script, style, textarea, input, select, [data-tabloom-highlight]') !==
-      null
+    parent.closest(
+      'script, style, textarea, input, select, [data-tabloom-highlight]',
+    ) !== null
   );
 }
 
@@ -147,7 +151,8 @@ function highlightRange(range: Range, color: string): boolean {
 
     for (const node of nodes.reverse()) {
       const start = node === range.startContainer ? range.startOffset : 0;
-      const end = node === range.endContainer ? range.endOffset : node.data.length;
+      const end =
+        node === range.endContainer ? range.endOffset : node.data.length;
       if (end <= start) continue;
       const segment = document.createRange();
       segment.setStart(node, start);
@@ -196,7 +201,9 @@ async function completeSelection(color: HighlightColor): Promise<void> {
   const range = activeRange;
   const text = activeText;
   if (!range || !text) return;
-  const colorValue = HIGHLIGHT_PALETTE.find(({ id }) => id === color)?.translucent;
+  const colorValue = HIGHLIGHT_PALETTE.find(
+    ({ id }) => id === color,
+  )?.translucent;
   if (!colorValue) return;
   const highlighted = highlightRange(range, colorValue);
   const copied = await copyText(text);
@@ -255,11 +262,14 @@ function showPalette(range: Range, text: string, rect: DOMRect): void {
     button.title = paletteColor.id;
     button.setAttribute(
       'aria-label',
-      getLanguageIsChinese() ? `${paletteColor.id}色` : `${paletteColor.id} highlight`,
+      getLanguageIsChinese()
+        ? `${paletteColor.id}色`
+        : `${paletteColor.id} highlight`,
     );
     button.style.backgroundColor = paletteColor.value;
     button.addEventListener('click', () => {
-      for (const child of nextPanel.querySelectorAll('button')) child.disabled = true;
+      for (const child of nextPanel.querySelectorAll('button'))
+        child.disabled = true;
       void completeSelection(paletteColor.id);
     });
     nextPanel.append(button);
@@ -302,8 +312,7 @@ function handleSettingChange(
 ): void {
   if (areaName !== 'sync' || !changes.settings) return;
   const nextSettings = changes.settings.newValue as
-    | { clipboardEnabled?: boolean }
-    | undefined;
+    { clipboardEnabled?: boolean } | undefined;
   enabled = nextSettings?.clipboardEnabled ?? DEFAULT_SETTINGS.clipboardEnabled;
   if (!enabled) removeHost();
 }
@@ -312,7 +321,8 @@ function initialize(): void {
   void chrome.storage.sync
     .get('settings')
     .then((stored) => {
-      const settings = stored.settings as { clipboardEnabled?: boolean } | undefined;
+      const settings = stored.settings as
+        { clipboardEnabled?: boolean } | undefined;
       enabled = settings?.clipboardEnabled ?? DEFAULT_SETTINGS.clipboardEnabled;
     })
     .catch(() => {

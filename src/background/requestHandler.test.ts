@@ -56,6 +56,12 @@ describe('extension clipboard request handler', () => {
         url: 'chrome://settings',
       }),
     ).toBe(false);
+    expect(
+      isExtensionRequest({
+        type: 'ADD_CLIPBOARD_RECORD',
+        record: { ...recordInput('text'), text: 12 },
+      }),
+    ).toBe(false);
   });
 
   it('serializes concurrent record writes without losing history', async () => {
@@ -74,8 +80,8 @@ describe('extension clipboard request handler', () => {
     if (historyResponse.ok) {
       expect(historyResponse.data).toHaveLength(2);
     }
-    expect(
-      (storage[STORAGE_KEYS.clipboardHistory] as unknown[]).length,
-    ).toBe(2);
+    expect((storage[STORAGE_KEYS.clipboardHistory] as unknown[]).length).toBe(
+      2,
+    );
   });
 });

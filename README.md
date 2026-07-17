@@ -24,11 +24,14 @@ A clean, fast tab workspace for Chrome. Organize tabs across windows by site, re
 - 检测完全相同的网址，并支持一键清理重复标签页
 - 单独关闭标签页，或一次关闭整个网站分组
 - 将页面保存到“稍后阅读”，通过待处理清单和归档继续管理
+- 开启划词剪切板：选择网页文字、选择荧光色后自动高亮、复制并保存到本地历史
+- 在控制面板按今天、昨天和具体日期查看剪切板历史，删除记录或跳转来源网页
 - 单独显示 localhost 端口，方便区分同时运行的本地开发项目
 - 每组默认展示前 8 个标签页，可点击展开其余内容
 - 支持中文和英文界面，默认跟随 Chrome 的界面语言
 - 支持微信和支付宝打赏
 - 无业务服务器、无外部 API 调用，扩展不会把标签页数据发送给作者
+- 剪切板功能仅适用于普通 HTTP/HTTPS 网页，可随时在控制面板关闭
 
 ### 使用编程代理安装
 
@@ -99,6 +102,8 @@ https://github.com/cuiyuanS/Tabloom
 
 页序的功能全部在 Chrome 扩展内部运行，不使用作者的服务器，也不会向作者发送浏览记录、标签页标题或网址。设置、快捷入口与“稍后阅读”数据保存在 `chrome.storage.sync` 中；自动冻结使用的标签页活动时间保存在 `chrome.storage.session` 中，并在浏览器会话结束后失效。如果你启用了 Chrome 同步，Chrome 可能按照你的账号设置在设备之间同步 `chrome.storage.sync` 数据。
 
+划词剪切板默认开启，但可以在工具栏控制面板关闭。选中的文字、网页标题、来源网址、颜色和时间只保存在当前浏览器的 `chrome.storage.local` 中，最多保留 500 条，不参与 Chrome 同步，也不会上传到外部服务。网页高亮只保留在当前页面会话，刷新后不会恢复。剪切板功能只注入 HTTP/HTTPS 网页，并排除输入框、文本域和可编辑区域。
+
 自动冻结通过 Chrome 原生 `tabs.discard()` 释放内存，不会关闭标签页。再次点击标签页时 Chrome 会重新加载页面；能否精确恢复滚动位置和未提交状态取决于网站及 Chrome 自身的恢复能力。
 
 ---
@@ -119,11 +124,14 @@ https://github.com/cuiyuanS/Tabloom
 - Detect exact duplicate URLs and remove redundant tabs with one click
 - Close individual tabs or an entire domain group
 - Save pages for later in a checklist with queue and archive views
+- Select text on ordinary web pages, choose a highlighter color, and automatically copy and save it locally
+- Review clipboard history by Today, Yesterday, or date; delete entries, undo a deletion, or jump to the source page
 - Keep localhost ports visible so local development projects are easy to tell apart
 - Show the first eight tabs in each group and expand the rest on demand
 - Switch between English and Simplified Chinese; the initial language follows Chrome
 - Support the author through WeChat Pay or Alipay
 - Run without an application server or external API calls; tab data is never sent to the author
+- Keep the selection clipboard local to HTTP/HTTPS pages, with a control-panel switch to turn it off
 
 ### Install with a coding agent
 
@@ -194,6 +202,8 @@ The toolbar popup also provides current-window statistics and manual tab groupin
 
 Tabloom runs entirely inside the Chrome extension. It does not use the author's servers and does not send browsing history, tab titles, or URLs to the author. Settings, quick links, and saved pages use `chrome.storage.sync`. Tab activity timestamps used for automatic freezing stay in `chrome.storage.session` and expire with the browser session. When Chrome Sync is enabled, Chrome may synchronize `chrome.storage.sync` data between devices according to your account settings.
 
+The selection clipboard is enabled by default but can be disabled from the toolbar popup. Selected text, page titles, source URLs, colors, and timestamps stay in the browser's `chrome.storage.local`, are capped at 500 records, and are never synced or sent to an external service. Page highlights last only for the current document session. The content script is limited to HTTP/HTTPS pages and ignores inputs, textareas, and editable regions.
+
 Automatic freezing uses Chrome's native `tabs.discard()` API and does not close tabs. Chrome reloads a discarded page when you return to it. Exact scroll position and unsaved page state restoration remain site- and browser-dependent.
 
 ---
@@ -242,9 +252,12 @@ npm run build
 
 ## Permissions / 权限
 
-| Permission / 权限 | Purpose / 用途                                                            |
-| ----------------- | ------------------------------------------------------------------------- |
-| `tabs`            | Read, focus, close, and group browser tabs / 读取、切换、关闭和整理标签页 |
-| `tabGroups`       | Create and update Chrome tab groups / 创建和更新 Chrome 标签页分组        |
-| `storage`         | Save settings and the reading queue / 保存设置与稍后阅读列表              |
-| `alarms`          | Check periodically for inactive tabs / 定期检查闲置标签页                 |
+| Permission / 权限 | Purpose / 用途                                                                  |
+| ----------------- | ------------------------------------------------------------------------------- |
+| `tabs`            | Read, focus, close, and group browser tabs / 读取、切换、关闭和整理标签页       |
+| `tabGroups`       | Create and update Chrome tab groups / 创建和更新 Chrome 标签页分组              |
+| `storage`         | Save settings and the reading queue / 保存设置与稍后阅读列表                    |
+| `alarms`          | Check periodically for inactive tabs / 定期检查闲置标签页                       |
+| `clipboardWrite`  | Copy a confirmed selection to the system clipboard / 将确认的划词写入系统剪切板 |
+
+The selection clipboard content script matches `http://*/*` and `https://*/*`. Chrome internal pages and the Chrome Web Store remain excluded by browser security rules.
