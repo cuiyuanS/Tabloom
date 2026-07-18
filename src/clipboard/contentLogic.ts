@@ -1,5 +1,9 @@
 import { CLIPBOARD_TEXT_LIMIT } from '../constants';
-import type { ClipboardHighlightAnchor } from '../types';
+import type {
+  ClipboardHighlightAnchor,
+  ClipboardRecordInput,
+  HighlightColor,
+} from '../types';
 
 interface TextNodeSegment {
   node: Text;
@@ -10,6 +14,22 @@ interface TextNodeSegment {
 export interface TextQuoteOffsets {
   start: number;
   end: number;
+}
+
+export function createClipboardSelectionInput(
+  text: string,
+  color: HighlightColor,
+  pageTitle: string,
+  url: string,
+  highlightAnchor?: ClipboardHighlightAnchor,
+): ClipboardRecordInput {
+  return {
+    text,
+    color,
+    pageTitle,
+    url,
+    ...(highlightAnchor ? { highlightAnchor } : {}),
+  };
 }
 
 export interface SelectionRect {

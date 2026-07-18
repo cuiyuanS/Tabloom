@@ -3,6 +3,8 @@ import type { HighlightColor } from '../types';
 import { addClipboardHistoryRecord } from '../popup/runtimeClient';
 import {
   clampPalettePosition,
+  createClipboardSelectionInput,
+  createHighlightAnchor,
   getContentLanguageIsChinese,
   isEditableElement,
   normalizeSelectedText,
@@ -211,17 +213,21 @@ async function completeSelection(color: HighlightColor): Promise<void> {
     ({ id }) => id === color,
   )?.translucent;
   if (!colorValue) return;
+  const highlightAnchor = createHighlightAnchor(range, document);
   const highlighted = highlightRange(range, colorValue);
   const copied = await copyText(text);
   let saved = false;
   if (copied) {
     try {
-      await addClipboardHistoryRecord({
-        text,
-        color,
-        pageTitle: document.title,
-        url: location.href,
-      });
+      await addClipboardHistoryRecord(
+        createClipboardSelectionInput(
+          text,
+          color,
+          document.title,
+          location.href,
+          highlightAnchor ?? undefined,
+        ),
+      );
       saved = true;
     } catch {
       saved = false;

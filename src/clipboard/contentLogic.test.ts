@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   clampPalettePosition,
+  createClipboardSelectionInput,
   findTextQuoteOffsets,
   getContentLanguageIsChinese,
   isEditableElement,
@@ -51,6 +52,30 @@ describe('selection content logic', () => {
       findTextQuoteOffsets(text, 'Read this.', 'Next: ', ' Final.'),
     ).toEqual({ start: 24, end: 34 });
     expect(findTextQuoteOffsets(text, 'Missing', '', '')).toBeNull();
+  });
+
+  it('builds a clipboard payload with its highlight anchor', () => {
+    const anchor = {
+      xpath: '/html/body/main/p[1]',
+      exact: 'Read this.',
+      prefix: 'Intro: ',
+      suffix: ' Next',
+    };
+    expect(
+      createClipboardSelectionInput(
+        'Read this.',
+        'yellow',
+        'Example',
+        'https://example.com/article',
+        anchor,
+      ),
+    ).toEqual({
+      text: 'Read this.',
+      color: 'yellow',
+      pageTitle: 'Example',
+      url: 'https://example.com/article',
+      highlightAnchor: anchor,
+    });
   });
 
   it('flips and clamps the palette at viewport edges', () => {
