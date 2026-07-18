@@ -35,6 +35,7 @@ const outputs = {
   commandCenter: 'command-center.png',
   clipboardPanel: 'clipboard-panel.png',
   selectionPalette: 'selection-palette.png',
+  highlightResult: 'highlight-result.png',
   completeWorkflow: 'complete-workflow.png',
 };
 
@@ -434,6 +435,11 @@ async function captureSelectionPalette(context, fixtureUrl, outputDirectory) {
     )
     .first()
     .waitFor({ state: 'visible', timeout });
+  await writeValidatedPng(
+    path.join(outputDirectory, outputs.highlightResult),
+    { ...selectionDimensions, label: outputs.highlightResult },
+    (temporaryPath) => page.screenshot({ path: temporaryPath }),
+  );
   return page;
 }
 
@@ -464,6 +470,7 @@ async function main() {
         `--load-extension=${distDirectory}`,
         '--no-first-run',
         '--no-default-browser-check',
+        '--no-proxy-server',
         '--host-resolver-rules=MAP *.test 127.0.0.1,EXCLUDE localhost',
       ],
     });
