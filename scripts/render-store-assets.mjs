@@ -1,12 +1,13 @@
 /* global document */
 
-import { access, mkdir } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
 import { chromium } from 'playwright';
 
 import {
+  commitStagedFileSet,
   formatError,
   requireExecutableFile,
   withTimeout,
@@ -100,6 +101,9 @@ async function main() {
   const executablePath = getChromeExecutable();
   await requireBrowserExecutable(executablePath);
 
+  const stagingDirectory = await mkdtemp(
+    path.join(assetDirectory, '.render-stage-'),
+  );
   let browser;
   try {
     browser = await chromium.launch({ executablePath, headless: true });
@@ -146,18 +150,25 @@ async function main() {
           `Composition ${name} attempted blocked network request(s): ${[...blockedRequests].join(', ')}`,
         );
       }
-      const outputPath = path.join(assetDirectory, `${name}.png`);
+      const outputPath = path.join(stagingDirectory, `${name}.png`);
       await writeValidatedPng(
         outputPath,
         { ...dimensions, label: name },
         (temporaryPath) => page.screenshot({ path: temporaryPath }),
       );
     }
+    await commitStagedFileSet(
+      compositions.map((name) => ({
+        stagedPath: path.join(stagingDirectory, `${name}.png`),
+        finalPath: path.join(assetDirectory, `${name}.png`),
+      })),
+    );
     console.log(
       `Rendered validated 1280x800 store assets in ${assetDirectory}.`,
     );
   } finally {
     await browser?.close().catch(() => undefined);
+    await rm(stagingDirectory, { recursive: true, force: true });
   }
 }
 

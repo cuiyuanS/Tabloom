@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 import {
+  commitStagedFileSet,
   formatError,
   requireExecutableFile,
   withTimeout,
@@ -366,7 +367,7 @@ async function openNewTabCapture(context, extensionId) {
   return page;
 }
 
-async function captureSelectionPalette(context, fixtureUrl) {
+async function captureSelectionPalette(context, fixtureUrl, outputDirectory) {
   const page = await context.newPage();
   await page.setViewportSize(selectionDimensions);
   await page.goto(fixtureUrl, { waitUntil: 'networkidle' });
@@ -414,7 +415,7 @@ async function captureSelectionPalette(context, fixtureUrl) {
   });
   await waitForStableUi(page);
   await writeValidatedPng(
-    path.join(captureDirectory, outputs.selectionPalette),
+    path.join(outputDirectory, outputs.selectionPalette),
     { ...selectionDimensions, label: outputs.selectionPalette },
     (temporaryPath) => page.screenshot({ path: temporaryPath }),
   );
@@ -439,19 +440,18 @@ async function captureSelectionPalette(context, fixtureUrl) {
 async function main() {
   await requireProductionBuild();
   await mkdir(captureDirectory, { recursive: true });
-  await Promise.all(
-    Object.values(outputs).map((filename) =>
-      rm(path.join(captureDirectory, filename), { force: true }),
-    ),
-  );
 
   const executablePath = getChromeExecutable();
   await requireBrowserExecutable(executablePath);
 
-  const profileDirectory = await mkdtemp(path.join(tmpdir(), 'tabloom-store-'));
+  const stagingDirectory = await mkdtemp(
+    path.join(captureDirectory, '.capture-stage-'),
+  );
+  let profileDirectory;
   let context;
   let fixtureServer;
   try {
+    profileDirectory = await mkdtemp(path.join(tmpdir(), 'tabloom-store-'));
     const fixture = await startFixtureServer();
     fixtureServer = fixture.server;
     context = await chromium.launchPersistentContext(profileDirectory, {
@@ -492,7 +492,7 @@ async function main() {
 
     const commandCenter = await openNewTabCapture(context, extensionId);
     await writeValidatedPng(
-      path.join(captureDirectory, outputs.commandCenter),
+      path.join(stagingDirectory, outputs.commandCenter),
       { ...captureDimensions, label: outputs.commandCenter },
       (temporaryPath) => commandCenter.screenshot({ path: temporaryPath }),
     );
@@ -523,7 +523,7 @@ async function main() {
         Math.floor(clipboardBox.y),
     };
     await writeValidatedPng(
-      path.join(captureDirectory, outputs.clipboardPanel),
+      path.join(stagingDirectory, outputs.clipboardPanel),
       {
         width: clipboardClip.width,
         height: clipboardClip.height,
@@ -534,7 +534,7 @@ async function main() {
     );
 
     const articleUrl = `http://research.test:${fixture.port}/article`;
-    await captureSelectionPalette(context, articleUrl);
+    await captureSelectionPalette(context, articleUrl, stagingDirectory);
 
     await commandCenter.reload({ waitUntil: 'domcontentloaded' });
     await commandCenter
@@ -548,16 +548,25 @@ async function main() {
     );
     await waitForStableUi(commandCenter);
     await writeValidatedPng(
-      path.join(captureDirectory, outputs.completeWorkflow),
+      path.join(stagingDirectory, outputs.completeWorkflow),
       { ...captureDimensions, label: outputs.completeWorkflow },
       (temporaryPath) => commandCenter.screenshot({ path: temporaryPath }),
     );
 
+    await commitStagedFileSet(
+      Object.values(outputs).map((filename) => ({
+        stagedPath: path.join(stagingDirectory, filename),
+        finalPath: path.join(captureDirectory, filename),
+      })),
+    );
     console.log(`Captured real Tabloom surfaces in ${captureDirectory}.`);
   } finally {
     await context?.close().catch(() => undefined);
     await closeServer(fixtureServer).catch(() => undefined);
-    await rm(profileDirectory, { recursive: true, force: true });
+    if (profileDirectory) {
+      await rm(profileDirectory, { recursive: true, force: true });
+    }
+    await rm(stagingDirectory, { recursive: true, force: true });
   }
 }
 
