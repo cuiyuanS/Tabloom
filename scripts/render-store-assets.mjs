@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
-import { chromium } from 'playwright-core';
+import { chromium } from 'playwright';
 import sharp from 'sharp';
 
 const rootDirectory = path.resolve(
@@ -28,17 +28,22 @@ const compositions = [
 ];
 
 function getChromeExecutable() {
-  const configured =
-    process.env.TABLOOM_CHROME_PATH ??
-    process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
-  if (configured) return configured;
-  if (process.platform === 'darwin') {
-    return '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+  return process.env.TABLOOM_CHROME_PATH ?? chromium.executablePath();
+}
+
+async function requireBrowserExecutable(executablePath) {
+  try {
+    await access(executablePath);
+  } catch {
+    if (process.env.TABLOOM_CHROME_PATH) {
+      throw new Error(
+        `TABLOOM_CHROME_PATH does not point to an executable browser: ${executablePath}. Use Chrome for Testing/Chromium or unset the override.`,
+      );
+    }
+    throw new Error(
+      `Playwright Chromium is not installed at ${executablePath}. Run "npx playwright install chromium" and retry.`,
+    );
   }
-  if (process.platform === 'win32') {
-    return 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-  }
-  return '/usr/bin/google-chrome';
 }
 
 async function requireInputs() {
@@ -90,13 +95,7 @@ async function main() {
   await mkdir(assetDirectory, { recursive: true });
 
   const executablePath = getChromeExecutable();
-  try {
-    await access(executablePath);
-  } catch {
-    throw new Error(
-      `Chrome executable was not found at ${executablePath}. Set TABLOOM_CHROME_PATH to a Chromium or Chrome executable.`,
-    );
-  }
+  await requireBrowserExecutable(executablePath);
 
   const stagingDirectory = await mkdtemp(
     path.join(tmpdir(), 'tabloom-assets-'),

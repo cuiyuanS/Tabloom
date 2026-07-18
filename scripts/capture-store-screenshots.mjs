@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { chromium } from 'playwright-core';
+import { chromium } from 'playwright';
 
 const rootDirectory = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -86,17 +86,45 @@ const tabFixtures = [
 ];
 
 function getChromeExecutable() {
-  const configured =
-    process.env.TABLOOM_CHROME_PATH ??
-    process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
-  if (configured) return configured;
-  if (process.platform === 'darwin') {
-    return '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+  const configured = process.env.TABLOOM_CHROME_PATH;
+  if (configured && isBrandedStableChrome(configured)) {
+    throw new Error(
+      `TABLOOM_CHROME_PATH points to branded stable Google Chrome (${configured}), which does not support Playwright's unpacked-extension flags. Use Playwright Chromium via "npx playwright install chromium" or point TABLOOM_CHROME_PATH to Chrome for Testing/Chromium.`,
+    );
   }
-  if (process.platform === 'win32') {
-    return 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+  return configured ?? chromium.executablePath();
+}
+
+function isBrandedStableChrome(executablePath) {
+  const normalized = executablePath.replaceAll('\\', '/').toLowerCase();
+  if (
+    normalized.includes('google chrome for testing') ||
+    normalized.includes('/chromium')
+  ) {
+    return false;
   }
-  return '/usr/bin/google-chrome';
+  return (
+    normalized.includes('/google chrome.app/') ||
+    normalized.endsWith('/google-chrome') ||
+    normalized.endsWith('/google-chrome-stable') ||
+    (normalized.includes('/google/chrome/application/') &&
+      normalized.endsWith('/chrome.exe'))
+  );
+}
+
+async function requireBrowserExecutable(executablePath) {
+  try {
+    await access(executablePath);
+  } catch {
+    if (process.env.TABLOOM_CHROME_PATH) {
+      throw new Error(
+        `TABLOOM_CHROME_PATH does not point to an executable browser: ${executablePath}. Use Chrome for Testing/Chromium or unset the override.`,
+      );
+    }
+    throw new Error(
+      `Playwright Chromium is not installed at ${executablePath}. Run "npx playwright install chromium" and retry.`,
+    );
+  }
 }
 
 async function requireProductionBuild() {
@@ -405,13 +433,7 @@ async function main() {
   await mkdir(captureDirectory, { recursive: true });
 
   const executablePath = getChromeExecutable();
-  try {
-    await access(executablePath);
-  } catch {
-    throw new Error(
-      `Chrome executable was not found at ${executablePath}. Set TABLOOM_CHROME_PATH to a Chromium or Chrome executable.`,
-    );
-  }
+  await requireBrowserExecutable(executablePath);
 
   const profileDirectory = await mkdtemp(path.join(tmpdir(), 'tabloom-store-'));
   let context;
@@ -434,6 +456,9 @@ async function main() {
     });
 
     const extensionId = await waitForServiceWorker(context);
+    console.log(
+      `Loaded Tabloom extension ${extensionId} with Playwright browser ${executablePath}.`,
+    );
     const seedPage = await context.newPage();
     await seedPage.goto(`chrome-extension://${extensionId}/newtab.html`, {
       waitUntil: 'domcontentloaded',
