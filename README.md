@@ -1,8 +1,8 @@
 # Tabloom｜页序
 
-一个干净、快速的 Chrome 标签页工作台。按网站整理所有窗口中的标签页，清理重复页面，并把暂时不看的内容留到稍后处理。
+一个以新标签页为指挥中心的 Chrome 工作台：跨窗口按网站整理标签页，管理快捷入口与稍后阅读，并用本地划词剪切板保存重要内容。
 
-A clean, fast tab workspace for Chrome. Organize tabs across windows by site, remove duplicates, and save pages for later.
+A focused new-tab command center for Chrome: group tabs across windows, manage quick links and saved pages, and capture highlighted text in a private local clipboard.
 
 [中文](#中文) | [English](#english)
 
@@ -37,6 +37,10 @@ A clean, fast tab workspace for Chrome. Organize tabs across windows by site, re
 - 支持微信和支付宝打赏
 - 无业务服务器、无外部 API 调用，扩展不会把标签页数据发送给作者
 - 剪切板功能仅适用于普通 HTTP/HTTPS 网页，可随时在控制面板关闭
+
+### 从 Chrome 应用商店安装（推荐）
+
+[在 Chrome 应用商店安装页序](https://chromewebstore.google.com/detail/ljhcfhoahkhngdmgpgpldaacdgimifbh?utm_source=item-share-cb)
 
 ### 使用编程代理安装
 
@@ -143,6 +147,10 @@ https://github.com/cuiyuanS/Tabloom
 - Keep the selection clipboard local to HTTP/HTTPS pages, with a control-panel switch to turn it off
 - Restore saved highlights on the exact page URL using local XPath and text context anchors
 
+### Install from the Chrome Web Store (recommended)
+
+[Install Tabloom from the Chrome Web Store](https://chromewebstore.google.com/detail/ljhcfhoahkhngdmgpgpldaacdgimifbh?utm_source=item-share-cb)
+
 ### Install with a coding agent
 
 Send this repository to Claude Code, Codex, or another coding agent and say:
@@ -244,6 +252,8 @@ Load the generated `dist` folder in `chrome://extensions`. The development build
 在 `chrome://extensions` 中加载生成的 `dist` 文件夹。Vite 运行期间，开发构建会持续更新。
 
 ### Publish a release / 发布版本
+
+Chrome Web Store maintainers should update the canonical English listing in [`docs/chrome-web-store/listing-en.md`](docs/chrome-web-store/listing-en.md) and place final promotional images in [`docs/chrome-web-store/assets/`](docs/chrome-web-store/assets/) / Chrome 应用商店发布维护者应在 [`docs/chrome-web-store/listing-en.md`](docs/chrome-web-store/listing-en.md) 更新英文商店文案，并将最终宣传图片放入 [`docs/chrome-web-store/assets/`](docs/chrome-web-store/assets/)。
 
 1. Run `npm ci` and `npm run build` / 运行 `npm ci` 和 `npm run build`。
 2. Compress the contents of `dist` into a ZIP archive while keeping `manifest.json` at the archive root / 将 `dist` 内的内容压缩为 ZIP，并确保 `manifest.json` 位于压缩包根目录。
