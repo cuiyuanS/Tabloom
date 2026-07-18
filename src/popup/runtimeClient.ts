@@ -62,6 +62,18 @@ export async function toggleClipboardHistoryPin(
   return sendMessage<ClipboardRecord[]>({ type: 'TOGGLE_CLIPBOARD_PIN', id });
 }
 
+/** Updates one clipboard record note and returns normalized history. */
+export async function updateClipboardHistoryNote(
+  id: string,
+  note: string,
+): Promise<ClipboardRecord[]> {
+  return sendMessage<ClipboardRecord[]>({
+    type: 'UPDATE_CLIPBOARD_NOTE',
+    id,
+    note,
+  });
+}
+
 /** Focuses or opens the source page for a clipboard record. */
 export async function openClipboardHistorySource(url: string): Promise<void> {
   return sendMessage<void>({ type: 'OPEN_CLIPBOARD_SOURCE', url });

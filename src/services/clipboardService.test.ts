@@ -9,6 +9,7 @@ import {
   openClipboardSource,
   restoreClipboardRecord,
   toggleClipboardPin,
+  updateClipboardNote,
 } from './clipboardService';
 
 const SOURCE_URL = 'https://example.com/article';
@@ -148,5 +149,26 @@ describe('clipboard service', () => {
     expect(history.filter(({ isPinned }) => isPinned)).toHaveLength(5);
     expect(history.find(({ id }) => id === '0')?.isPinned).toBe(false);
     expect(history.find(({ id }) => id === '5')?.isPinned).toBe(true);
+  });
+
+  it('updates and clears a note without changing highlight anchors', async () => {
+    const highlightAnchor = {
+      xpath: '/html[1]/body[1]/p[1]',
+      exact: 'A useful sentence.',
+      prefix: '',
+      suffix: '',
+    };
+    storage[STORAGE_KEYS.clipboardHistory] = [
+      record({ id: 'note', highlightAnchor }),
+    ];
+
+    const updated = await updateClipboardNote('note', '  Remember this  ');
+    expect(updated[0]).toMatchObject({
+      note: 'Remember this',
+      highlightAnchor,
+    });
+
+    const cleared = await updateClipboardNote('note', '   ');
+    expect(cleared[0]?.note).toBeUndefined();
   });
 });

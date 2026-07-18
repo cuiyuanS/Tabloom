@@ -3,7 +3,11 @@ import {
   isClipboardRecord,
   normalizeClipboardRecords,
 } from '../clipboard/clipboardLogic';
-import { MAX_PINNED_CLIPBOARD_RECORDS, STORAGE_KEYS } from '../constants';
+import {
+  CLIPBOARD_NOTE_LIMIT,
+  MAX_PINNED_CLIPBOARD_RECORDS,
+  STORAGE_KEYS,
+} from '../constants';
 import type { ClipboardRecord, ClipboardRecordInput } from '../types';
 import { ExtensionError } from '../types';
 import { normalizeError } from '../utils/error';
@@ -120,6 +124,35 @@ export async function toggleClipboardPin(
   }
 }
 
+/** Updates or clears one record's local note. */
+export async function updateClipboardNote(
+  id: string,
+  note: string,
+): Promise<ClipboardRecord[]> {
+  const normalizedNote = note.trim();
+  if (id.trim().length === 0 || normalizedNote.length > CLIPBOARD_NOTE_LIMIT) {
+    throw new ExtensionError(
+      'INVALID_CLIPBOARD_NOTE',
+      'The clipboard note is invalid.',
+    );
+  }
+  try {
+    const current = await getClipboardHistory();
+    return saveClipboardHistory(
+      current.map((record) => {
+        if (record.id !== id) return record;
+        if (!normalizedNote) {
+          const { note: _note, ...withoutNote } = record;
+          return withoutNote;
+        }
+        return { ...record, note: normalizedNote };
+      }),
+    );
+  } catch (error: unknown) {
+    throw normalizeError(error, 'CLIPBOARD_HISTORY_WRITE_FAILED');
+  }
+}
+
 /** Focuses an exact source URL if open, otherwise creates a new tab. */
 export async function openClipboardSource(url: string): Promise<void> {
   let parsed: URL;
@@ -160,5 +193,6 @@ export const clipboardService = {
   deleteClipboardRecord,
   restoreClipboardRecord,
   toggleClipboardPin,
+  updateClipboardNote,
   openClipboardSource,
 };

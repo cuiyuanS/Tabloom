@@ -46,6 +46,13 @@ describe('extension clipboard request handler', () => {
     ).toBe(false);
     expect(
       isExtensionRequest({
+        type: 'UPDATE_CLIPBOARD_NOTE',
+        id: 'record-1',
+        note: 'a'.repeat(2001),
+      }),
+    ).toBe(false);
+    expect(
+      isExtensionRequest({
         type: 'ADD_CLIPBOARD_RECORD',
         record: recordInput('a'.repeat(5001)),
       }),

@@ -1,5 +1,6 @@
 import {
   CLIPBOARD_HISTORY_LIMIT,
+  CLIPBOARD_NOTE_LIMIT,
   CLIPBOARD_TEXT_LIMIT,
   HIGHLIGHT_PALETTE,
 } from '../constants';
@@ -50,6 +51,7 @@ export function createClipboardRecord(
   input: ClipboardRecordInput,
   createdAt = Date.now(),
   id: string = crypto.randomUUID(),
+  note?: string,
 ): ClipboardRecord | null {
   if (
     typeof input !== 'object' ||
@@ -63,6 +65,7 @@ export function createClipboardRecord(
   }
   const text = normalizeText(input.text);
   const pageTitle = normalizeText(input.pageTitle);
+  const normalizedNote = note?.trim();
   if (
     text.length === 0 ||
     text.length > CLIPBOARD_TEXT_LIMIT ||
@@ -70,7 +73,9 @@ export function createClipboardRecord(
     !isHttpUrl(input.url) ||
     !Number.isFinite(createdAt) ||
     createdAt < 0 ||
-    id.length === 0
+    id.length === 0 ||
+    (normalizedNote !== undefined &&
+      normalizedNote.length > CLIPBOARD_NOTE_LIMIT)
   ) {
     return null;
   }
@@ -83,6 +88,7 @@ export function createClipboardRecord(
     url: input.url,
     isPinned: false,
     createdAt,
+    ...(normalizedNote ? { note: normalizedNote } : {}),
     ...(isHighlightAnchor(input.highlightAnchor)
       ? { highlightAnchor: input.highlightAnchor }
       : {}),
@@ -107,6 +113,9 @@ export function isClipboardRecord(value: unknown): value is ClipboardRecord {
     typeof record.createdAt === 'number' &&
     Number.isFinite(record.createdAt) &&
     record.createdAt >= 0 &&
+    (record.note === undefined ||
+      (typeof record.note === 'string' &&
+        record.note.trim().length <= CLIPBOARD_NOTE_LIMIT)) &&
     (record.highlightAnchor === undefined ||
       isHighlightAnchor(record.highlightAnchor))
   );
@@ -119,7 +128,16 @@ export function normalizeClipboardRecords(value: unknown): ClipboardRecord[] {
     .filter(isClipboardRecord)
     .sort((left, right) => right.createdAt - left.createdAt)
     .slice(0, CLIPBOARD_HISTORY_LIMIT)
-    .map((record) => ({ ...record, isPinned: record.isPinned === true }));
+    .map((record) => {
+      const note = record.note?.trim();
+      const normalized: ClipboardRecord = {
+        ...record,
+        isPinned: record.isPinned === true,
+      };
+      if (note) normalized.note = note;
+      else delete normalized.note;
+      return normalized;
+    });
 }
 
 /** Groups clipboard records by local calendar day, newest first. */

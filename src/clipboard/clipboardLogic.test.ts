@@ -82,6 +82,18 @@ describe('clipboard domain logic', () => {
     ).toBeNull();
   });
 
+  it('normalizes optional notes and rejects oversized notes', () => {
+    expect(
+      createClipboardRecord(input(), 123, 'note-id', '  My note  ')?.note,
+    ).toBe('My note');
+    expect(
+      createClipboardRecord(input(), 123, 'empty-note', '   ')?.note,
+    ).toBeUndefined();
+    expect(
+      createClipboardRecord(input(), 123, 'large-note', 'a'.repeat(2001)),
+    ).toBeNull();
+  });
+
   it('recognizes only complete persisted records', () => {
     expect(isClipboardRecord(record())).toBe(true);
     expect(isClipboardRecord({ ...record(), id: '' })).toBe(false);
