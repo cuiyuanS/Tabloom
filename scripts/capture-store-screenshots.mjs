@@ -8,6 +8,13 @@ import { fileURLToPath } from 'node:url';
 
 import { chromium } from 'playwright';
 
+import {
+  formatError,
+  requireExecutableFile,
+  withTimeout,
+  writeValidatedPng,
+} from './store-tooling-utils.mjs';
+
 const rootDirectory = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '..',
@@ -21,6 +28,8 @@ const captureDirectory = path.resolve(
 );
 const manifestPath = path.join(distDirectory, 'manifest.json');
 const timeout = 20_000;
+const captureDimensions = { width: 1440, height: 1000 };
+const selectionDimensions = { width: 1280, height: 800 };
 const outputs = {
   commandCenter: 'command-center.png',
   clipboardPanel: 'clipboard-panel.png',
@@ -113,18 +122,11 @@ function isBrandedStableChrome(executablePath) {
 }
 
 async function requireBrowserExecutable(executablePath) {
-  try {
-    await access(executablePath);
-  } catch {
-    if (process.env.TABLOOM_CHROME_PATH) {
-      throw new Error(
-        `TABLOOM_CHROME_PATH does not point to an executable browser: ${executablePath}. Use Chrome for Testing/Chromium or unset the override.`,
-      );
-    }
-    throw new Error(
-      `Playwright Chromium is not installed at ${executablePath}. Run "npx playwright install chromium" and retry.`,
-    );
-  }
+  await requireExecutableFile(executablePath, {
+    configured: Boolean(process.env.TABLOOM_CHROME_PATH),
+    invalidOverrideMessage: `TABLOOM_CHROME_PATH must point to a regular executable Chrome for Testing/Chromium file: ${executablePath}. Fix or unset the override.`,
+    missingManagedMessage: `Playwright Chromium is not installed at ${executablePath}. Run "npx playwright install chromium" and retry.`,
+  });
 }
 
 async function requireProductionBuild() {
@@ -325,14 +327,18 @@ async function seedExtension(page) {
 }
 
 async function waitForStableUi(page) {
-  await page.evaluate(() => document.fonts.ready);
+  await withTimeout(
+    page.evaluate(() => document.fonts.ready),
+    timeout,
+    'Capture font readiness',
+  );
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' });
   await page.waitForTimeout(300);
 }
 
 async function openNewTabCapture(context, extensionId) {
   const page = await context.newPage();
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.setViewportSize(captureDimensions);
   await page.goto(`chrome-extension://${extensionId}/newtab.html`, {
     waitUntil: 'domcontentloaded',
   });
@@ -362,7 +368,7 @@ async function openNewTabCapture(context, extensionId) {
 
 async function captureSelectionPalette(context, fixtureUrl) {
   const page = await context.newPage();
-  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.setViewportSize(selectionDimensions);
   await page.goto(fixtureUrl, { waitUntil: 'networkidle' });
   const target = page.locator('#selection-target');
   await target.waitFor({ state: 'visible', timeout });
@@ -407,9 +413,11 @@ async function captureSelectionPalette(context, fixtureUrl) {
     return host?.getAttribute('data-tabloom-language') === 'en';
   });
   await waitForStableUi(page);
-  await page.screenshot({
-    path: path.join(captureDirectory, outputs.selectionPalette),
-  });
+  await writeValidatedPng(
+    path.join(captureDirectory, outputs.selectionPalette),
+    { ...selectionDimensions, label: outputs.selectionPalette },
+    (temporaryPath) => page.screenshot({ path: temporaryPath }),
+  );
 
   const paletteLeft = Math.min(
     Math.max((selectionRect.left + selectionRect.right) / 2 - 143, 12),
@@ -431,6 +439,11 @@ async function captureSelectionPalette(context, fixtureUrl) {
 async function main() {
   await requireProductionBuild();
   await mkdir(captureDirectory, { recursive: true });
+  await Promise.all(
+    Object.values(outputs).map((filename) =>
+      rm(path.join(captureDirectory, filename), { force: true }),
+    ),
+  );
 
   const executablePath = getChromeExecutable();
   await requireBrowserExecutable(executablePath);
@@ -444,7 +457,7 @@ async function main() {
     context = await chromium.launchPersistentContext(profileDirectory, {
       executablePath,
       headless: process.env.TABLOOM_CAPTURE_HEADLESS === '1',
-      viewport: { width: 1440, height: 1000 },
+      viewport: captureDimensions,
       ignoreDefaultArgs: ['--disable-extensions'],
       args: [
         `--disable-extensions-except=${distDirectory}`,
@@ -478,12 +491,47 @@ async function main() {
     }
 
     const commandCenter = await openNewTabCapture(context, extensionId);
-    await commandCenter.screenshot({
-      path: path.join(captureDirectory, outputs.commandCenter),
-    });
-    await commandCenter.locator('.newtab-clipboard-panel').screenshot({
-      path: path.join(captureDirectory, outputs.clipboardPanel),
-    });
+    await writeValidatedPng(
+      path.join(captureDirectory, outputs.commandCenter),
+      { ...captureDimensions, label: outputs.commandCenter },
+      (temporaryPath) => commandCenter.screenshot({ path: temporaryPath }),
+    );
+    const clipboardPanel = commandCenter.locator('.newtab-clipboard-panel');
+    await clipboardPanel.scrollIntoViewIfNeeded();
+    const clipboardBox = await clipboardPanel.boundingBox();
+    if (!clipboardBox) {
+      throw new Error('Unable to measure the visible new-tab clipboard panel.');
+    }
+    if (
+      clipboardBox.x < 0 ||
+      clipboardBox.y < 0 ||
+      clipboardBox.x + clipboardBox.width > captureDimensions.width ||
+      clipboardBox.y + clipboardBox.height > captureDimensions.height
+    ) {
+      throw new Error(
+        `Clipboard panel bounds exceed the ${captureDimensions.width}x${captureDimensions.height} capture viewport.`,
+      );
+    }
+    const clipboardClip = {
+      x: Math.floor(clipboardBox.x),
+      y: Math.floor(clipboardBox.y),
+      width:
+        Math.ceil(clipboardBox.x + clipboardBox.width) -
+        Math.floor(clipboardBox.x),
+      height:
+        Math.ceil(clipboardBox.y + clipboardBox.height) -
+        Math.floor(clipboardBox.y),
+    };
+    await writeValidatedPng(
+      path.join(captureDirectory, outputs.clipboardPanel),
+      {
+        width: clipboardClip.width,
+        height: clipboardClip.height,
+        label: outputs.clipboardPanel,
+      },
+      (temporaryPath) =>
+        commandCenter.screenshot({ path: temporaryPath, clip: clipboardClip }),
+    );
 
     const articleUrl = `http://research.test:${fixture.port}/article`;
     await captureSelectionPalette(context, articleUrl);
@@ -499,9 +547,11 @@ async function main() {
       { timeout },
     );
     await waitForStableUi(commandCenter);
-    await commandCenter.screenshot({
-      path: path.join(captureDirectory, outputs.completeWorkflow),
-    });
+    await writeValidatedPng(
+      path.join(captureDirectory, outputs.completeWorkflow),
+      { ...captureDimensions, label: outputs.completeWorkflow },
+      (temporaryPath) => commandCenter.screenshot({ path: temporaryPath }),
+    );
 
     console.log(`Captured real Tabloom surfaces in ${captureDirectory}.`);
   } finally {
@@ -512,6 +562,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error(`Store screenshot capture failed: ${error.message}`);
+  console.error(`Store screenshot capture failed:\n${formatError(error)}`);
   process.exitCode = 1;
 });

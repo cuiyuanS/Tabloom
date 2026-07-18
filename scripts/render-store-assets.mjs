@@ -1,12 +1,17 @@
 /* global document */
 
-import { access, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { access, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
 import { chromium } from 'playwright';
-import sharp from 'sharp';
+
+import {
+  formatError,
+  requireExecutableFile,
+  withTimeout,
+  writeValidatedPng,
+} from './store-tooling-utils.mjs';
 
 const rootDirectory = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -21,6 +26,10 @@ const assetDirectory = path.resolve(
     path.join(rootDirectory, 'docs/chrome-web-store/assets'),
 );
 const dimensions = { width: 1280, height: 800 };
+const readinessTimeout = Number.parseInt(
+  process.env.TABLOOM_RENDER_TIMEOUT_MS ?? '15000',
+  10,
+);
 const compositions = [
   '01-command-center',
   '02-tabs-and-highlights',
@@ -32,18 +41,11 @@ function getChromeExecutable() {
 }
 
 async function requireBrowserExecutable(executablePath) {
-  try {
-    await access(executablePath);
-  } catch {
-    if (process.env.TABLOOM_CHROME_PATH) {
-      throw new Error(
-        `TABLOOM_CHROME_PATH does not point to an executable browser: ${executablePath}. Use Chrome for Testing/Chromium or unset the override.`,
-      );
-    }
-    throw new Error(
-      `Playwright Chromium is not installed at ${executablePath}. Run "npx playwright install chromium" and retry.`,
-    );
-  }
+  await requireExecutableFile(executablePath, {
+    configured: Boolean(process.env.TABLOOM_CHROME_PATH),
+    invalidOverrideMessage: `TABLOOM_CHROME_PATH must point to a regular executable browser file: ${executablePath}. Fix or unset the override.`,
+    missingManagedMessage: `Playwright Chromium is not installed at ${executablePath}. Run "npx playwright install chromium" and retry.`,
+  });
 }
 
 async function requireInputs() {
@@ -59,92 +61,107 @@ async function requireInputs() {
   }
 }
 
-async function assertRenderedAsset(outputPath) {
-  const image = sharp(outputPath);
-  const metadata = await image.metadata();
-  if (
-    metadata.width !== dimensions.width ||
-    metadata.height !== dimensions.height
-  ) {
-    throw new Error(`${outputPath} must be 1280x800`);
-  }
-
-  const { data, info } = await image
-    .removeAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  const corner = [data[0], data[1], data[2]];
-  let informativePixels = 0;
-  for (let index = 0; index < data.length; index += info.channels) {
-    const delta =
-      Math.abs(data[index] - corner[0]) +
-      Math.abs(data[index + 1] - corner[1]) +
-      Math.abs(data[index + 2] - corner[2]);
-    if (delta > 24) informativePixels += 1;
-  }
-  const informativeRatio = informativePixels / (info.width * info.height);
-  if (informativeRatio < 0.0025) {
+function requireValidTimeout() {
+  if (!Number.isFinite(readinessTimeout) || readinessTimeout < 100) {
     throw new Error(
-      `${outputPath} appears blank or near-empty (${(informativeRatio * 100).toFixed(3)}% informative pixels).`,
+      'TABLOOM_RENDER_TIMEOUT_MS must be an integer of at least 100ms.',
     );
   }
 }
 
+async function waitForDocumentAssets(page) {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    const images = [...document.images];
+    await Promise.all(
+      images.map(async (image) => {
+        if (!image.complete) {
+          await new Promise((resolve, reject) => {
+            image.addEventListener('load', resolve, { once: true });
+            image.addEventListener('error', reject, { once: true });
+          });
+        }
+        await image.decode();
+        if (image.naturalWidth === 0 || image.naturalHeight === 0) {
+          throw new Error(
+            `Referenced image failed to decode: ${image.currentSrc || image.src}`,
+          );
+        }
+      }),
+    );
+  });
+}
+
 async function main() {
   await requireInputs();
+  requireValidTimeout();
   await mkdir(assetDirectory, { recursive: true });
 
   const executablePath = getChromeExecutable();
   await requireBrowserExecutable(executablePath);
 
-  const stagingDirectory = await mkdtemp(
-    path.join(tmpdir(), 'tabloom-assets-'),
-  );
   let browser;
   try {
     browser = await chromium.launch({ executablePath, headless: true });
     const page = await browser.newPage({ viewport: dimensions });
+    const blockedRequests = new Set();
+    await page.route('**/*', async (route) => {
+      const requestUrl = route.request().url();
+      const protocol = new URL(requestUrl).protocol;
+      if (
+        protocol === 'file:' ||
+        protocol === 'data:' ||
+        protocol === 'blob:'
+      ) {
+        await route.continue();
+        return;
+      }
+      blockedRequests.add(requestUrl);
+      await route.abort('blockedbyclient');
+    });
     await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' });
     for (const name of compositions) {
+      blockedRequests.clear();
       const inputPath = path.join(compositionDirectory, `${name}.html`);
-      await readFile(inputPath, 'utf8');
-      await page.goto(pathToFileURL(inputPath).href, { waitUntil: 'load' });
-      await page.evaluate(async () => {
-        await document.fonts.ready;
-        const images = [...document.images];
-        await Promise.all(
-          images.map(async (image) => {
-            if (!image.complete) {
-              await new Promise((resolve, reject) => {
-                image.addEventListener('load', resolve, { once: true });
-                image.addEventListener('error', reject, { once: true });
-              });
-            }
-            await image.decode();
-            if (image.naturalWidth === 0 || image.naturalHeight === 0) {
-              throw new Error(
-                `Referenced image failed to decode: ${image.currentSrc || image.src}`,
-              );
-            }
-          }),
-        );
+      await page.goto(pathToFileURL(inputPath).href, {
+        waitUntil: 'load',
+        timeout: readinessTimeout,
       });
-      await page.waitForTimeout(150);
-      const stagedPath = path.join(stagingDirectory, `${name}.png`);
-      await page.screenshot({ path: stagedPath });
-      await assertRenderedAsset(stagedPath);
-      await sharp(stagedPath).toFile(path.join(assetDirectory, `${name}.png`));
+      if (blockedRequests.size > 0) {
+        throw new Error(
+          `Composition ${name} attempted blocked network request(s): ${[...blockedRequests].join(', ')}`,
+        );
+      }
+      await withTimeout(
+        (async () => {
+          await waitForDocumentAssets(page);
+          await page.waitForTimeout(150);
+          await waitForDocumentAssets(page);
+        })(),
+        readinessTimeout,
+        `Composition ${name} font/image readiness`,
+      );
+      if (blockedRequests.size > 0) {
+        throw new Error(
+          `Composition ${name} attempted blocked network request(s): ${[...blockedRequests].join(', ')}`,
+        );
+      }
+      const outputPath = path.join(assetDirectory, `${name}.png`);
+      await writeValidatedPng(
+        outputPath,
+        { ...dimensions, label: name },
+        (temporaryPath) => page.screenshot({ path: temporaryPath }),
+      );
     }
     console.log(
       `Rendered validated 1280x800 store assets in ${assetDirectory}.`,
     );
   } finally {
     await browser?.close().catch(() => undefined);
-    await rm(stagingDirectory, { recursive: true, force: true });
   }
 }
 
 main().catch((error) => {
-  console.error(`Store asset render failed: ${error.message}`);
+  console.error(`Store asset render failed:\n${formatError(error)}`);
   process.exitCode = 1;
 });
