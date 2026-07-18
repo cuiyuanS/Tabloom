@@ -1,4 +1,8 @@
-import { DEFAULT_SETTINGS, HIGHLIGHT_PALETTE } from '../constants';
+import {
+  DEFAULT_SETTINGS,
+  HIGHLIGHT_PALETTE,
+  LANGUAGE_STORAGE_KEY,
+} from '../constants';
 import type { HighlightColor } from '../types';
 import {
   addClipboardHistoryRecord,
@@ -20,6 +24,7 @@ const PALETTE_WIDTH = 286;
 const PALETTE_HEIGHT = 78;
 
 let enabled = DEFAULT_SETTINGS.clipboardEnabled;
+let contentLanguage = navigator.language;
 let host: HTMLDivElement | null = null;
 let panel: HTMLDivElement | null = null;
 let activeRange: Range | null = null;
@@ -44,10 +49,7 @@ const PALETTE_STYLE = `
 `;
 
 function getLanguageIsChinese(): boolean {
-  return getContentLanguageIsChinese(
-    () => chrome.i18n.getUILanguage(),
-    navigator.language,
-  );
+  return getContentLanguageIsChinese(() => contentLanguage, navigator.language);
 }
 
 function removeHost(): void {
@@ -357,20 +359,33 @@ function handleSettingChange(
   changes: Record<string, chrome.storage.StorageChange>,
   areaName: string,
 ): void {
-  if (areaName !== 'sync' || !changes.settings) return;
-  const nextSettings = changes.settings.newValue as
-    { clipboardEnabled?: boolean } | undefined;
-  enabled = nextSettings?.clipboardEnabled ?? DEFAULT_SETTINGS.clipboardEnabled;
-  if (!enabled) removeHost();
+  if (areaName !== 'sync') return;
+  if (changes.settings) {
+    const nextSettings = changes.settings.newValue as
+      { clipboardEnabled?: boolean } | undefined;
+    enabled =
+      nextSettings?.clipboardEnabled ?? DEFAULT_SETTINGS.clipboardEnabled;
+    if (!enabled) removeHost();
+  }
+  if (changes[LANGUAGE_STORAGE_KEY]) {
+    const nextLanguage = changes[LANGUAGE_STORAGE_KEY].newValue as unknown;
+    if (nextLanguage === 'en' || nextLanguage === 'zh-CN') {
+      contentLanguage = nextLanguage;
+    }
+  }
 }
 
 function initialize(): void {
   void chrome.storage.sync
-    .get('settings')
+    .get(['settings', LANGUAGE_STORAGE_KEY])
     .then((stored) => {
       const settings = stored.settings as
         { clipboardEnabled?: boolean } | undefined;
       enabled = settings?.clipboardEnabled ?? DEFAULT_SETTINGS.clipboardEnabled;
+      const storedLanguage = stored[LANGUAGE_STORAGE_KEY] as unknown;
+      if (storedLanguage === 'en' || storedLanguage === 'zh-CN') {
+        contentLanguage = storedLanguage;
+      }
       void restoreStoredHighlights();
     })
     .catch(() => {

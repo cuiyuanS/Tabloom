@@ -40,6 +40,8 @@ export const STORAGE_KEYS = {
   clipboardHistory: 'clipboardHistory',
 } as const;
 
+export const LANGUAGE_STORAGE_KEY = 'smartTabGroups.uiLanguage';
+
 export const STORAGE_SCHEMA_VERSION = 4;
 
 export const CLIPBOARD_HISTORY_LIMIT = 500;

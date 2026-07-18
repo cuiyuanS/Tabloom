@@ -51,6 +51,11 @@ describe('selection content logic', () => {
     ).toBe(true);
   });
 
+  it('uses the stored Tabloom language over the browser language', () => {
+    expect(getContentLanguageIsChinese(() => 'en', 'zh-CN')).toBe(false);
+    expect(getContentLanguageIsChinese(() => 'zh-CN', 'en-US')).toBe(true);
+  });
+
   it('places the palette below a selection when space is available', () => {
     expect(
       clampPalettePosition(

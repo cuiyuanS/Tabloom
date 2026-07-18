@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { LANGUAGE_STORAGE_KEY } from '../constants';
 import { MESSAGES, resolveLanguage } from '../i18n';
 import type { AppLanguage } from '../i18n';
-
-const LANGUAGE_STORAGE_KEY = 'smartTabGroups.uiLanguage';
 
 function detectBrowserLanguage(): AppLanguage {
   try {
