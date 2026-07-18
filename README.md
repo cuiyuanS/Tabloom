@@ -28,6 +28,7 @@ A clean, fast tab workspace for Chrome. Organize tabs across windows by site, re
 - 划词高亮会记录完整网页地址、XPath 和文本上下文，再次打开同一地址时自动恢复颜色
 - 在控制面板按今天、昨天和具体日期查看剪切板历史，删除记录或跳转来源网页
 - 可一键重新复制历史划词，置顶重要记录；最多置顶 5 条，超出时自动取消最早的一条置顶
+- 可复制“划词 + 网页标题 + 来源网址”，给记录添加本地备注，并导出 Markdown 或完整 JSON 备份
 - 在新标签页主页右侧直接查看完整剪切板历史，并可删除、撤销或跳转来源网页
 - 从新标签页顶栏的设置图标进入统一配置页，直接开关剪切板功能
 - 单独显示 localhost 端口，方便区分同时运行的本地开发项目
@@ -106,7 +107,7 @@ https://github.com/cuiyuanS/Tabloom
 
 页序的功能全部在 Chrome 扩展内部运行，不使用作者的服务器，也不会向作者发送浏览记录、标签页标题或网址。设置、快捷入口与“稍后阅读”数据保存在 `chrome.storage.sync` 中；自动冻结使用的标签页活动时间保存在 `chrome.storage.session` 中，并在浏览器会话结束后失效。如果你启用了 Chrome 同步，Chrome 可能按照你的账号设置在设备之间同步 `chrome.storage.sync` 数据。
 
-划词剪切板默认开启，但可以在工具栏控制面板关闭。选中的文字、网页标题、来源网址、颜色、时间和可选的精确网页高亮锚点只保存在当前浏览器的 `chrome.storage.local` 中，最多保留 500 条，不参与 Chrome 同步，也不会上传到外部服务。重新打开同一个完整网址时会尝试恢复高亮；如果网页 DOM 已变化导致无法定位，历史记录仍然保留。剪切板功能只注入 HTTP/HTTPS 网页，并排除输入框、文本域和可编辑区域。
+划词剪切板默认开启，但可以在工具栏控制面板关闭。选中的文字、网页标题、来源网址、颜色、时间、本地备注和可选的精确网页高亮锚点只保存在当前浏览器的 `chrome.storage.local` 中，最多保留 500 条，不参与 Chrome 同步，也不会上传到外部服务。重新打开同一个完整网址时会尝试恢复高亮；如果网页 DOM 已变化导致无法定位，历史记录仍然保留。Markdown/JSON 导出由浏览器在本地生成。剪切板功能只注入 HTTP/HTTPS 网页，并排除输入框、文本域和可编辑区域。
 
 自动冻结通过 Chrome 原生 `tabs.discard()` 释放内存，不会关闭标签页。再次点击标签页时 Chrome 会重新加载页面；能否精确恢复滚动位置和未提交状态取决于网站及 Chrome 自身的恢复能力。
 
@@ -131,6 +132,7 @@ https://github.com/cuiyuanS/Tabloom
 - Select text on ordinary web pages, choose a highlighter color, and automatically copy and save it locally
 - Review clipboard history by Today, Yesterday, or date; delete entries, undo a deletion, or jump to the source page
 - Copy any saved selection again with one click and pin important records; up to five pins are kept, with the oldest pin automatically released
+- Copy a selection with its page title and source URL, add a local note, and export Markdown or a complete JSON backup
 - Review the full local clipboard history beside the new-tab reading queue, with delete, undo, and source navigation
 - Open the unified Options page from the new-tab settings icon and configure the clipboard switch directly
 - Keep localhost ports visible so local development projects are easy to tell apart
@@ -210,7 +212,7 @@ The toolbar popup also provides current-window statistics and manual tab groupin
 
 Tabloom runs entirely inside the Chrome extension. It does not use the author's servers and does not send browsing history, tab titles, or URLs to the author. Settings, quick links, and saved pages use `chrome.storage.sync`. Tab activity timestamps used for automatic freezing stay in `chrome.storage.session` and expire with the browser session. When Chrome Sync is enabled, Chrome may synchronize `chrome.storage.sync` data between devices according to your account settings.
 
-The selection clipboard is enabled by default but can be disabled from the toolbar popup. Selected text, page titles, source URLs, colors, and timestamps stay in the browser's `chrome.storage.local`, are capped at 500 records, and are never synced or sent to an external service. Page highlights last only for the current document session. The content script is limited to HTTP/HTTPS pages and ignores inputs, textareas, and editable regions.
+The selection clipboard is enabled by default but can be disabled from the toolbar popup. Selected text, page titles, source URLs, colors, timestamps, private notes, and highlight anchors stay in the browser's `chrome.storage.local`, are capped at 500 records, and are never synced or sent to an external service. Reopening the exact URL attempts to restore saved highlights. Markdown and JSON exports are generated locally by the browser. The content script is limited to HTTP/HTTPS pages and ignores inputs, textareas, and editable regions.
 
 Automatic freezing uses Chrome's native `tabs.discard()` API and does not close tabs. Chrome reloads a discarded page when you return to it. Exact scroll position and unsaved page state restoration remain site- and browser-dependent.
 
@@ -222,7 +224,7 @@ Automatic freezing uses Chrome's native `tabs.discard()` API and does not close 
 | ------------------------- | ---------------------------- |
 | Extension / 扩展          | Chrome Manifest V3 + CRXJS   |
 | Interface / 界面          | React 18 + TypeScript        |
-| Build / 构建              | Vite 5                       |
+| Build / 构建              | Vite 6                       |
 | Styling / 样式            | Tailwind CSS + component CSS |
 | State / 状态              | Zustand + React state        |
 | Domain parsing / 域名解析 | tldts                        |
@@ -260,12 +262,14 @@ npm run build
 
 ## Permissions / 权限
 
-| Permission / 权限 | Purpose / 用途                                                                  |
-| ----------------- | ------------------------------------------------------------------------------- |
-| `tabs`            | Read, focus, close, and group browser tabs / 读取、切换、关闭和整理标签页       |
-| `tabGroups`       | Create and update Chrome tab groups / 创建和更新 Chrome 标签页分组              |
-| `storage`         | Save settings and the reading queue / 保存设置与稍后阅读列表                    |
-| `alarms`          | Check periodically for inactive tabs / 定期检查闲置标签页                       |
-| `clipboardWrite`  | Copy a confirmed selection to the system clipboard / 将确认的划词写入系统剪切板 |
+| Permission / 权限 | Purpose / 用途                                                                                                        |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `tabs`            | Read, focus, close, and group browser tabs / 读取、切换、关闭和整理标签页                                             |
+| `tabGroups`       | Create and update Chrome tab groups / 创建和更新 Chrome 标签页分组                                                    |
+| `storage`         | Save settings and the reading queue / 保存设置与稍后阅读列表                                                          |
+| `alarms`          | Check periodically for inactive tabs / 定期检查闲置标签页                                                             |
+| `clipboardWrite`  | Copy a confirmed selection to the system clipboard / 将确认的划词写入系统剪切板                                       |
+| `scripting`       | Reinject the clipboard helper into web tabs already open when Tabloom is installed / 安装时向已打开网页补注入划词功能 |
+| HTTP/HTTPS hosts  | Show and restore local highlights on ordinary web pages / 在普通网页显示并恢复本地高亮                                |
 
-The selection clipboard content script matches `http://*/*` and `https://*/*`. Chrome internal pages and the Chrome Web Store remain excluded by browser security rules.
+The selection clipboard content script and host permissions are limited to `http://*/*` and `https://*/*`. Chrome internal pages and the Chrome Web Store remain excluded by browser security rules. Selected page content is processed locally and is never sent to Tabloom servers.

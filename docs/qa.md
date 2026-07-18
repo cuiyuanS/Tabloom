@@ -31,7 +31,7 @@
 7. Re-enable the setting and confirm history returns. Open View all and verify Today, Yesterday, and older localized date groups, newest-first order, independent scrolling, and the back button.
 8. Delete a record, confirm it disappears immediately, then use Undo before the toast expires and confirm it returns in chronological position.
 9. Click a history card's source action when the exact URL is already open and confirm Chrome focuses that tab/window; close it and confirm the next click opens a new tab.
-10. Reload the source page and confirm the session-only highlight is gone while its clipboard history record remains.
+10. Reload the exact source URL and confirm saved highlights are restored; change the query string and confirm exact-URL records are not restored there.
 11. Switch English/Chinese and light/dark themes; verify labels, dates, focus rings, icon tooltips, empty states, and reduced-motion behavior.
 12. With Selection Clipboard disabled, confirm the popup shows only the Workspace tab and the switch explanation; no Clipboard tab, count badge, history, or empty state is present.
 13. Enable Selection Clipboard and confirm the Clipboard tab appears, Workspace remains selected, and the Clipboard count badge appears only after at least one record exists.
@@ -45,6 +45,10 @@
 21. Repeat the same flow on `https://blog.csdn.net/csdnnews/article/details/162867530?spm=1000.2115.3001.5927`.
 22. Select identical text in two different positions and verify prefix/suffix context restores the intended occurrence; change the query string and verify the highlight does not restore.
 23. Delete a saved record, reopen the exact URL, and confirm its highlight is not restored; records created before persistent anchors remain readable and do not cause errors.
+24. Use Copy with source and confirm the clipboard contains the selected text, localized Source/来源 label, page title, and full URL while a private note is excluded.
+25. Add, edit, clear, and re-add a note up to 2,000 characters; confirm it persists in both popup and new-tab history without changing the highlight anchor.
+26. Export Markdown and JSON. Confirm Markdown safely escapes webpage text and contains notes/source metadata; confirm JSON has `version: 1` and complete records including anchors.
+27. Restart the extension service worker or trigger reinjection repeatedly, then select one sentence and confirm exactly one palette and one new record appear.
 
 ## New Tab Clipboard And Settings
 
