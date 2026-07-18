@@ -473,6 +473,8 @@ input {
 
 .clipboard-date-group {
   min-width: 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 110px;
 }
 
 .clipboard-date-group h3 {

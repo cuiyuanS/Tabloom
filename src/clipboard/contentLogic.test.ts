@@ -9,6 +9,7 @@ import {
   getRestorableClipboardRecords,
   isEditableElement,
   normalizeSelectedText,
+  resolveHighlightAnchor,
 } from './contentLogic';
 
 function record(overrides: Partial<ClipboardRecord> = {}): ClipboardRecord {
@@ -122,6 +123,24 @@ describe('selection content logic', () => {
     expect(
       getRestorableClipboardRecords(records, matching.url).map(({ id }) => id),
     ).toEqual(['matching']);
+  });
+
+  it('ignores an invalid XPath instead of interrupting highlight restore', () => {
+    expect(
+      resolveHighlightAnchor(
+        {
+          xpath: '/[invalid',
+          exact: 'Read this.',
+          prefix: '',
+          suffix: '',
+        },
+        {
+          evaluate: () => {
+            throw new DOMException('Invalid expression');
+          },
+        } as unknown as Document,
+      ),
+    ).toBeNull();
   });
 
   it('flips and clamps the palette at viewport edges', () => {

@@ -2,7 +2,11 @@ import {
   createClipboardRecord,
   isClipboardRecord,
 } from '../clipboard/clipboardLogic';
-import { CLIPBOARD_NOTE_LIMIT } from '../constants';
+import {
+  CLIPBOARD_NOTE_LIMIT,
+  CLIPBOARD_RECORD_ID_LIMIT,
+  CLIPBOARD_URL_LIMIT,
+} from '../constants';
 import {
   addClipboardRecord,
   deleteClipboardRecord,
@@ -22,19 +26,30 @@ import type {
 import { getErrorMessage } from '../utils/error';
 
 let clipboardMutationQueue: Promise<void> = Promise.resolve();
+let settingsMutationQueue: Promise<void> = Promise.resolve();
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
 function isHttpUrl(value: unknown): value is string {
-  if (typeof value !== 'string') return false;
+  if (typeof value !== 'string' || value.length > CLIPBOARD_URL_LIMIT) {
+    return false;
+  }
   try {
     const url = new URL(value);
     return url.protocol === 'http:' || url.protocol === 'https:';
   } catch {
     return false;
   }
+}
+
+function isValidRecordId(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.trim().length > 0 &&
+    value.length <= CLIPBOARD_RECORD_ID_LIMIT
+  );
 }
 
 function isClipboardRecordInput(value: unknown): value is ClipboardRecordInput {
@@ -65,6 +80,15 @@ function enqueueClipboardMutation<T>(action: () => Promise<T>): Promise<T> {
   return result;
 }
 
+function enqueueSettingsMutation<T>(action: () => Promise<T>): Promise<T> {
+  const result = settingsMutationQueue.then(action, action);
+  settingsMutationQueue = result.then(
+    () => undefined,
+    () => undefined,
+  );
+  return result;
+}
+
 /** Validates messages before they cross the extension service boundary. */
 export function isExtensionRequest(
   message: unknown,
@@ -83,15 +107,14 @@ export function isExtensionRequest(
     case 'ADD_CLIPBOARD_RECORD':
       return isClipboardRecordInput(message.record);
     case 'DELETE_CLIPBOARD_RECORD':
-      return typeof message.id === 'string' && message.id.trim().length > 0;
+      return isValidRecordId(message.id);
     case 'RESTORE_CLIPBOARD_RECORD':
       return isClipboardRecord(message.record);
     case 'TOGGLE_CLIPBOARD_PIN':
-      return typeof message.id === 'string' && message.id.trim().length > 0;
+      return isValidRecordId(message.id);
     case 'UPDATE_CLIPBOARD_NOTE':
       return (
-        typeof message.id === 'string' &&
-        message.id.trim().length > 0 &&
+        isValidRecordId(message.id) &&
         typeof message.note === 'string' &&
         message.note.trim().length <= CLIPBOARD_NOTE_LIMIT
       );
@@ -111,11 +134,18 @@ export async function handleExtensionRequest(
       case 'GROUP_CURRENT_WINDOW':
         return { ok: true, data: await groupCurrentWindow(request.settings) };
       case 'GET_POPUP_STATE':
+        await settingsMutationQueue;
         return { ok: true, data: await getPopupState() };
       case 'GET_SETTINGS':
+        await settingsMutationQueue;
         return { ok: true, data: await getSettings() };
       case 'UPDATE_SETTINGS':
-        return { ok: true, data: await updateSettings(request.settings) };
+        return {
+          ok: true,
+          data: await enqueueSettingsMutation(() =>
+            updateSettings(request.settings),
+          ),
+        };
       case 'ADD_CLIPBOARD_RECORD':
         return {
           ok: true,

@@ -20,6 +20,7 @@ import {
 } from './contentLogic';
 
 const ROOT_ID = 'tabloom-selection-clipboard';
+const INITIALIZED_KEY = '__tabloomClipboardInitialized__';
 const PALETTE_WIDTH = 286;
 const PALETTE_HEIGHT = 78;
 
@@ -193,13 +194,17 @@ async function restoreStoredHighlights(): Promise<void> {
       location.href,
     );
     for (const record of records) {
-      const anchor = record.highlightAnchor;
-      if (!anchor) continue;
-      const range = resolveHighlightAnchor(anchor, document);
-      const color = HIGHLIGHT_PALETTE.find(
-        ({ id }) => id === record.color,
-      )?.translucent;
-      if (range && color) highlightRange(range, color);
+      try {
+        const anchor = record.highlightAnchor;
+        if (!anchor) continue;
+        const range = resolveHighlightAnchor(anchor, document);
+        const color = HIGHLIGHT_PALETTE.find(
+          ({ id }) => id === record.color,
+        )?.translucent;
+        if (range && color) highlightRange(range, color);
+      } catch {
+        // One stale anchor must not prevent the remaining records restoring.
+      }
     }
   } catch {
     // A page can change while history is restoring; skip until the next visit.
@@ -364,7 +369,9 @@ function handleSettingChange(
     const nextSettings = changes.settings.newValue as
       { clipboardEnabled?: boolean } | undefined;
     enabled =
-      nextSettings?.clipboardEnabled ?? DEFAULT_SETTINGS.clipboardEnabled;
+      typeof nextSettings?.clipboardEnabled === 'boolean'
+        ? nextSettings.clipboardEnabled
+        : DEFAULT_SETTINGS.clipboardEnabled;
     if (!enabled) removeHost();
   }
   if (changes[LANGUAGE_STORAGE_KEY]) {
@@ -381,7 +388,10 @@ function initialize(): void {
     .then((stored) => {
       const settings = stored.settings as
         { clipboardEnabled?: boolean } | undefined;
-      enabled = settings?.clipboardEnabled ?? DEFAULT_SETTINGS.clipboardEnabled;
+      enabled =
+        typeof settings?.clipboardEnabled === 'boolean'
+          ? settings.clipboardEnabled
+          : DEFAULT_SETTINGS.clipboardEnabled;
       const storedLanguage = stored[LANGUAGE_STORAGE_KEY] as unknown;
       if (storedLanguage === 'en' || storedLanguage === 'zh-CN') {
         contentLanguage = storedLanguage;
@@ -393,7 +403,6 @@ function initialize(): void {
       void restoreStoredHighlights();
     });
 
-  document.addEventListener('mouseup', handleSelection, true);
   document.addEventListener('pointerup', handleSelection, true);
   document.addEventListener('pointerdown', dismissOnOutside, true);
   document.addEventListener('scroll', removeHost, true);
@@ -404,4 +413,8 @@ function initialize(): void {
   chrome.storage.onChanged.addListener(handleSettingChange);
 }
 
-initialize();
+const contentWindow = window as Window & { [INITIALIZED_KEY]?: boolean };
+if (contentWindow[INITIALIZED_KEY] !== true) {
+  contentWindow[INITIALIZED_KEY] = true;
+  initialize();
+}

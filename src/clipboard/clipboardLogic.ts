@@ -1,8 +1,13 @@
 import {
   CLIPBOARD_HISTORY_LIMIT,
   CLIPBOARD_NOTE_LIMIT,
+  CLIPBOARD_PAGE_TITLE_LIMIT,
+  CLIPBOARD_RECORD_ID_LIMIT,
   CLIPBOARD_TEXT_LIMIT,
+  CLIPBOARD_URL_LIMIT,
   HIGHLIGHT_PALETTE,
+  HIGHLIGHT_CONTEXT_LIMIT,
+  HIGHLIGHT_XPATH_LIMIT,
 } from '../constants';
 import type {
   ClipboardDateGroup,
@@ -34,10 +39,15 @@ function isHighlightAnchor(value: unknown): value is ClipboardHighlightAnchor {
   return (
     typeof anchor.xpath === 'string' &&
     anchor.xpath.length > 0 &&
+    anchor.xpath.length <= HIGHLIGHT_XPATH_LIMIT &&
+    anchor.xpath.startsWith('/') &&
     typeof anchor.exact === 'string' &&
     anchor.exact.length > 0 &&
+    anchor.exact.length <= CLIPBOARD_TEXT_LIMIT &&
     typeof anchor.prefix === 'string' &&
-    typeof anchor.suffix === 'string'
+    anchor.prefix.length <= HIGHLIGHT_CONTEXT_LIMIT &&
+    typeof anchor.suffix === 'string' &&
+    anchor.suffix.length <= HIGHLIGHT_CONTEXT_LIMIT
   );
 }
 
@@ -69,11 +79,14 @@ export function createClipboardRecord(
   if (
     text.length === 0 ||
     text.length > CLIPBOARD_TEXT_LIMIT ||
+    pageTitle.length > CLIPBOARD_PAGE_TITLE_LIMIT ||
     !HIGHLIGHT_COLORS.has(input.color) ||
+    input.url.length > CLIPBOARD_URL_LIMIT ||
     !isHttpUrl(input.url) ||
     !Number.isFinite(createdAt) ||
     createdAt < 0 ||
     id.length === 0 ||
+    id.length > CLIPBOARD_RECORD_ID_LIMIT ||
     (normalizedNote !== undefined &&
       normalizedNote.length > CLIPBOARD_NOTE_LIMIT)
   ) {
@@ -102,13 +115,16 @@ export function isClipboardRecord(value: unknown): value is ClipboardRecord {
   return (
     typeof record.id === 'string' &&
     record.id.length > 0 &&
+    record.id.length <= CLIPBOARD_RECORD_ID_LIMIT &&
     typeof record.text === 'string' &&
     record.text.trim().length > 0 &&
     record.text.length <= CLIPBOARD_TEXT_LIMIT &&
     typeof record.color === 'string' &&
     HIGHLIGHT_COLORS.has(record.color) &&
     typeof record.pageTitle === 'string' &&
+    record.pageTitle.length <= CLIPBOARD_PAGE_TITLE_LIMIT &&
     typeof record.url === 'string' &&
+    record.url.length <= CLIPBOARD_URL_LIMIT &&
     isHttpUrl(record.url) &&
     typeof record.createdAt === 'number' &&
     Number.isFinite(record.createdAt) &&

@@ -3,7 +3,8 @@ import type { QuickLink } from '../types';
 import { countDuplicateTabs, groupDashboardTabs } from '../newtab/newTabLogic';
 import { extractHostname } from '../utils/domain';
 import { normalizeError } from '../utils/error';
-import { getSettings, updateSettings } from './storageService';
+import { updateExtensionSettings } from '../popup/runtimeClient';
+import { getSettings } from './storageService';
 
 const SAVED_TABS_KEY = 'smartTabGroups.savedTabs.v1';
 
@@ -40,7 +41,9 @@ export async function openQuickLink(link: QuickLink): Promise<void> {
 export async function setQuickLinks(
   links: readonly QuickLink[],
 ): Promise<void> {
-  await updateSettings({ quickLinks: links.map((link) => ({ ...link })) });
+  await updateExtensionSettings({
+    quickLinks: links.map((link) => ({ ...link })),
+  });
 }
 
 /** Activates a tab and focuses the Chrome window containing it. */

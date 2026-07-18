@@ -1,4 +1,4 @@
-import { CLIPBOARD_TEXT_LIMIT } from '../constants';
+import { CLIPBOARD_TEXT_LIMIT, HIGHLIGHT_CONTEXT_LIMIT } from '../constants';
 import type {
   ClipboardHighlightAnchor,
   ClipboardRecord,
@@ -136,11 +136,9 @@ function collectTextSegments(root: Element): TextNodeSegment[] {
   let node = walker.nextNode();
   while (node) {
     const textNode = node as Text;
-    if (!textNode.parentElement?.closest('[data-tabloom-highlight]')) {
-      const end = offset + textNode.data.length;
-      segments.push({ node: textNode, start: offset, end });
-      offset = end;
-    }
+    const end = offset + textNode.data.length;
+    segments.push({ node: textNode, start: offset, end });
+    offset = end;
     node = walker.nextNode();
   }
   return segments;
@@ -186,8 +184,8 @@ export function createHighlightAnchor(
   range: Range,
   document: Document,
 ): ClipboardHighlightAnchor | null {
-  const exact = range.toString().trim();
-  if (!exact) return null;
+  const exact = range.toString();
+  if (!exact || exact.length > CLIPBOARD_TEXT_LIMIT) return null;
   const container =
     range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
       ? (range.commonAncestorContainer as Element)
@@ -195,14 +193,21 @@ export function createHighlightAnchor(
   if (!container || container.ownerDocument !== document) return null;
   const segments = collectTextSegments(container);
   const fullText = segments.map(({ node }) => node.data).join('');
-  const start = fullText.indexOf(exact);
-  if (start < 0) return null;
+  const beforeSelection = document.createRange();
+  beforeSelection.selectNodeContents(container);
+  try {
+    beforeSelection.setEnd(range.startContainer, range.startOffset);
+  } catch {
+    return null;
+  }
+  const start = beforeSelection.toString().length;
   const end = start + exact.length;
+  if (fullText.slice(start, end) !== exact) return null;
   return {
     xpath: getElementXPath(container),
     exact,
-    prefix: fullText.slice(Math.max(0, start - 80), start),
-    suffix: fullText.slice(end, end + 80),
+    prefix: fullText.slice(Math.max(0, start - HIGHLIGHT_CONTEXT_LIMIT), start),
+    suffix: fullText.slice(end, end + HIGHLIGHT_CONTEXT_LIMIT),
   };
 }
 
@@ -211,13 +216,18 @@ export function resolveHighlightAnchor(
   anchor: ClipboardHighlightAnchor,
   document: Document,
 ): Range | null {
-  const result = document.evaluate(
-    anchor.xpath,
-    document,
-    null,
-    XPathResult.FIRST_ORDERED_NODE_TYPE,
-    null,
-  ).singleNodeValue;
+  let result: Node | null;
+  try {
+    result = document.evaluate(
+      anchor.xpath,
+      document,
+      null,
+      XPathResult.FIRST_ORDERED_NODE_TYPE,
+      null,
+    ).singleNodeValue;
+  } catch {
+    return null;
+  }
   if (!(result instanceof Element)) return null;
   const segments = collectTextSegments(result);
   const fullText = segments.map(({ node }) => node.data).join('');

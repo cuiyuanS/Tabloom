@@ -768,6 +768,11 @@ button:disabled {
   margin-top: 16px;
 }
 
+.newtab-clipboard-date-group {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 130px;
+}
+
 .newtab-clipboard-date-group h3 {
   margin: 0 0 7px;
   color: var(--faint);

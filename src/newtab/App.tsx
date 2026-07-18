@@ -172,7 +172,11 @@ export function App(): React.JSX.Element {
       if (areaName !== 'sync' || !changes.settings) return;
       const settings = changes.settings.newValue as
         { clipboardEnabled?: boolean } | undefined;
-      setClipboardEnabled(settings?.clipboardEnabled ?? true);
+      setClipboardEnabled(
+        typeof settings?.clipboardEnabled === 'boolean'
+          ? settings.clipboardEnabled
+          : true,
+      );
     };
     chrome.storage.onChanged.addListener(handleSettingsChange);
     return () => chrome.storage.onChanged.removeListener(handleSettingsChange);

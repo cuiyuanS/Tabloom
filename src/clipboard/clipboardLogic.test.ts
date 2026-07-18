@@ -80,6 +80,36 @@ describe('clipboard domain logic', () => {
     expect(
       createClipboardRecord({ ...input(), text: 12 as unknown as string }),
     ).toBeNull();
+    expect(
+      createClipboardRecord(input({ pageTitle: 'a'.repeat(501) })),
+    ).toBeNull();
+    expect(
+      createClipboardRecord(
+        input({ url: `https://example.com/${'a'.repeat(4096)}` }),
+      ),
+    ).toBeNull();
+    expect(createClipboardRecord(input(), 1, 'a'.repeat(129))).toBeNull();
+  });
+
+  it('rejects oversized or malformed highlight anchors', () => {
+    const baseAnchor = {
+      xpath: '/html/body/p[1]',
+      exact: 'A useful sentence.',
+      prefix: '',
+      suffix: '',
+    };
+    expect(
+      createClipboardRecord(
+        input({ highlightAnchor: { ...baseAnchor, xpath: 'not/xpath' } }),
+      )?.highlightAnchor,
+    ).toBeUndefined();
+    expect(
+      isClipboardRecord(
+        record({
+          highlightAnchor: { ...baseAnchor, prefix: 'a'.repeat(81) },
+        }),
+      ),
+    ).toBe(false);
   });
 
   it('normalizes optional notes and rejects oversized notes', () => {

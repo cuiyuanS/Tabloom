@@ -141,7 +141,5 @@ chrome.runtime.onInstalled.addListener(() => {
 chrome.runtime.onStartup.addListener(() => {
   cleanupStartupGroups();
   initializeAutoFreeze();
-  void injectClipboardIntoOpenTabs(clipboardContentScript);
 });
 initializeAutoFreeze();
-void injectClipboardIntoOpenTabs(clipboardContentScript);

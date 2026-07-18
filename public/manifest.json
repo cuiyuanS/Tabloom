@@ -13,6 +13,7 @@
     "tabGroups",
     "tabs"
   ],
+  "host_permissions": ["http://*/*", "https://*/*"],
   "content_scripts": [
     {
       "matches": ["http://*/*", "https://*/*"],

@@ -117,6 +117,7 @@ describe('clipboard service', () => {
 
     await openClipboardSource(SOURCE_URL);
 
+    expect(query).toHaveBeenCalledWith({});
     expect(updateTab).toHaveBeenCalledWith(8, { active: true });
     expect(updateWindow).toHaveBeenCalledWith(2, { focused: true });
     expect(createTab).not.toHaveBeenCalled();
@@ -131,6 +132,19 @@ describe('clipboard service', () => {
 
     expect(createTab).toHaveBeenCalledWith({ url: SOURCE_URL });
     expect(updateTab).not.toHaveBeenCalled();
+  });
+
+  it('focuses exact source URLs containing query and hash characters', async () => {
+    const source = `${SOURCE_URL}?next=one&value=two#section`;
+    query.mockResolvedValue([
+      { id: 12, windowId: 4, url: source },
+    ] as chrome.tabs.Tab[]);
+
+    await openClipboardSource(source);
+
+    expect(query).toHaveBeenCalledWith({});
+    expect(updateTab).toHaveBeenCalledWith(12, { active: true });
+    expect(createTab).not.toHaveBeenCalled();
   });
 
   it('evicts the oldest pinned record when pinning a sixth item', async () => {

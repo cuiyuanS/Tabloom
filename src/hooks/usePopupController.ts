@@ -15,10 +15,10 @@ import {
   openClipboardHistorySource,
   restoreClipboardHistoryRecord,
   toggleClipboardHistoryPin,
+  updateExtensionSettings,
   updateClipboardHistoryNote,
 } from '../popup/runtimeClient';
 import { DEFAULT_POPUP_SETTINGS, usePopupStore } from '../popup/store';
-import { updateSettings } from '../services/storageService';
 import type { PopupMessages } from '../i18n';
 import type { AppLanguage } from '../i18n';
 import type { PopupSettings } from '../popup/types';
@@ -166,7 +166,7 @@ export function usePopupController(copy: PopupMessages, language: AppLanguage) {
       const previous = settings[key];
       patchSetting(key, value);
       try {
-        await updateSettings({ [key]: value });
+        await updateExtensionSettings({ [key]: value });
       } catch {
         patchSetting(key, previous);
         showNotice('error', copy.saveSettingError);

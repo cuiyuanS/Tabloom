@@ -29,6 +29,13 @@ describe('extension clipboard request handler', () => {
             Object.assign(storage, values);
           }),
         },
+        sync: {
+          get: vi.fn(() => ({ ...storage })),
+          set: vi.fn(async (values: Record<string, unknown>) => {
+            await Promise.resolve();
+            Object.assign(storage, values);
+          }),
+        },
       },
     });
   });
@@ -65,6 +72,18 @@ describe('extension clipboard request handler', () => {
     ).toBe(false);
     expect(
       isExtensionRequest({
+        type: 'DELETE_CLIPBOARD_RECORD',
+        id: 'a'.repeat(129),
+      }),
+    ).toBe(false);
+    expect(
+      isExtensionRequest({
+        type: 'OPEN_CLIPBOARD_SOURCE',
+        url: `https://example.com/${'a'.repeat(4096)}`,
+      }),
+    ).toBe(false);
+    expect(
+      isExtensionRequest({
         type: 'ADD_CLIPBOARD_RECORD',
         record: { ...recordInput('text'), text: 12 },
       }),
@@ -90,5 +109,30 @@ describe('extension clipboard request handler', () => {
     expect((storage[STORAGE_KEYS.clipboardHistory] as unknown[]).length).toBe(
       2,
     );
+  });
+
+  it('serializes concurrent settings patches without losing either change', async () => {
+    const responses = await Promise.all([
+      handleExtensionRequest({
+        type: 'UPDATE_SETTINGS',
+        settings: { clipboardEnabled: false },
+      }),
+      handleExtensionRequest({
+        type: 'UPDATE_SETTINGS',
+        settings: { autoFreezeTabs: true },
+      }),
+    ]);
+    const settingsResponse = await handleExtensionRequest({
+      type: 'GET_SETTINGS',
+    });
+
+    expect(responses.every((response) => response.ok)).toBe(true);
+    expect(settingsResponse.ok).toBe(true);
+    if (settingsResponse.ok) {
+      expect(settingsResponse.data).toMatchObject({
+        clipboardEnabled: false,
+        autoFreezeTabs: true,
+      });
+    }
   });
 });

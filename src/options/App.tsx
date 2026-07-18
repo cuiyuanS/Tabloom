@@ -16,7 +16,8 @@ import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { useLanguage } from '../hooks/useLanguage';
 import { useTheme } from '../hooks/useTheme';
 import type { OptionsMessages } from '../i18n';
-import { getSettings, updateSettings } from '../services/storageService';
+import { updateExtensionSettings } from '../popup/runtimeClient';
+import { getSettings } from '../services/storageService';
 import type {
   AccentTheme,
   CustomRule,
@@ -80,7 +81,7 @@ export function App(): React.JSX.Element {
     if (draft === null || !dirty) return;
     setNotice(null);
     try {
-      const settings = await updateSettings({
+      const settings = await updateExtensionSettings({
         ignoredDomains: draft.ignoredDomains,
         blockedDomains: draft.blockedDomains,
         customRules: draft.customRules,

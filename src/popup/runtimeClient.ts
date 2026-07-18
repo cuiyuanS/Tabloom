@@ -3,6 +3,7 @@ import type {
   ClipboardRecordInput,
   ExtensionRequest,
   ExtensionResponse,
+  ExtensionSettings,
   GroupingSummary,
   PopupState,
 } from '../types';
@@ -29,6 +30,18 @@ export async function getPopupState(): Promise<PopupState> {
 /** Requests grouping for the active Chrome window. */
 export async function groupCurrentWindow(): Promise<GroupingSummary> {
   return sendMessage<GroupingSummary>({ type: 'GROUP_CURRENT_WINDOW' });
+}
+
+/** Reads normalized settings after pending background mutations finish. */
+export async function getExtensionSettings(): Promise<ExtensionSettings> {
+  return sendMessage<ExtensionSettings>({ type: 'GET_SETTINGS' });
+}
+
+/** Serializes a settings patch through the extension service worker. */
+export async function updateExtensionSettings(
+  settings: Partial<ExtensionSettings>,
+): Promise<ExtensionSettings> {
+  return sendMessage<ExtensionSettings>({ type: 'UPDATE_SETTINGS', settings });
 }
 
 /** Saves one selected text record through the extension service worker. */

@@ -5,6 +5,7 @@ import {
 } from '../clipboard/clipboardLogic';
 import {
   CLIPBOARD_NOTE_LIMIT,
+  CLIPBOARD_URL_LIMIT,
   MAX_PINNED_CLIPBOARD_RECORDS,
   STORAGE_KEYS,
 } from '../constants';
@@ -156,6 +157,12 @@ export async function updateClipboardNote(
 
 /** Focuses an exact source URL if open, otherwise creates a new tab. */
 export async function openClipboardSource(url: string): Promise<void> {
+  if (url.length > CLIPBOARD_URL_LIMIT) {
+    throw new ExtensionError(
+      'INVALID_CLIPBOARD_SOURCE',
+      'The source page URL is invalid.',
+    );
+  }
   let parsed: URL;
   try {
     parsed = new URL(url);
@@ -173,7 +180,7 @@ export async function openClipboardSource(url: string): Promise<void> {
   }
 
   try {
-    const tabs = await chrome.tabs.query({ url });
+    const tabs = await chrome.tabs.query({});
     const existing = tabs.find(
       (tab) => tab.url === url && tab.id !== undefined,
     );
