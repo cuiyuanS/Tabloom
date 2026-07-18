@@ -42,6 +42,8 @@ A focused new-tab command center for Chrome: group tabs across windows, manage q
 
 [在 Chrome 应用商店安装页序](https://chromewebstore.google.com/detail/ljhcfhoahkhngdmgpgpldaacdgimifbh?utm_source=item-share-cb)
 
+Chrome 应用商店的审核与发布可能稍有延迟；如需最新打包版本，请使用下方 GitHub Release 成品。
+
 ### 使用编程代理安装
 
 把下面的仓库地址发送给 Claude Code、Codex 等编程代理，并告诉它：
@@ -54,7 +56,7 @@ https://github.com/cuiyuanS/Tabloom
 
 代理会完成下载、依赖安装和构建，并引导你在 Chrome 中加载扩展。通常约需 1 分钟。
 
-### 安装 Release 成品（推荐）
+### 安装 Release 成品（备选手动方式）
 
 此方式不需要 Node.js 或 npm。
 
@@ -151,6 +153,8 @@ https://github.com/cuiyuanS/Tabloom
 
 [Install Tabloom from the Chrome Web Store](https://chromewebstore.google.com/detail/ljhcfhoahkhngdmgpgpldaacdgimifbh?utm_source=item-share-cb)
 
+Chrome Web Store review and rollout can lag behind the latest release. For the newest packaged version, use the GitHub release build below.
+
 ### Install with a coding agent
 
 Send this repository to Claude Code, Codex, or another coding agent and say:
@@ -163,7 +167,7 @@ https://github.com/cuiyuanS/Tabloom
 
 The agent can clone the repository, install dependencies, build the extension, and walk you through loading it in Chrome. It usually takes about one minute.
 
-### Install a release build (recommended)
+### Install a release build (manual alternative)
 
 This method does not require Node.js or npm.
 
