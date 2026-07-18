@@ -18,3 +18,13 @@ export function getVisiblePanelTabs(enabled: boolean): PanelView[] {
 export function getClipboardCountBadgeVisible(count: number): boolean {
   return count > 0;
 }
+
+/** Restores one optimistically removed record without replacing newer state. */
+export function restoreClipboardRecordLocally(
+  records: readonly ClipboardRecord[],
+  record: ClipboardRecord,
+): ClipboardRecord[] {
+  return [record, ...records.filter(({ id }) => id !== record.id)].sort(
+    (left, right) => right.createdAt - left.createdAt,
+  );
+}

@@ -21,6 +21,7 @@ import {
   updateClipboardHistoryNote,
 } from '../popup/runtimeClient';
 import { DEFAULT_POPUP_SETTINGS, usePopupStore } from '../popup/store';
+import { restoreClipboardRecordLocally } from '../popup/clipboardHistoryLogic';
 import type { PopupMessages } from '../i18n';
 import type { AppLanguage } from '../i18n';
 import type { PopupSettings } from '../popup/types';
@@ -240,7 +241,16 @@ export function usePopupController(copy: PopupMessages, language: AppLanguage) {
           },
         });
       } catch {
-        setClipboardRecords(previousRecords);
+        try {
+          setClipboardRecords(await fetchClipboardHistory());
+        } catch {
+          setClipboardRecords(
+            restoreClipboardRecordLocally(
+              useClipboardStore.getState().records,
+              record,
+            ),
+          );
+        }
         setPendingUndo(null);
         showNotice('error', copy.saveSettingError);
       }

@@ -5,6 +5,7 @@ import {
   getClipboardCountBadgeVisible,
   getRecentClipboardRecords,
   getVisiblePanelTabs,
+  restoreClipboardRecordLocally,
 } from './clipboardHistoryLogic';
 
 function record(id: string, createdAt: number): ClipboardRecord {
@@ -43,5 +44,20 @@ describe('popup clipboard history logic', () => {
   it('shows a count badge only when records exist', () => {
     expect(getClipboardCountBadgeVisible(0)).toBe(false);
     expect(getClipboardCountBadgeVisible(1)).toBe(true);
+  });
+
+  it('restores one record without replacing newer record state', () => {
+    const removed = record('removed', 20);
+    const updated = { ...record('kept', 10), note: 'new note' };
+
+    expect(
+      restoreClipboardRecordLocally([updated], removed).map(({ id, note }) => ({
+        id,
+        note,
+      })),
+    ).toEqual([
+      { id: 'removed', note: undefined },
+      { id: 'kept', note: 'new note' },
+    ]);
   });
 });

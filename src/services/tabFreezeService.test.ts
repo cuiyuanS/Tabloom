@@ -6,6 +6,8 @@ import {
   freezeInactiveTabs,
   initializeTabActivity,
   isTabEligibleForAutoFreeze,
+  normalizeTabActivityTimestamps,
+  reconcileActiveTabsByWindow,
   type TabActivityTimestamps,
   type TabFreezeDependencies,
 } from './tabFreezeService';
@@ -41,6 +43,21 @@ describe('automatic tab freezing', () => {
         NOW,
       ),
     ).toBe(false);
+    expect(isTabEligibleForAutoFreeze(createTab(), Number.NaN, NOW)).toBe(
+      false,
+    );
+  });
+
+  it('drops malformed session activity timestamps', () => {
+    expect(
+      normalizeTabActivityTimestamps({
+        '1': OLD,
+        '2': Number.NaN,
+        '3': -1,
+        invalid: NOW,
+      }),
+    ).toEqual({ '1': OLD });
+    expect(normalizeTabActivityTimestamps('broken')).toEqual({});
   });
 
   it('does no tab work while the preference is disabled', async () => {
@@ -98,6 +115,32 @@ describe('automatic tab freezing', () => {
     await initializeTabActivity(dependencies);
 
     expect(dependencies.writeActivity).toHaveBeenCalledWith({ '2': NOW });
+  });
+
+  it('refreshes active tabs without resetting inactive tab timers', async () => {
+    const dependencies = createDependencies({
+      tabs: [createTab({ id: 1, active: true }), createTab({ id: 2 })],
+      activity: { '1': OLD, '2': OLD },
+    });
+
+    await initializeTabActivity(dependencies);
+
+    expect(dependencies.writeActivity).toHaveBeenCalledWith({
+      '1': NOW,
+      '2': OLD,
+    });
+  });
+
+  it('reconciles a persisted active tab after a worker restart', () => {
+    expect(
+      reconcileActiveTabsByWindow({ '1': 10, '2': 20 }, [
+        createTab({ id: 11, windowId: 1 }),
+        createTab({ id: 20, windowId: 2 }),
+      ]),
+    ).toEqual({
+      activeTabs: { '1': 11, '2': 20 },
+      deactivatedTabIds: [10],
+    });
   });
 });
 

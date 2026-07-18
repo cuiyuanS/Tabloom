@@ -1,9 +1,21 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { DEFAULT_SETTINGS, SYNC_ITEM_BYTE_BUDGET } from '../constants';
-import { normalizeSettings } from './storageService';
+import {
+  DEFAULT_SETTINGS,
+  STORAGE_KEYS,
+  STORAGE_SCHEMA_VERSION,
+  SYNC_ITEM_BYTE_BUDGET,
+} from '../constants';
+import {
+  addQuickLink,
+  getSettings,
+  migrateSettings,
+  normalizeSettings,
+} from './storageService';
 
 describe('settings normalization', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   it('rejects invalid scalar types from synchronized storage', () => {
     const settings = normalizeSettings({
       clipboardEnabled: 'false',
@@ -57,5 +69,63 @@ describe('settings normalization', () => {
       new TextEncoder().encode(JSON.stringify(settings)).byteLength,
     ).toBeLessThanOrEqual(SYNC_ITEM_BYTE_BUDGET);
     expect(settings.quickLinks.length).toBeLessThan(50);
+  });
+
+  it('keeps reads pure and writes canonical data only during migration', async () => {
+    const stored: Record<string, unknown> = {
+      [STORAGE_KEYS.settings]: { clipboardEnabled: false, unknown: true },
+      [STORAGE_KEYS.schemaVersion]: 1,
+    };
+    const set = vi.fn((values: Record<string, unknown>) =>
+      Object.assign(stored, values),
+    );
+    vi.stubGlobal('chrome', {
+      storage: {
+        sync: {
+          get: vi.fn(() => ({ ...stored })),
+          set,
+        },
+      },
+    });
+
+    await expect(getSettings()).resolves.toMatchObject({
+      clipboardEnabled: false,
+    });
+    expect(set).not.toHaveBeenCalled();
+
+    await expect(migrateSettings()).resolves.toMatchObject({
+      clipboardEnabled: false,
+    });
+    expect(set).toHaveBeenCalledOnce();
+    expect(stored[STORAGE_KEYS.schemaVersion]).toBe(STORAGE_SCHEMA_VERSION);
+    expect(stored[STORAGE_KEYS.settings]).not.toHaveProperty('unknown');
+  });
+
+  it('rejects a quick link instead of silently trimming existing settings', async () => {
+    const settings = normalizeSettings({
+      customRules: Array.from({ length: 100 }, (_, index) => ({
+        domain: `${index}.example.com`,
+        groupName: '分组'.repeat(60),
+      })),
+      quickLinks: [],
+    });
+    const set = vi.fn();
+    vi.stubGlobal('chrome', {
+      storage: {
+        sync: {
+          get: vi.fn(() => ({ [STORAGE_KEYS.settings]: settings })),
+          set,
+        },
+      },
+    });
+
+    await expect(
+      addQuickLink({
+        id: 'large',
+        title: 'Large',
+        url: `https://example.com/${'a'.repeat(1900)}`,
+      }),
+    ).rejects.toThrow('storage limit');
+    expect(set).not.toHaveBeenCalled();
   });
 });

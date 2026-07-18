@@ -55,6 +55,7 @@ export const HIGHLIGHT_XPATH_LIMIT = 2048;
 export const HIGHLIGHT_CONTEXT_LIMIT = 80;
 export const MAX_PINNED_CLIPBOARD_RECORDS = 5;
 export const SYNC_ITEM_BYTE_BUDGET = 7_500;
+export const SYNC_TOTAL_BYTE_BUDGET = 80 * 1024;
 
 export const HIGHLIGHT_PALETTE: ReadonlyArray<{
   id: HighlightColor;

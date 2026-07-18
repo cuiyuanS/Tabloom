@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { STORAGE_KEYS } from '../constants';
-import type { ClipboardRecordInput, ExtensionRequest } from '../types';
+import type {
+  ClipboardRecordInput,
+  ExtensionRequest,
+  ExtensionSettings,
+} from '../types';
 import { handleExtensionRequest, isExtensionRequest } from './requestHandler';
 
 const SOURCE_URL = 'https://example.com/article';
@@ -35,6 +39,10 @@ describe('extension clipboard request handler', () => {
             await Promise.resolve();
             Object.assign(storage, values);
           }),
+          remove: vi.fn(async (keys: string[]) => {
+            await Promise.resolve();
+            for (const key of keys) delete storage[key];
+          }),
         },
       },
     });
@@ -56,6 +64,12 @@ describe('extension clipboard request handler', () => {
         type: 'ADD_SAVED_TAB',
         title: 'Unsafe',
         url: 'javascript:alert(1)',
+      }),
+    ).toBe(false);
+    expect(
+      isExtensionRequest({
+        type: 'ADD_QUICK_LINK',
+        link: { id: 'unsafe', title: 'Unsafe', url: 'javascript:alert(1)' },
       }),
     ).toBe(false);
     expect(
@@ -149,6 +163,25 @@ describe('extension clipboard request handler', () => {
     }
   });
 
+  it('serializes explicit migration with a concurrent settings update', async () => {
+    const responses = await Promise.all([
+      handleExtensionRequest({ type: 'GET_SETTINGS' }),
+      handleExtensionRequest({
+        type: 'UPDATE_SETTINGS',
+        settings: { clipboardEnabled: false },
+      }),
+    ]);
+    const settingsResponse = await handleExtensionRequest({
+      type: 'GET_SETTINGS',
+    });
+
+    expect(responses.every((response) => response.ok)).toBe(true);
+    expect(settingsResponse.ok).toBe(true);
+    if (settingsResponse.ok) {
+      expect(settingsResponse.data).toMatchObject({ clipboardEnabled: false });
+    }
+  });
+
   it('serializes concurrent saved-tab writes without losing either item', async () => {
     const responses = await Promise.all([
       handleExtensionRequest({
@@ -170,6 +203,39 @@ describe('extension clipboard request handler', () => {
     expect(savedResponse.ok).toBe(true);
     if (savedResponse.ok) {
       expect(savedResponse.data).toHaveLength(2);
+    }
+  });
+
+  it('serializes quick-link additions from concurrent new-tab pages', async () => {
+    const responses = await Promise.all([
+      handleExtensionRequest({
+        type: 'ADD_QUICK_LINK',
+        link: {
+          id: 'docs',
+          title: 'Docs',
+          url: 'https://docs.example.com/',
+        },
+      }),
+      handleExtensionRequest({
+        type: 'ADD_QUICK_LINK',
+        link: {
+          id: 'mail',
+          title: 'Mail',
+          url: 'https://mail.example.com/',
+        },
+      }),
+    ]);
+    const settingsResponse = await handleExtensionRequest({
+      type: 'GET_SETTINGS',
+    });
+
+    expect(responses.every((response) => response.ok)).toBe(true);
+    expect(settingsResponse.ok).toBe(true);
+    if (settingsResponse.ok) {
+      const settings = settingsResponse.data as ExtensionSettings;
+      expect(settings.quickLinks.map(({ id }) => id)).toEqual(
+        expect.arrayContaining(['docs', 'mail']),
+      );
     }
   });
 });

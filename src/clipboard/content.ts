@@ -15,16 +15,19 @@ import {
   createHighlightAnchor,
   getContentLanguageIsChinese,
   normalizeSelectedText,
+  rangeIsConnected,
   rangeTouchesEditable,
   resolveHighlightAnchor,
 } from './contentLogic';
 
 const ROOT_ID = 'tabloom-selection-clipboard';
+const OWNER_TOKEN = 'tabloom-selection-clipboard-v1';
 const LIFECYCLE_KEY = '__tabloomClipboardLifecycle__';
 const LIFECYCLE_VERSION = 1;
 const PALETTE_WIDTH = 286;
 const PALETTE_HEIGHT = 78;
 const RESTORE_RETRY_DELAYS = [0, 600, 1800, 4000] as const;
+const URL_CHECK_INTERVAL_MS = 500;
 
 interface ClipboardLifecycle {
   version: number;
@@ -42,6 +45,10 @@ let closeTimer: number | undefined;
 let restoreGeneration = 0;
 let restoreTimers: number[] = [];
 let restoreQueue: Promise<void> = Promise.resolve();
+let historyRevision = 0;
+let currentPageUrl = location.href;
+let urlCheckTimer: number | undefined;
+let disposed = false;
 
 const PALETTE_STYLE = `
   :host { all: initial; position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; }
@@ -72,6 +79,14 @@ function removeHost(): void {
   activeText = '';
 }
 
+function removeStaleHosts(): void {
+  for (const staleHost of document.querySelectorAll(
+    `[id="${ROOT_ID}"][data-tabloom-owner="${OWNER_TOKEN}"]`,
+  )) {
+    if (staleHost !== host) staleHost.remove();
+  }
+}
+
 function scheduleClose(delay = 1800): void {
   window.clearTimeout(closeTimer);
   closeTimer = window.setTimeout(removeHost, delay);
@@ -79,8 +94,10 @@ function scheduleClose(delay = 1800): void {
 
 function createHost(): { root: ShadowRoot; panel: HTMLDivElement } {
   removeHost();
+  removeStaleHosts();
   const nextHost = document.createElement('div');
   nextHost.id = ROOT_ID;
+  nextHost.dataset.tabloomOwner = OWNER_TOKEN;
   const root = nextHost.attachShadow({ mode: 'closed' });
   const style = document.createElement('style');
   style.textContent = PALETTE_STYLE;
@@ -136,7 +153,7 @@ function isSkippableTextNode(node: Text): boolean {
   return (
     parent === null ||
     parent.closest(
-      'script, style, textarea, input, select, [data-tabloom-highlight]',
+      `script, style, textarea, input, select, [data-tabloom-highlight][data-tabloom-owner="${OWNER_TOKEN}"]`,
     ) !== null
   );
 }
@@ -152,7 +169,9 @@ function unwrapHighlightMarks(marks: readonly HTMLSpanElement[]): void {
 
 function getHighlightMarks(): HTMLSpanElement[] {
   return [
-    ...document.querySelectorAll<HTMLSpanElement>('[data-tabloom-highlight]'),
+    ...document.querySelectorAll<HTMLSpanElement>(
+      `[data-tabloom-highlight][data-tabloom-owner="${OWNER_TOKEN}"]`,
+    ),
   ];
 }
 
@@ -199,6 +218,7 @@ function highlightRange(
       segment.setEnd(node, end);
       const mark = document.createElement('span');
       mark.dataset.tabloomHighlight = color;
+      mark.dataset.tabloomOwner = OWNER_TOKEN;
       if (recordId) mark.dataset.tabloomHighlightId = recordId;
       mark.style.backgroundColor = color;
       mark.style.borderRadius = '2px';
@@ -215,15 +235,38 @@ function highlightRange(
 
 function hasRestoredRecord(recordId: string): boolean {
   return [
-    ...document.querySelectorAll<HTMLElement>('[data-tabloom-highlight-id]'),
+    ...document.querySelectorAll<HTMLElement>(
+      `[data-tabloom-highlight-id][data-tabloom-owner="${OWNER_TOKEN}"]`,
+    ),
   ].some(({ dataset }) => dataset.tabloomHighlightId === recordId);
 }
 
-async function restoreStoredHighlights(): Promise<void> {
-  if (!enabled) return;
+function restoreStateIsCurrent(
+  generation: number,
+  url: string,
+  revision: number,
+): boolean {
+  return (
+    !disposed &&
+    enabled &&
+    generation === restoreGeneration &&
+    revision === historyRevision &&
+    url === currentPageUrl &&
+    url === location.href
+  );
+}
+
+async function restoreStoredHighlights(
+  generation: number,
+  url: string,
+  revision: number,
+): Promise<void> {
+  if (!restoreStateIsCurrent(generation, url, revision)) return;
   try {
-    const records = await getRestorableClipboardHistory(location.href);
+    const records = await getRestorableClipboardHistory(url);
+    if (!restoreStateIsCurrent(generation, url, revision)) return;
     for (const record of records) {
+      if (!restoreStateIsCurrent(generation, url, revision)) return;
       try {
         const anchor = record.highlightAnchor;
         if (!anchor) continue;
@@ -257,11 +300,13 @@ function cancelRestoreAttempts(): void {
 function scheduleRestoreAttempts(): void {
   cancelRestoreAttempts();
   const generation = restoreGeneration;
+  const url = currentPageUrl;
+  const revision = historyRevision;
   restoreTimers = RESTORE_RETRY_DELAYS.map((delay) =>
     window.setTimeout(() => {
       restoreQueue = restoreQueue.then(async () => {
-        if (enabled && generation === restoreGeneration) {
-          await restoreStoredHighlights();
+        if (restoreStateIsCurrent(generation, url, revision)) {
+          await restoreStoredHighlights(generation, url, revision);
         }
       });
     }, delay),
@@ -299,10 +344,25 @@ async function completeSelection(color: HighlightColor): Promise<void> {
   const range = activeRange;
   const text = activeText;
   if (!range || !text) return;
+  if (location.href !== currentPageUrl) {
+    handlePossibleUrlChange();
+    return;
+  }
   const colorValue = HIGHLIGHT_PALETTE.find(
     ({ id }) => id === color,
   )?.translucent;
   if (!colorValue) return;
+  if (
+    !rangeIsConnected(range) ||
+    normalizeSelectedText(range.toString()) !== text
+  ) {
+    renderResult(
+      getLanguageIsChinese()
+        ? '页面内容已变化，请重新选择文字'
+        : 'The page changed. Please select the text again.',
+    );
+    return;
+  }
   const highlightAnchor = createHighlightAnchor(range, document);
   const copyPromise = copyText(text);
   const marks = highlightRange(range, colorValue);
@@ -398,6 +458,7 @@ function showPalette(range: Range, text: string, rect: DOMRect): void {
 }
 
 function handleSelection(event: MouseEvent): void {
+  handlePossibleUrlChange();
   if (!enabled || event.button !== 0 || isInsideHost(event)) return;
   window.clearTimeout(closeTimer);
   const selection = window.getSelection();
@@ -424,6 +485,17 @@ function dismissOnOutside(event: PointerEvent): void {
   if (!isInsideHost(event)) removeHost();
 }
 
+function handlePossibleUrlChange(): void {
+  const nextUrl = location.href;
+  if (nextUrl === currentPageUrl) return;
+  currentPageUrl = nextUrl;
+  historyRevision += 1;
+  cancelRestoreAttempts();
+  removeHost();
+  unwrapHighlightMarks(getHighlightMarks());
+  if (enabled) scheduleRestoreAttempts();
+}
+
 function handleSettingChange(
   changes: Record<string, chrome.storage.StorageChange>,
   areaName: string,
@@ -432,6 +504,8 @@ function handleSettingChange(
     areaName === 'local' &&
     changes[STORAGE_KEYS.clipboardHistory] !== undefined
   ) {
+    historyRevision += 1;
+    cancelRestoreAttempts();
     const nextValue: unknown = changes[STORAGE_KEYS.clipboardHistory]
       ?.newValue as unknown;
     const recordIds = new Set(
@@ -504,9 +578,12 @@ function handleSettingChange(
 }
 
 function initialize(): void {
+  disposed = false;
+  removeStaleHosts();
   void chrome.storage.sync
     .get(['settings', LANGUAGE_STORAGE_KEY])
     .then((stored) => {
+      if (disposed) return;
       const settings = stored.settings as
         { clipboardEnabled?: boolean } | undefined;
       enabled =
@@ -522,10 +599,10 @@ function initialize(): void {
       if (enabled) scheduleRestoreAttempts();
     })
     .catch(() => {
-      enabled = DEFAULT_SETTINGS.clipboardEnabled;
+      if (disposed) return;
+      enabled = false;
       cancelRestoreAttempts();
       unwrapHighlightMarks(getHighlightMarks());
-      if (enabled) scheduleRestoreAttempts();
     });
 
   document.addEventListener('pointerup', handleSelection, true);
@@ -533,6 +610,12 @@ function initialize(): void {
   document.addEventListener('scroll', removeHost, true);
   window.addEventListener('resize', removeHost);
   document.addEventListener('keydown', dismissOnEscape);
+  window.addEventListener('popstate', handlePossibleUrlChange);
+  window.addEventListener('hashchange', handlePossibleUrlChange);
+  urlCheckTimer = window.setInterval(
+    handlePossibleUrlChange,
+    URL_CHECK_INTERVAL_MS,
+  );
   chrome.storage.onChanged.addListener(handleSettingChange);
 }
 
@@ -549,14 +632,18 @@ function isExtensionContextValid(): boolean {
 }
 
 function dispose(): void {
+  disposed = true;
   cancelRestoreAttempts();
   window.clearTimeout(closeTimer);
+  window.clearInterval(urlCheckTimer);
   removeHost();
   document.removeEventListener('pointerup', handleSelection, true);
   document.removeEventListener('pointerdown', dismissOnOutside, true);
   document.removeEventListener('scroll', removeHost, true);
   window.removeEventListener('resize', removeHost);
   document.removeEventListener('keydown', dismissOnEscape);
+  window.removeEventListener('popstate', handlePossibleUrlChange);
+  window.removeEventListener('hashchange', handlePossibleUrlChange);
   try {
     chrome.storage.onChanged.removeListener(handleSettingChange);
   } catch {

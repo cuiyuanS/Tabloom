@@ -21,9 +21,10 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { useModalFocusTrap } from '../components/useModalFocusTrap';
 import { copyClipboardText } from '../clipboard/copyText';
 import {
   formatClipboardRecordWithSource,
@@ -37,7 +38,7 @@ import { useTheme } from '../hooks/useTheme';
 import { getLocalizedGroupDomain, getLocalizedGroupTitle } from '../i18n';
 import type { AppLanguage, NewTabMessages } from '../i18n';
 import { newTabService } from '../services/newTabService';
-import { getSettings } from '../services/storageService';
+import { getSettings, normalizeSettings } from '../services/storageService';
 import {
   deleteClipboardHistoryRecord,
   getClipboardHistory,
@@ -49,6 +50,7 @@ import {
 import type { ClipboardRecord } from '../types';
 import { filterSavedTabs } from './newTabLogic';
 import { createQuickLink, hasDuplicateQuickLink } from './quickLinkLogic';
+import { restoreClipboardRecordLocally } from '../popup/clipboardHistoryLogic';
 import type {
   DashboardGroup,
   DashboardTab,
@@ -120,6 +122,7 @@ export function App(): React.JSX.Element {
     [],
   );
   const [clipboardLoading, setClipboardLoading] = useState(true);
+  const loadGeneration = useRef(0);
 
   const loadClipboard = useCallback(async (): Promise<void> => {
     setClipboardLoading(true);
@@ -142,20 +145,26 @@ export function App(): React.JSX.Element {
   }, [copy.clipboard.loadError]);
 
   const load = useCallback(
-    async (showLoader = true): Promise<void> => {
+    async (showLoader = true): Promise<boolean> => {
+      const generation = ++loadGeneration.current;
       if (showLoader) {
         setLoading(true);
       }
       try {
-        setSnapshot(await newTabService.getNewTabSnapshot());
+        const nextSnapshot = await newTabService.getNewTabSnapshot();
+        if (generation === loadGeneration.current) setSnapshot(nextSnapshot);
+        return true;
       } catch {
-        setToast({
-          id: Date.now(),
-          message: copy.loadError,
-          tone: 'error',
-        });
+        if (generation === loadGeneration.current) {
+          setToast({
+            id: Date.now(),
+            message: copy.loadError,
+            tone: 'error',
+          });
+        }
+        return false;
       } finally {
-        setLoading(false);
+        if (generation === loadGeneration.current) setLoading(false);
       }
     },
     [copy.loadError],
@@ -171,18 +180,21 @@ export function App(): React.JSX.Element {
       changes: Record<string, chrome.storage.StorageChange>,
       areaName: string,
     ): void => {
-      if (areaName !== 'sync' || !changes.settings) return;
-      const settings = changes.settings.newValue as
-        { clipboardEnabled?: boolean } | undefined;
-      setClipboardEnabled(
-        typeof settings?.clipboardEnabled === 'boolean'
-          ? settings.clipboardEnabled
-          : true,
-      );
+      if (areaName !== 'sync') return;
+      const settingsChange = changes[STORAGE_KEYS.settings];
+      if (settingsChange?.newValue !== undefined) {
+        const settings = normalizeSettings(settingsChange.newValue);
+        setClipboardEnabled(settings.clipboardEnabled);
+        setSnapshot((current) => ({
+          ...current,
+          quickLinks: settings.quickLinks,
+        }));
+      }
+      void load(false);
     };
     chrome.storage.onChanged.addListener(handleSettingsChange);
     return () => chrome.storage.onChanged.removeListener(handleSettingsChange);
-  }, []);
+  }, [load]);
 
   useEffect(() => {
     const handleClipboardChange = (
@@ -209,7 +221,13 @@ export function App(): React.JSX.Element {
       try {
         await deleteClipboardHistoryRecord(record.id);
       } catch {
-        setClipboardRecords(previous);
+        try {
+          setClipboardRecords(await getClipboardHistory());
+        } catch {
+          setClipboardRecords((current) =>
+            restoreClipboardRecordLocally(current, record),
+          );
+        }
         setToast({
           id: Date.now(),
           message: copy.actionError,
@@ -417,18 +435,22 @@ export function App(): React.JSX.Element {
       action: () => Promise<void>,
       success: string,
       failure = copy.actionError,
-    ): Promise<void> => {
+    ): Promise<boolean> => {
       setBusy(key);
       try {
         await action();
-        await load(false);
-        setToast({ id: Date.now(), message: success, tone: 'success' });
+        const refreshed = await load(false);
+        if (refreshed) {
+          setToast({ id: Date.now(), message: success, tone: 'success' });
+        }
+        return true;
       } catch {
         setToast({
           id: Date.now(),
           message: failure,
           tone: 'error',
         });
+        return false;
       } finally {
         setBusy(null);
       }
@@ -766,13 +788,32 @@ export function App(): React.JSX.Element {
           links={snapshot.quickLinks}
           busy={busy !== null}
           onClose={() => setQuickLinksOpen(false)}
-          onChange={(links) =>
-            runAction(
-              'quick-links',
-              () => newTabService.setQuickLinks(links),
-              copy.quickLinksSaved,
-            )
-          }
+          onChange={(links) => {
+            const added = links.find(
+              (link) =>
+                !snapshot.quickLinks.some(
+                  (candidate) => candidate.id === link.id,
+                ),
+            );
+            const removed = snapshot.quickLinks.find(
+              (link) => !links.some((candidate) => candidate.id === link.id),
+            );
+            if (added) {
+              return runAction(
+                'quick-links',
+                () => newTabService.addQuickLink(added),
+                copy.quickLinksSaved,
+              );
+            }
+            if (removed) {
+              return runAction(
+                'quick-links',
+                () => newTabService.deleteQuickLink(removed.id),
+                copy.quickLinksSaved,
+              );
+            }
+            return Promise.resolve(true);
+          }}
         />
       ) : null}
     </main>
@@ -829,7 +870,7 @@ interface QuickLinksModalProps {
   links: readonly QuickLink[];
   busy: boolean;
   onClose: () => void;
-  onChange: (links: readonly QuickLink[]) => Promise<void>;
+  onChange: (links: readonly QuickLink[]) => Promise<boolean>;
 }
 
 function QuickLinksModal({
@@ -842,19 +883,9 @@ function QuickLinksModal({
   const [title, setTitle] = useState('');
   const [url, setUrl] = useState('');
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const previousFocus = document.activeElement;
-    const handleKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.querySelector<HTMLButtonElement>('.quick-links-close')?.focus();
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      if (previousFocus instanceof HTMLElement) previousFocus.focus();
-    };
-  }, [onClose]);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
+  useModalFocusTrap(backdropRef, dialogRef, onClose);
 
   const add = async (): Promise<void> => {
     const link = createQuickLink(crypto.randomUUID(), title, url);
@@ -866,7 +897,7 @@ function QuickLinksModal({
       setError(copy.duplicateQuickLink);
       return;
     }
-    await onChange([...links, link]);
+    if (!(await onChange([...links, link]))) return;
     setTitle('');
     setUrl('');
     setError(null);
@@ -874,6 +905,7 @@ function QuickLinksModal({
 
   return (
     <div
+      ref={backdropRef}
       className="quick-links-backdrop"
       role="presentation"
       onMouseDown={(event) => {
@@ -881,7 +913,9 @@ function QuickLinksModal({
       }}
     >
       <section
+        ref={dialogRef}
         className="quick-links-dialog"
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="quick-links-title"
@@ -986,30 +1020,15 @@ function DonationModal({
   onClose,
 }: DonationModalProps): React.JSX.Element {
   const [method, setMethod] = useState<DonationMethod>('wechat');
-
-  useEffect(() => {
-    const previousFocus = document.activeElement;
-    const previousOverflow = document.body.style.overflow;
-    const closeButton =
-      document.querySelector<HTMLButtonElement>('.donation-close');
-    const handleKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') onClose();
-    };
-
-    document.body.style.overflow = 'hidden';
-    closeButton?.focus();
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
-      if (previousFocus instanceof HTMLElement) previousFocus.focus();
-    };
-  }, [onClose]);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
+  useModalFocusTrap(backdropRef, dialogRef, onClose);
 
   const methodLabel = method === 'wechat' ? copy.wechatPay : copy.alipay;
 
   return (
     <div
+      ref={backdropRef}
       className="donation-backdrop"
       role="presentation"
       onMouseDown={(event) => {
@@ -1017,7 +1036,9 @@ function DonationModal({
       }}
     >
       <section
+        ref={dialogRef}
         className="donation-dialog"
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="donation-title"

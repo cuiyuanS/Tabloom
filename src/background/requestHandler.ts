@@ -28,11 +28,18 @@ import {
   SAVED_TAB_TITLE_LIMIT,
 } from '../newtab/savedTabLogic';
 import { getPopupState, groupCurrentWindow } from '../services/groupService';
-import { getSettings, updateSettings } from '../services/storageService';
+import {
+  addQuickLink,
+  deleteQuickLink,
+  migrateSettings,
+  normalizeSettings,
+  updateSettings,
+} from '../services/storageService';
 import type {
   ClipboardRecordInput,
   ExtensionRequest,
   ExtensionResponse,
+  ExtensionSettings,
 } from '../types';
 import { getErrorMessage } from '../utils/error';
 
@@ -101,6 +108,11 @@ function enqueueSettingsMutation<T>(action: () => Promise<T>): Promise<T> {
   return result;
 }
 
+/** Runs canonical settings migration on the same queue as user patches. */
+export function migrateExtensionSettings(): Promise<ExtensionSettings> {
+  return enqueueSettingsMutation(migrateSettings);
+}
+
 function enqueueSavedTabMutation<T>(action: () => Promise<T>): Promise<T> {
   const result = savedTabMutationQueue.then(action, action);
   savedTabMutationQueue = result.then(
@@ -158,6 +170,19 @@ export function isExtensionRequest(
       );
     case 'DELETE_SAVED_TAB':
       return isValidRecordId(message.id);
+    case 'ADD_QUICK_LINK': {
+      if (!isObject(message.link)) return false;
+      const normalized = normalizeSettings({ quickLinks: [message.link] })
+        .quickLinks[0];
+      return (
+        normalized !== undefined &&
+        normalized.id === message.link.id &&
+        normalized.title === message.link.title &&
+        normalized.url === message.link.url
+      );
+    }
+    case 'DELETE_QUICK_LINK':
+      return isValidRecordId(message.id);
     default:
       return false;
   }
@@ -172,11 +197,18 @@ export async function handleExtensionRequest(
       case 'GROUP_CURRENT_WINDOW':
         return { ok: true, data: await groupCurrentWindow(request.settings) };
       case 'GET_POPUP_STATE':
-        await settingsMutationQueue;
-        return { ok: true, data: await getPopupState() };
+        return {
+          ok: true,
+          data: await enqueueSettingsMutation(async () => {
+            await migrateSettings();
+            return getPopupState();
+          }),
+        };
       case 'GET_SETTINGS':
-        await settingsMutationQueue;
-        return { ok: true, data: await getSettings() };
+        return {
+          ok: true,
+          data: await enqueueSettingsMutation(migrateSettings),
+        };
       case 'UPDATE_SETTINGS':
         return {
           ok: true,
@@ -246,6 +278,18 @@ export async function handleExtensionRequest(
         return {
           ok: true,
           data: await enqueueSavedTabMutation(() => removeSavedTab(request.id)),
+        };
+      case 'ADD_QUICK_LINK':
+        return {
+          ok: true,
+          data: await enqueueSettingsMutation(() => addQuickLink(request.link)),
+        };
+      case 'DELETE_QUICK_LINK':
+        return {
+          ok: true,
+          data: await enqueueSettingsMutation(() =>
+            deleteQuickLink(request.id),
+          ),
         };
     }
   } catch (error: unknown) {

@@ -6,8 +6,72 @@ export const AUTO_FREEZE_CHECK_MINUTES = 5;
 export const AUTO_FREEZE_INACTIVE_MS = 30 * 60 * 1000;
 
 const ACTIVITY_STORAGE_KEY = 'tabActivityTimestamps';
+const ACTIVE_TABS_STORAGE_KEY = 'activeTabsByWindow';
 
 export type TabActivityTimestamps = Record<string, number>;
+export type ActiveTabsByWindow = Record<string, number>;
+
+/** Canonicalizes untrusted session activity timestamps before freeze checks. */
+export function normalizeTabActivityTimestamps(
+  value: unknown,
+): TabActivityTimestamps {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return {};
+  }
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([tabId, timestamp]) =>
+      /^\d+$/.test(tabId) &&
+      typeof timestamp === 'number' &&
+      Number.isFinite(timestamp) &&
+      timestamp >= 0
+        ? [[tabId, timestamp]]
+        : [],
+    ),
+  );
+}
+
+/** Reads the persisted active tab for each valid Chrome window. */
+export async function readActiveTabsByWindow(): Promise<ActiveTabsByWindow> {
+  const stored = await chrome.storage.session.get(ACTIVE_TABS_STORAGE_KEY);
+  const candidate: unknown = stored[ACTIVE_TABS_STORAGE_KEY];
+  if (typeof candidate !== 'object' || candidate === null) return {};
+  return Object.fromEntries(
+    Object.entries(candidate).flatMap(([windowId, tabId]) =>
+      /^\d+$/.test(windowId) &&
+      typeof tabId === 'number' &&
+      Number.isInteger(tabId) &&
+      tabId >= 0
+        ? [[windowId, tabId]]
+        : [],
+    ),
+  );
+}
+
+/** Persists active tab ownership across service worker restarts. */
+export async function writeActiveTabsByWindow(
+  activeTabs: ActiveTabsByWindow,
+): Promise<void> {
+  await chrome.storage.session.set({ [ACTIVE_TABS_STORAGE_KEY]: activeTabs });
+}
+
+/** Reconciles persisted ownership with the browser's current active tabs. */
+export function reconcileActiveTabsByWindow(
+  persisted: ActiveTabsByWindow,
+  activeTabs: readonly chrome.tabs.Tab[],
+): { activeTabs: ActiveTabsByWindow; deactivatedTabIds: number[] } {
+  const next: ActiveTabsByWindow = {};
+  const deactivatedTabIds: number[] = [];
+  for (const tab of activeTabs) {
+    if (tab.id === undefined) continue;
+    const windowKey = String(tab.windowId);
+    const previousTabId = persisted[windowKey];
+    if (previousTabId !== undefined && previousTabId !== tab.id) {
+      deactivatedTabIds.push(previousTabId);
+    }
+    next[windowKey] = tab.id;
+  }
+  return { activeTabs: next, deactivatedTabIds };
+}
 
 export interface TabFreezeDependencies {
   getSettings: () => Promise<ExtensionSettings>;
@@ -24,8 +88,8 @@ const DEFAULT_DEPENDENCIES: TabFreezeDependencies = {
   discardTab: (tabId) => chrome.tabs.discard(tabId),
   readActivity: async () => {
     const stored = await chrome.storage.session.get(ACTIVITY_STORAGE_KEY);
-    return (
-      (stored[ACTIVITY_STORAGE_KEY] as TabActivityTimestamps | undefined) ?? {}
+    return normalizeTabActivityTimestamps(
+      stored[ACTIVITY_STORAGE_KEY] as unknown,
     );
   },
   writeActivity: async (activity) => {
@@ -49,6 +113,8 @@ export function isTabEligibleForAutoFreeze(
     tab.discarded === true ||
     tab.autoDiscardable === false ||
     lastActiveAt === undefined ||
+    !Number.isFinite(lastActiveAt) ||
+    lastActiveAt < 0 ||
     now - lastActiveAt < inactiveThresholdMs
   ) {
     return false;
@@ -98,7 +164,8 @@ export async function initializeTabActivity(
     if (tab.id === undefined) continue;
     const key = String(tab.id);
     activeIds.add(key);
-    activity[key] ??= now;
+    if (tab.active) activity[key] = now;
+    else activity[key] ??= now;
   }
 
   for (const key of Object.keys(activity)) {
@@ -156,6 +223,10 @@ export const tabFreezeService = {
   ensureAutoFreezeAlarm,
   freezeInactiveTabs,
   initializeTabActivity,
+  normalizeTabActivityTimestamps,
   recordTabActivity,
   removeTabActivity,
+  readActiveTabsByWindow,
+  reconcileActiveTabsByWindow,
+  writeActiveTabsByWindow,
 };

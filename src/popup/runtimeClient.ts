@@ -6,6 +6,7 @@ import type {
   ExtensionSettings,
   GroupingSummary,
   PopupState,
+  QuickLink,
 } from '../types';
 import type { SavedTab } from '../newtab/types';
 
@@ -131,4 +132,16 @@ export async function setSavedTabCompleted(
 /** Deletes one synchronized saved tab. */
 export async function deleteSavedTab(id: string): Promise<SavedTab[]> {
   return sendMessage<SavedTab[]>({ type: 'DELETE_SAVED_TAB', id });
+}
+
+/** Adds one quick link through the serialized settings mutation queue. */
+export async function addQuickLink(
+  link: QuickLink,
+): Promise<ExtensionSettings> {
+  return sendMessage<ExtensionSettings>({ type: 'ADD_QUICK_LINK', link });
+}
+
+/** Deletes one quick link through the serialized settings mutation queue. */
+export async function deleteQuickLink(id: string): Promise<ExtensionSettings> {
+  return sendMessage<ExtensionSettings>({ type: 'DELETE_QUICK_LINK', id });
 }

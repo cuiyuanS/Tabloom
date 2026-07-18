@@ -9,8 +9,11 @@ import {
   getRestorableClipboardRecords,
   isEditableElement,
   normalizeSelectedText,
+  rangeIsConnected,
   rangeTouchesEditable,
   resolveHighlightAnchor,
+  TEXT_QUOTE_CANDIDATE_LIMIT,
+  TEXT_QUOTE_SEARCH_CHAR_LIMIT,
 } from './contentLogic';
 
 function record(overrides: Partial<ClipboardRecord> = {}): ClipboardRecord {
@@ -87,6 +90,56 @@ describe('selection content logic', () => {
     expect(
       findTextQuoteOffsets('Repeat. Then Repeat.', 'Repeat', '', ''),
     ).toBeNull();
+  });
+
+  it('rejects multiple matches that share the same quote context', () => {
+    const text = 'a'.repeat(200);
+    expect(findTextQuoteOffsets(text, 'a', 'a'.repeat(80), '')).toBeNull();
+  });
+
+  it('disambiguates overlapping exact-text matches', () => {
+    expect(findTextQuoteOffsets('aaa', 'aa', 'a', '')).toEqual({
+      start: 1,
+      end: 3,
+    });
+  });
+
+  it('bounds text quote scans by input size and candidate count', () => {
+    expect(
+      findTextQuoteOffsets(
+        'a'.repeat(TEXT_QUOTE_SEARCH_CHAR_LIMIT + 1),
+        'a',
+        '',
+        '',
+      ),
+    ).toBeNull();
+    expect(
+      findTextQuoteOffsets(
+        'a'.repeat(TEXT_QUOTE_CANDIDATE_LIMIT + 1),
+        'a',
+        'missing',
+        '',
+      ),
+    ).toBeNull();
+  });
+
+  it('detects ranges whose DOM containers were detached', () => {
+    const connected = { isConnected: true } as Node;
+    const detached = { isConnected: false } as Node;
+    expect(
+      rangeIsConnected({
+        startContainer: connected,
+        endContainer: connected,
+        commonAncestorContainer: connected,
+      }),
+    ).toBe(true);
+    expect(
+      rangeIsConnected({
+        startContainer: detached,
+        endContainer: connected,
+        commonAncestorContainer: connected,
+      }),
+    ).toBe(false);
   });
 
   it('detects a range that starts in an editable element', () => {

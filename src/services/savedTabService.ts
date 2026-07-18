@@ -1,21 +1,55 @@
 import type { SavedTab } from '../newtab/types';
-import { normalizeSavedTabs } from '../newtab/savedTabLogic';
+import {
+  getSavedTabStorageKey,
+  hasSameSavedTabIds,
+  isSavedTabStorageKey,
+  normalizeSavedTab,
+  normalizeSavedTabs,
+} from '../newtab/savedTabLogic';
 import { ExtensionError } from '../types';
 import { normalizeError } from '../utils/error';
 
 export const SAVED_TABS_KEY = 'smartTabGroups.savedTabs.v1';
 
-async function saveSavedTabs(tabs: readonly SavedTab[]): Promise<SavedTab[]> {
+interface SavedTabStorageSnapshot {
+  legacyPresent: boolean;
+  tabs: SavedTab[];
+}
+
+async function readSavedTabStorage(): Promise<SavedTabStorageSnapshot> {
+  const stored = await chrome.storage.sync.get(null);
+  const recordEntries = Object.entries(stored).filter(([key]) =>
+    isSavedTabStorageKey(key),
+  );
+  const records = recordEntries.flatMap(([, value]) => {
+    const tab = normalizeSavedTab(value);
+    return tab ? [tab] : [];
+  });
+  const legacyValue: unknown = stored[SAVED_TABS_KEY] as unknown;
+  const legacy: unknown[] = Array.isArray(legacyValue) ? legacyValue : [];
+  return {
+    legacyPresent: Array.isArray(legacyValue),
+    tabs: normalizeSavedTabs([...records, ...legacy]),
+  };
+}
+
+async function saveSavedTabs(
+  tabs: readonly SavedTab[],
+  removeKeys: readonly string[] = [],
+): Promise<SavedTab[]> {
   const normalized = normalizeSavedTabs([...tabs]);
-  await chrome.storage.sync.set({ [SAVED_TABS_KEY]: normalized });
+  const values = Object.fromEntries(
+    normalized.map((tab) => [getSavedTabStorageKey(tab.id), tab]),
+  );
+  if (Object.keys(values).length > 0) await chrome.storage.sync.set(values);
+  if (removeKeys.length > 0) await chrome.storage.sync.remove([...removeKeys]);
   return normalized;
 }
 
 /** Reads bounded, canonical saved tabs from synchronized storage. */
 export async function getSavedTabs(): Promise<SavedTab[]> {
   try {
-    const stored = await chrome.storage.sync.get(SAVED_TABS_KEY);
-    return normalizeSavedTabs(stored[SAVED_TABS_KEY]);
+    return (await readSavedTabStorage()).tabs;
   } catch (error: unknown) {
     throw normalizeError(error, 'SAVED_TAB_READ_FAILED');
   }
@@ -43,11 +77,28 @@ export async function addSavedTab(input: {
     );
   }
   try {
-    const current = await getSavedTabs();
-    if (current.some((tab) => tab.url === candidate.url && !tab.completed)) {
-      return current;
+    const current = await readSavedTabStorage();
+    if (
+      current.tabs.some((tab) => tab.url === candidate.url && !tab.completed)
+    ) {
+      return current.legacyPresent
+        ? saveSavedTabs(current.tabs, [SAVED_TABS_KEY])
+        : current.tabs;
     }
-    return saveSavedTabs([candidate, ...current]);
+    const next = normalizeSavedTabs([candidate, ...current.tabs]);
+    if (
+      next.length !== current.tabs.length + 1 ||
+      !next.some(({ id }) => id === candidate.id) ||
+      current.tabs.some(
+        ({ id }) => !next.some((candidateTab) => candidateTab.id === id),
+      )
+    ) {
+      throw new ExtensionError(
+        'SAVED_TAB_QUOTA_EXCEEDED',
+        'Saved tabs have reached the synchronized storage limit.',
+      );
+    }
+    return saveSavedTabs(next, current.legacyPresent ? [SAVED_TABS_KEY] : []);
   } catch (error: unknown) {
     throw normalizeError(error, 'SAVED_TAB_WRITE_FAILED');
   }
@@ -59,13 +110,19 @@ export async function updateSavedTabCompleted(
   completed: boolean,
 ): Promise<SavedTab[]> {
   try {
-    const current = await getSavedTabs();
+    const current = await readSavedTabStorage();
     const completedAt = completed ? new Date().toISOString() : null;
-    return saveSavedTabs(
-      current.map((tab) =>
-        tab.id === id ? { ...tab, completed, completedAt } : tab,
-      ),
+    const updated = current.tabs.map((tab) =>
+      tab.id === id ? { ...tab, completed, completedAt } : tab,
     );
+    const next = normalizeSavedTabs(updated);
+    if (!hasSameSavedTabIds(current.tabs, next)) {
+      throw new ExtensionError(
+        'SAVED_TAB_QUOTA_EXCEEDED',
+        'Saved tabs have reached the synchronized storage limit.',
+      );
+    }
+    return saveSavedTabs(next, current.legacyPresent ? [SAVED_TABS_KEY] : []);
   } catch (error: unknown) {
     throw normalizeError(error, 'SAVED_TAB_UPDATE_FAILED');
   }
@@ -74,8 +131,14 @@ export async function updateSavedTabCompleted(
 /** Permanently removes one saved item. */
 export async function removeSavedTab(id: string): Promise<SavedTab[]> {
   try {
-    const current = await getSavedTabs();
-    return saveSavedTabs(current.filter((tab) => tab.id !== id));
+    const current = await readSavedTabStorage();
+    return saveSavedTabs(
+      current.tabs.filter((tab) => tab.id !== id),
+      [
+        getSavedTabStorageKey(id),
+        ...(current.legacyPresent ? [SAVED_TABS_KEY] : []),
+      ],
+    );
   } catch (error: unknown) {
     throw normalizeError(error, 'SAVED_TAB_DELETE_FAILED');
   }

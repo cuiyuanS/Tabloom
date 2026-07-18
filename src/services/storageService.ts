@@ -4,7 +4,8 @@ import {
   STORAGE_SCHEMA_VERSION,
   SYNC_ITEM_BYTE_BUDGET,
 } from '../constants';
-import type { ExtensionSettings, GroupingSummary } from '../types';
+import type { ExtensionSettings, GroupingSummary, QuickLink } from '../types';
+import { ExtensionError } from '../types';
 import { normalizeError } from '../utils/error';
 
 const MAX_DOMAIN_ITEMS = 100;
@@ -158,31 +159,50 @@ export function normalizeSettings(value: unknown): ExtensionSettings {
   });
 }
 
-/** Reads extension settings from synchronized Chrome storage with defaults applied. */
+async function readSettingsState(): Promise<{
+  settings: unknown;
+  schemaVersion: number | undefined;
+  normalized: ExtensionSettings;
+}> {
+  const stored = await chrome.storage.sync.get([
+    STORAGE_KEYS.settings,
+    STORAGE_KEYS.schemaVersion,
+  ]);
+  const settings: unknown = stored[STORAGE_KEYS.settings] as unknown;
+  const schemaVersion = stored[STORAGE_KEYS.schemaVersion] as
+    number | undefined;
+  return {
+    settings,
+    schemaVersion,
+    normalized: normalizeSettings(settings),
+  };
+}
+
+/** Reads extension settings without mutating synchronized storage. */
 export async function getSettings(): Promise<ExtensionSettings> {
   try {
-    const stored = await chrome.storage.sync.get([
-      STORAGE_KEYS.settings,
-      STORAGE_KEYS.schemaVersion,
-    ]);
-    const settings: unknown = stored[STORAGE_KEYS.settings] as unknown;
-    const schemaVersion = stored[STORAGE_KEYS.schemaVersion] as
-      number | undefined;
-    const merged = normalizeSettings(settings);
+    return (await readSettingsState()).normalized;
+  } catch (error: unknown) {
+    throw normalizeError(error, 'STORAGE_READ_FAILED');
+  }
+}
 
+/** Explicitly persists schema migration and canonical synchronized settings. */
+export async function migrateSettings(): Promise<ExtensionSettings> {
+  try {
+    const { settings, schemaVersion, normalized } = await readSettingsState();
     if (
       schemaVersion !== STORAGE_SCHEMA_VERSION ||
-      JSON.stringify(settings) !== JSON.stringify(merged)
+      JSON.stringify(settings) !== JSON.stringify(normalized)
     ) {
       await chrome.storage.sync.set({
-        [STORAGE_KEYS.settings]: merged,
+        [STORAGE_KEYS.settings]: normalized,
         [STORAGE_KEYS.schemaVersion]: STORAGE_SCHEMA_VERSION,
       });
     }
-
-    return merged;
+    return normalized;
   } catch (error: unknown) {
-    throw normalizeError(error, 'STORAGE_READ_FAILED');
+    throw normalizeError(error, 'STORAGE_WRITE_FAILED');
   }
 }
 
@@ -203,6 +223,48 @@ export async function updateSettings(
   }
 }
 
+/** Adds one quick link without replacing concurrent links from another page. */
+export async function addQuickLink(
+  link: QuickLink,
+): Promise<ExtensionSettings> {
+  const current = await getSettings();
+  if (
+    current.quickLinks.some(
+      (candidate) => candidate.id === link.id || candidate.url === link.url,
+    )
+  ) {
+    return current;
+  }
+  const expectedLinks = [...current.quickLinks, link];
+  const next = normalizeSettings({ ...current, quickLinks: expectedLinks });
+  const preservesCurrentData =
+    next.quickLinks.length === expectedLinks.length &&
+    expectedLinks.every(({ id }) =>
+      next.quickLinks.some((candidate) => candidate.id === id),
+    ) &&
+    JSON.stringify({ ...next, quickLinks: [] }) ===
+      JSON.stringify({ ...current, quickLinks: [] });
+  if (!preservesCurrentData) {
+    throw new ExtensionError(
+      'QUICK_LINK_QUOTA_EXCEEDED',
+      'Quick links have reached the synchronized storage limit.',
+    );
+  }
+  await chrome.storage.sync.set({
+    [STORAGE_KEYS.settings]: next,
+    [STORAGE_KEYS.schemaVersion]: STORAGE_SCHEMA_VERSION,
+  });
+  return next;
+}
+
+/** Removes one quick link by ID without replacing the remaining collection. */
+export async function deleteQuickLink(id: string): Promise<ExtensionSettings> {
+  const current = await getSettings();
+  return updateSettings({
+    quickLinks: current.quickLinks.filter((link) => link.id !== id),
+  });
+}
+
 /** Persists the latest grouping summary for popup status continuity. */
 export async function saveLastSummary(summary: GroupingSummary): Promise<void> {
   try {
@@ -213,7 +275,10 @@ export async function saveLastSummary(summary: GroupingSummary): Promise<void> {
 }
 
 export const storageService = {
+  addQuickLink,
+  deleteQuickLink,
   getSettings,
+  migrateSettings,
   updateSettings,
   saveLastSummary,
 };

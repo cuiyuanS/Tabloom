@@ -4,11 +4,12 @@ import { countDuplicateTabs, groupDashboardTabs } from '../newtab/newTabLogic';
 import { extractHostname } from '../utils/domain';
 import { normalizeError } from '../utils/error';
 import {
+  addQuickLink as addQuickLinkRequest,
   addSavedTab,
+  deleteQuickLink as deleteQuickLinkRequest,
   deleteSavedTab as deleteSavedTabRequest,
   getSavedTabs,
   setSavedTabCompleted as setSavedTabCompletedRequest,
-  updateExtensionSettings,
 } from '../popup/runtimeClient';
 import {
   isSupportedSavedTabUrl,
@@ -45,13 +46,14 @@ export async function openQuickLink(link: QuickLink): Promise<void> {
   await chrome.tabs.create({ url: link.url, active: true });
 }
 
-/** Replaces the synchronized quick-launch collection. */
-export async function setQuickLinks(
-  links: readonly QuickLink[],
-): Promise<void> {
-  await updateExtensionSettings({
-    quickLinks: links.map((link) => ({ ...link })),
-  });
+/** Adds one synchronized quick link without replacing concurrent additions. */
+export async function addQuickLink(link: QuickLink): Promise<void> {
+  await addQuickLinkRequest(link);
+}
+
+/** Deletes one synchronized quick link by stable ID. */
+export async function deleteQuickLink(id: string): Promise<void> {
+  await deleteQuickLinkRequest(id);
 }
 
 /** Activates a tab and focuses the Chrome window containing it. */
@@ -266,5 +268,6 @@ export const newTabService = {
   openSavedTab,
   deleteSavedTab,
   openQuickLink,
-  setQuickLinks,
+  addQuickLink,
+  deleteQuickLink,
 };

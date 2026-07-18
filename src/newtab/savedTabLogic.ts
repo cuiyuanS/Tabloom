@@ -1,10 +1,11 @@
-import { SYNC_ITEM_BYTE_BUDGET } from '../constants';
+import { SYNC_TOTAL_BYTE_BUDGET } from '../constants';
 import type { SavedTab } from './types';
 
 export const SAVED_TAB_LIMIT = 50;
 export const SAVED_TAB_ID_LIMIT = 128;
 export const SAVED_TAB_TITLE_LIMIT = 500;
 export const SAVED_TAB_URL_LIMIT = 2048;
+export const SAVED_TAB_RECORD_PREFIX = 'smartTabGroups.savedTabs.v2.';
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -65,18 +66,46 @@ export function normalizeSavedTab(value: unknown): SavedTab | null {
 /** Canonicalizes, deduplicates, caps, and byte-bounds synchronized saved tabs. */
 export function normalizeSavedTabs(value: unknown): SavedTab[] {
   if (!Array.isArray(value)) return [];
-  const seen = new Set<string>();
-  const normalized: SavedTab[] = [];
+  const byId = new Map<string, SavedTab>();
   for (const candidate of value) {
     const tab = normalizeSavedTab(candidate);
-    if (!tab || seen.has(tab.id)) continue;
+    if (!tab) continue;
+    const existing = byId.get(tab.id);
+    if (!existing || Date.parse(tab.savedAt) > Date.parse(existing.savedAt)) {
+      byId.set(tab.id, tab);
+    }
+  }
+  const normalized: SavedTab[] = [];
+  const candidates = [...byId.values()].sort(
+    (left, right) => Date.parse(right.savedAt) - Date.parse(left.savedAt),
+  );
+  for (const tab of candidates) {
     const next = [...normalized, tab];
-    if (serializedByteLength(next) > SYNC_ITEM_BYTE_BUDGET) continue;
+    if (serializedByteLength(next) > SYNC_TOTAL_BYTE_BUDGET) continue;
     normalized.push(tab);
-    seen.add(tab.id);
     if (normalized.length >= SAVED_TAB_LIMIT) break;
   }
   return normalized;
+}
+
+/** Returns the synchronized storage key owned by one saved record. */
+export function getSavedTabStorageKey(id: string): string {
+  return `${SAVED_TAB_RECORD_PREFIX}${encodeURIComponent(id)}`;
+}
+
+/** Identifies per-record saved-tab keys in synchronized storage changes. */
+export function isSavedTabStorageKey(key: string): boolean {
+  return key.startsWith(SAVED_TAB_RECORD_PREFIX);
+}
+
+/** Checks that normalization preserved every saved record identity. */
+export function hasSameSavedTabIds(
+  before: readonly SavedTab[],
+  after: readonly SavedTab[],
+): boolean {
+  if (before.length !== after.length) return false;
+  const afterIds = new Set(after.map(({ id }) => id));
+  return before.every(({ id }) => afterIds.has(id));
 }
 
 /** Validates a URL before opening a synchronized saved item. */

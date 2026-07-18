@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { SYNC_ITEM_BYTE_BUDGET } from '../constants';
-import { normalizeSavedTab, normalizeSavedTabs } from './savedTabLogic';
+import { SYNC_TOTAL_BYTE_BUDGET } from '../constants';
+import {
+  getSavedTabStorageKey,
+  hasSameSavedTabIds,
+  isSavedTabStorageKey,
+  normalizeSavedTab,
+  normalizeSavedTabs,
+} from './savedTabLogic';
 
 function savedTab(id: string, overrides: Record<string, unknown> = {}) {
   return {
@@ -60,9 +66,35 @@ describe('saved tab normalization', () => {
     expect(new Set(normalized.map(({ id }) => id)).size).toBe(
       normalized.length,
     );
-    expect(
-      new TextEncoder().encode(JSON.stringify(normalized)).byteLength,
-    ).toBeLessThanOrEqual(SYNC_ITEM_BYTE_BUDGET);
-    expect(normalized.length).toBeLessThan(50);
+    const byteLength = new TextEncoder().encode(
+      JSON.stringify(normalized),
+    ).byteLength;
+    expect(byteLength).toBeLessThanOrEqual(SYNC_TOTAL_BYTE_BUDGET);
+    expect(byteLength).toBeGreaterThan(7_500);
+    expect(normalized.length).toBeGreaterThan(1);
+  });
+
+  it('keeps the newest duplicate and produces isolated record keys', () => {
+    const old = savedTab('same', { savedAt: '2026-07-17T05:00:00.000Z' });
+    const recent = savedTab('same', { savedAt: '2026-07-18T05:00:00.000Z' });
+
+    expect(normalizeSavedTabs([old, recent])).toEqual([recent]);
+    expect(getSavedTabStorageKey('record/1')).toBe(
+      'smartTabGroups.savedTabs.v2.record%2F1',
+    );
+    expect(isSavedTabStorageKey('smartTabGroups.savedTabs.v2.record%2F1')).toBe(
+      true,
+    );
+  });
+
+  it('detects when a quota normalization drops a saved record', () => {
+    const first = normalizeSavedTab(savedTab('first'));
+    const second = normalizeSavedTab(savedTab('second'));
+    expect(first).not.toBeNull();
+    expect(second).not.toBeNull();
+    if (!first || !second) return;
+
+    expect(hasSameSavedTabIds([first, second], [second, first])).toBe(true);
+    expect(hasSameSavedTabIds([first, second], [first])).toBe(false);
   });
 });

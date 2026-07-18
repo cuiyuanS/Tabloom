@@ -12,6 +12,9 @@ interface TextNodeSegment {
   end: number;
 }
 
+export const TEXT_QUOTE_SEARCH_CHAR_LIMIT = 500_000;
+export const TEXT_QUOTE_CANDIDATE_LIMIT = 10_000;
+
 export interface TextQuoteOffsets {
   start: number;
   end: number;
@@ -105,10 +108,18 @@ export function findTextQuoteOffsets(
   prefix: string,
   suffix: string,
 ): TextQuoteOffsets | null {
-  if (exact.length === 0) return null;
+  if (
+    exact.length === 0 ||
+    text.length > TEXT_QUOTE_SEARCH_CHAR_LIMIT ||
+    exact.length > text.length
+  ) {
+    return null;
+  }
   let fromIndex = 0;
   let firstMatch: TextQuoteOffsets | null = null;
   let matchCount = 0;
+  let contextualMatch: TextQuoteOffsets | null = null;
+  let contextualMatchCount = 0;
   const hasContext = prefix.length > 0 || suffix.length > 0;
   while (fromIndex <= text.length) {
     const start = text.indexOf(exact, fromIndex);
@@ -116,18 +127,36 @@ export function findTextQuoteOffsets(
     const match = { start, end: start + exact.length };
     firstMatch ??= match;
     matchCount += 1;
-    const before = text.slice(0, start);
-    const after = text.slice(match.end);
+    if (matchCount > TEXT_QUOTE_CANDIDATE_LIMIT) return null;
+    const prefixStart = start - prefix.length;
     if (
       hasContext &&
-      (prefix.length === 0 || before.endsWith(prefix)) &&
-      (suffix.length === 0 || after.startsWith(suffix))
+      (prefix.length === 0 ||
+        (prefixStart >= 0 && text.startsWith(prefix, prefixStart))) &&
+      (suffix.length === 0 || text.startsWith(suffix, match.end))
     ) {
-      return match;
+      contextualMatch ??= match;
+      contextualMatchCount += 1;
+      if (contextualMatchCount > 1) return null;
     }
-    fromIndex = start + Math.max(1, exact.length);
+    fromIndex = start + 1;
   }
+  if (contextualMatchCount === 1) return contextualMatch;
   return matchCount === 1 ? firstMatch : null;
+}
+
+/** Checks that a saved Range still belongs to the live page DOM. */
+export function rangeIsConnected(
+  range: Pick<
+    Range,
+    'startContainer' | 'endContainer' | 'commonAncestorContainer'
+  >,
+): boolean {
+  return (
+    range.startContainer.isConnected &&
+    range.endContainer.isConnected &&
+    range.commonAncestorContainer.isConnected
+  );
 }
 
 function getEditableAncestor(node: Node): Element | null {
@@ -163,7 +192,7 @@ export function rangeTouchesEditable(
   });
 }
 
-function collectTextSegments(root: Element): TextNodeSegment[] {
+function collectTextSegments(root: Element): TextNodeSegment[] | null {
   const segments: TextNodeSegment[] = [];
   const walker = root.ownerDocument.createTreeWalker(
     root,
@@ -174,6 +203,7 @@ function collectTextSegments(root: Element): TextNodeSegment[] {
   while (node) {
     const textNode = node as Text;
     const end = offset + textNode.data.length;
+    if (end > TEXT_QUOTE_SEARCH_CHAR_LIMIT) return null;
     segments.push({ node: textNode, start: offset, end });
     offset = end;
     node = walker.nextNode();
@@ -227,8 +257,16 @@ export function createHighlightAnchor(
     range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
       ? (range.commonAncestorContainer as Element)
       : range.commonAncestorContainer.parentElement;
-  if (!container || container.ownerDocument !== document) return null;
+  if (
+    !container ||
+    !container.isConnected ||
+    container.ownerDocument !== document ||
+    container.getRootNode() !== document
+  ) {
+    return null;
+  }
   const segments = collectTextSegments(container);
+  if (!segments) return null;
   const fullText = segments.map(({ node }) => node.data).join('');
   const beforeSelection = document.createRange();
   beforeSelection.selectNodeContents(container);
@@ -267,6 +305,7 @@ export function resolveHighlightAnchor(
   }
   if (!(result instanceof Element)) return null;
   const segments = collectTextSegments(result);
+  if (!segments) return null;
   const fullText = segments.map(({ node }) => node.data).join('');
   const offsets = findTextQuoteOffsets(
     fullText,

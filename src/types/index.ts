@@ -119,7 +119,9 @@ export type ExtensionRequest =
   | { type: 'GET_SAVED_TABS' }
   | { type: 'ADD_SAVED_TAB'; title: string; url: string }
   | { type: 'SET_SAVED_TAB_COMPLETED'; id: string; completed: boolean }
-  | { type: 'DELETE_SAVED_TAB'; id: string };
+  | { type: 'DELETE_SAVED_TAB'; id: string }
+  | { type: 'ADD_QUICK_LINK'; link: QuickLink }
+  | { type: 'DELETE_QUICK_LINK'; id: string };
 
 export type ExtensionResponse<T = undefined> =
   { ok: true; data: T } | { ok: false; error: string };

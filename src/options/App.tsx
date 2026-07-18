@@ -58,7 +58,12 @@ export function App(): React.JSX.Element {
     React.Dispatch<React.SetStateAction<ExtensionSettings | null>>
   >((nextDraft) => {
     setRetryAttempt(0);
-    setDraftState(nextDraft);
+    setDraftState((current) => {
+      const next =
+        typeof nextDraft === 'function' ? nextDraft(current) : nextDraft;
+      draftRef.current = next;
+      return next;
+    });
   }, []);
 
   useEffect(() => {

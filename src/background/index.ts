@@ -7,11 +7,18 @@ import {
   ensureAutoFreezeAlarm,
   freezeInactiveTabs,
   initializeTabActivity,
+  readActiveTabsByWindow,
+  reconcileActiveTabsByWindow,
   recordTabActivity,
   removeTabActivity,
+  writeActiveTabsByWindow,
 } from '../services/tabFreezeService';
 import { getErrorMessage } from '../utils/error';
-import { handleExtensionRequest, isExtensionRequest } from './requestHandler';
+import {
+  handleExtensionRequest,
+  isExtensionRequest,
+  migrateExtensionSettings,
+} from './requestHandler';
 
 let autoGroupingQueue: Promise<void> = Promise.resolve();
 let tabActivityQueue: Promise<void> = Promise.resolve();
@@ -61,13 +68,33 @@ function enqueueTabActivity(action: () => Promise<void>): void {
 function initializeAutoFreeze(): void {
   enqueueTabActivity(async () => {
     await ensureAutoFreezeAlarm();
+    const persistedActiveTabs = await readActiveTabsByWindow();
+    activeTabsByWindow.clear();
+    for (const [windowId, tabId] of Object.entries(persistedActiveTabs)) {
+      activeTabsByWindow.set(Number(windowId), tabId);
+    }
     await initializeTabActivity();
     const activeTabs = await chrome.tabs.query({ active: true });
-    activeTabsByWindow.clear();
-    for (const tab of activeTabs) {
-      if (tab.id !== undefined) activeTabsByWindow.set(tab.windowId, tab.id);
+    const reconciled = reconcileActiveTabsByWindow(
+      persistedActiveTabs,
+      activeTabs,
+    );
+    for (const previousTabId of reconciled.deactivatedTabIds) {
+      await recordTabActivity(previousTabId);
     }
+    for (const tabId of Object.values(reconciled.activeTabs)) {
+      await recordTabActivity(tabId);
+    }
+    activeTabsByWindow.clear();
+    for (const [windowId, tabId] of Object.entries(reconciled.activeTabs)) {
+      activeTabsByWindow.set(Number(windowId), tabId);
+    }
+    await persistActiveTabs();
   });
+}
+
+async function persistActiveTabs(): Promise<void> {
+  await writeActiveTabsByWindow(Object.fromEntries(activeTabsByWindow));
 }
 
 chrome.runtime.onMessage.addListener(
@@ -101,6 +128,8 @@ chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
       await recordTabActivity(previousTabId);
     }
     await recordTabActivity(tabId);
+    activeTabsByWindow.set(windowId, tabId);
+    await persistActiveTabs();
   });
 });
 
@@ -122,7 +151,10 @@ chrome.tabs.onRemoved.addListener((tabId, { windowId }) => {
   if (activeTabsByWindow.get(windowId) === tabId) {
     activeTabsByWindow.delete(windowId);
   }
-  enqueueTabActivity(() => removeTabActivity(tabId));
+  enqueueTabActivity(async () => {
+    await removeTabActivity(tabId);
+    await persistActiveTabs();
+  });
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
@@ -133,13 +165,18 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   }
 });
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener((details) => {
+  void migrateExtensionSettings();
   initializeAutoGrouping();
   initializeAutoFreeze();
-  void injectClipboardIntoOpenTabs(clipboardContentScript);
+  if (details.reason === chrome.runtime.OnInstalledReason.INSTALL) {
+    void injectClipboardIntoOpenTabs(clipboardContentScript);
+  }
 });
 chrome.runtime.onStartup.addListener(() => {
+  void migrateExtensionSettings();
   cleanupStartupGroups();
   initializeAutoFreeze();
 });
+void migrateExtensionSettings();
 initializeAutoFreeze();
