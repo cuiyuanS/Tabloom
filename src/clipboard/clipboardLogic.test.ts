@@ -39,7 +39,16 @@ describe('clipboard domain logic', () => {
   it('normalizes selected text and creates a stable record', () => {
     expect(
       createClipboardRecord(
-        input({ text: '  A useful\n\n sentence.  ', pageTitle: '  Example  ' }),
+        input({
+          text: '  A useful\n\n sentence.  ',
+          pageTitle: '  Example  ',
+          highlightAnchor: {
+            xpath: '/html/body/main/p[1]',
+            exact: 'A useful sentence.',
+            prefix: 'Read: ',
+            suffix: ' Next',
+          },
+        }),
         123,
         'fixed-id',
       ),
@@ -49,6 +58,12 @@ describe('clipboard domain logic', () => {
       color: 'yellow',
       pageTitle: 'Example',
       url: SOURCE_URL,
+      highlightAnchor: {
+        xpath: '/html/body/main/p[1]',
+        exact: 'A useful sentence.',
+        prefix: 'Read: ',
+        suffix: ' Next',
+      },
       isPinned: false,
       createdAt: 123,
     });

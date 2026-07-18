@@ -38,17 +38,26 @@ export type ThemeMode = 'auto' | 'light' | 'dark';
 export type AccentTheme = 'teal' | 'blue' | 'coral' | 'violet';
 export type HighlightColor = 'yellow' | 'green' | 'blue' | 'pink' | 'purple';
 
+export interface ClipboardHighlightAnchor {
+  xpath: string;
+  exact: string;
+  prefix: string;
+  suffix: string;
+}
+
 export interface ClipboardRecordInput {
   text: string;
   color: HighlightColor;
   pageTitle: string;
   url: string;
+  highlightAnchor?: ClipboardHighlightAnchor;
 }
 
 export interface ClipboardRecord extends ClipboardRecordInput {
   id: string;
   isPinned: boolean;
   createdAt: number;
+  highlightAnchor?: ClipboardHighlightAnchor;
 }
 
 export interface ClipboardDateGroup {

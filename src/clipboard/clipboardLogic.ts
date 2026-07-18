@@ -5,6 +5,7 @@ import {
 } from '../constants';
 import type {
   ClipboardDateGroup,
+  ClipboardHighlightAnchor,
   ClipboardRecord,
   ClipboardRecordInput,
 } from '../types';
@@ -24,6 +25,19 @@ function isHttpUrl(value: string): boolean {
   } catch {
     return false;
   }
+}
+
+function isHighlightAnchor(value: unknown): value is ClipboardHighlightAnchor {
+  if (typeof value !== 'object' || value === null) return false;
+  const anchor = value as Partial<ClipboardHighlightAnchor>;
+  return (
+    typeof anchor.xpath === 'string' &&
+    anchor.xpath.length > 0 &&
+    typeof anchor.exact === 'string' &&
+    anchor.exact.length > 0 &&
+    typeof anchor.prefix === 'string' &&
+    typeof anchor.suffix === 'string'
+  );
 }
 
 function getLocalDateKey(timestamp: number): string {
@@ -69,6 +83,9 @@ export function createClipboardRecord(
     url: input.url,
     isPinned: false,
     createdAt,
+    ...(isHighlightAnchor(input.highlightAnchor)
+      ? { highlightAnchor: input.highlightAnchor }
+      : {}),
   };
 }
 
@@ -89,7 +106,9 @@ export function isClipboardRecord(value: unknown): value is ClipboardRecord {
     isHttpUrl(record.url) &&
     typeof record.createdAt === 'number' &&
     Number.isFinite(record.createdAt) &&
-    record.createdAt >= 0
+    record.createdAt >= 0 &&
+    (record.highlightAnchor === undefined ||
+      isHighlightAnchor(record.highlightAnchor))
   );
 }
 
