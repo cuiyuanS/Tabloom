@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { LANGUAGE_STORAGE_KEY } from '../constants';
 import { MESSAGES, resolveLanguage } from '../i18n';
 import type { AppLanguage } from '../i18n';
+import { isAppLanguage, persistAppLanguage } from '../i18n/languageLogic';
 
 function detectBrowserLanguage(): AppLanguage {
   try {
@@ -10,10 +11,6 @@ function detectBrowserLanguage(): AppLanguage {
   } catch {
     return resolveLanguage(navigator.language);
   }
-}
-
-function isAppLanguage(value: unknown): value is AppLanguage {
-  return value === 'en' || value === 'zh-CN';
 }
 
 /** Loads, persists, and synchronizes the selected interface language. */
@@ -54,8 +51,19 @@ export function useLanguage() {
   }, [language]);
 
   const setLanguage = useCallback(async (value: AppLanguage): Promise<void> => {
-    setLanguageState(value);
-    await chrome.storage.sync.set({ [LANGUAGE_STORAGE_KEY]: value });
+    try {
+      await persistAppLanguage(
+        value,
+        async (nextLanguage) => {
+          await chrome.storage.sync.set({
+            [LANGUAGE_STORAGE_KEY]: nextLanguage,
+          });
+        },
+        setLanguageState,
+      );
+    } catch {
+      // Keep the last persisted language when synchronized storage is unavailable.
+    }
   }, []);
 
   return { language, messages: MESSAGES[language], setLanguage };

@@ -6,6 +6,10 @@ import {
 } from '../constants';
 import type { HighlightColor } from '../types';
 import {
+  isAppLanguage,
+  resolveContentLanguageSnapshot,
+} from '../i18n/languageLogic';
+import {
   addClipboardHistoryRecord,
   getRestorableClipboardHistory,
 } from '../popup/runtimeClient';
@@ -37,6 +41,7 @@ interface ClipboardLifecycle {
 
 let enabled = false;
 let contentLanguage = navigator.language;
+let languageRevision = 0;
 let host: HTMLDivElement | null = null;
 let panel: HTMLDivElement | null = null;
 let activeRange: Range | null = null;
@@ -98,6 +103,7 @@ function createHost(): { root: ShadowRoot; panel: HTMLDivElement } {
   const nextHost = document.createElement('div');
   nextHost.id = ROOT_ID;
   nextHost.dataset.tabloomOwner = OWNER_TOKEN;
+  nextHost.dataset.tabloomLanguage = getLanguageIsChinese() ? 'zh-CN' : 'en';
   const root = nextHost.attachShadow({ mode: 'closed' });
   const style = document.createElement('style');
   style.textContent = PALETTE_STYLE;
@@ -571,7 +577,8 @@ function handleSettingChange(
   }
   if (changes[LANGUAGE_STORAGE_KEY]) {
     const nextLanguage = changes[LANGUAGE_STORAGE_KEY].newValue as unknown;
-    if (nextLanguage === 'en' || nextLanguage === 'zh-CN') {
+    if (isAppLanguage(nextLanguage)) {
+      languageRevision += 1;
       contentLanguage = nextLanguage;
     }
   }
@@ -580,6 +587,7 @@ function handleSettingChange(
 function initialize(): void {
   disposed = false;
   removeStaleHosts();
+  const languageRequestRevision = languageRevision;
   void chrome.storage.sync
     .get(['settings', LANGUAGE_STORAGE_KEY])
     .then((stored) => {
@@ -593,9 +601,12 @@ function initialize(): void {
       cancelRestoreAttempts();
       unwrapHighlightMarks(getHighlightMarks());
       const storedLanguage = stored[LANGUAGE_STORAGE_KEY] as unknown;
-      if (storedLanguage === 'en' || storedLanguage === 'zh-CN') {
-        contentLanguage = storedLanguage;
-      }
+      contentLanguage = resolveContentLanguageSnapshot(
+        contentLanguage,
+        storedLanguage,
+        languageRequestRevision,
+        languageRevision,
+      );
       if (enabled) scheduleRestoreAttempts();
     })
     .catch(() => {
