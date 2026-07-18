@@ -25,6 +25,7 @@ A clean, fast tab workspace for Chrome. Organize tabs across windows by site, re
 - 单独关闭标签页，或一次关闭整个网站分组
 - 将页面保存到“稍后阅读”，通过待处理清单和归档继续管理
 - 开启划词剪切板：选择网页文字、选择荧光色后自动高亮、复制并保存到本地历史
+- 划词高亮会记录完整网页地址、XPath 和文本上下文，再次打开同一地址时自动恢复颜色
 - 在控制面板按今天、昨天和具体日期查看剪切板历史，删除记录或跳转来源网页
 - 可一键重新复制历史划词，置顶重要记录；最多置顶 5 条，超出时自动取消最早的一条置顶
 - 在新标签页主页右侧直接查看完整剪切板历史，并可删除、撤销或跳转来源网页
@@ -105,7 +106,7 @@ https://github.com/cuiyuanS/Tabloom
 
 页序的功能全部在 Chrome 扩展内部运行，不使用作者的服务器，也不会向作者发送浏览记录、标签页标题或网址。设置、快捷入口与“稍后阅读”数据保存在 `chrome.storage.sync` 中；自动冻结使用的标签页活动时间保存在 `chrome.storage.session` 中，并在浏览器会话结束后失效。如果你启用了 Chrome 同步，Chrome 可能按照你的账号设置在设备之间同步 `chrome.storage.sync` 数据。
 
-划词剪切板默认开启，但可以在工具栏控制面板关闭。选中的文字、网页标题、来源网址、颜色和时间只保存在当前浏览器的 `chrome.storage.local` 中，最多保留 500 条，不参与 Chrome 同步，也不会上传到外部服务。网页高亮只保留在当前页面会话，刷新后不会恢复。剪切板功能只注入 HTTP/HTTPS 网页，并排除输入框、文本域和可编辑区域。
+划词剪切板默认开启，但可以在工具栏控制面板关闭。选中的文字、网页标题、来源网址、颜色、时间和可选的精确网页高亮锚点只保存在当前浏览器的 `chrome.storage.local` 中，最多保留 500 条，不参与 Chrome 同步，也不会上传到外部服务。重新打开同一个完整网址时会尝试恢复高亮；如果网页 DOM 已变化导致无法定位，历史记录仍然保留。剪切板功能只注入 HTTP/HTTPS 网页，并排除输入框、文本域和可编辑区域。
 
 自动冻结通过 Chrome 原生 `tabs.discard()` 释放内存，不会关闭标签页。再次点击标签页时 Chrome 会重新加载页面；能否精确恢复滚动位置和未提交状态取决于网站及 Chrome 自身的恢复能力。
 
@@ -138,6 +139,7 @@ https://github.com/cuiyuanS/Tabloom
 - Support the author through WeChat Pay or Alipay
 - Run without an application server or external API calls; tab data is never sent to the author
 - Keep the selection clipboard local to HTTP/HTTPS pages, with a control-panel switch to turn it off
+- Restore saved highlights on the exact page URL using local XPath and text context anchors
 
 ### Install with a coding agent
 

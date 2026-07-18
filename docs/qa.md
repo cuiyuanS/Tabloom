@@ -41,6 +41,10 @@
 17. Pin records from both the popup and new-tab panel. Confirm pinned records appear in a dedicated section above date groups, and pinning a sixth record automatically unpins the oldest pinned record while keeping all six records.
 18. Use Tab and Enter/Space to navigate the segmented tabs, switch, preference toggles, history source, delete, and Undo controls with visible focus.
 19. Reload the unpacked extension while a web page is already open, select text without refreshing the page, and confirm the color palette is reinjected and visible.
+20. On `https://baijiahao.baidu.com/s?id=1870989029532193003&wfr=spider&for=pc`, select an article sentence, choose a color, reload the exact URL, and confirm the sentence receives the same color.
+21. Repeat the same flow on `https://blog.csdn.net/csdnnews/article/details/162867530?spm=1000.2115.3001.5927`.
+22. Select identical text in two different positions and verify prefix/suffix context restores the intended occurrence; change the query string and verify the highlight does not restore.
+23. Delete a saved record, reopen the exact URL, and confirm its highlight is not restored; records created before persistent anchors remain readable and do not cause errors.
 
 ## New Tab Clipboard And Settings
 

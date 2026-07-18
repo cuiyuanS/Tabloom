@@ -17,6 +17,7 @@ export interface TextQuoteOffsets {
   end: number;
 }
 
+/** Builds the normalized input payload submitted after a color is chosen. */
 export function createClipboardSelectionInput(
   text: string,
   color: HighlightColor,
