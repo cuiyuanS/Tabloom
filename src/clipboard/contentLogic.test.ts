@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   clampPalettePosition,
+  findTextQuoteOffsets,
   getContentLanguageIsChinese,
   isEditableElement,
   normalizeSelectedText,
@@ -42,6 +43,14 @@ describe('selection content logic', () => {
         { width: 800, height: 600 },
       ),
     ).toEqual({ left: 55, top: 115 });
+  });
+
+  it('resolves repeated text using quote context', () => {
+    const text = 'Intro: Read this. Next: Read this. Final.';
+    expect(
+      findTextQuoteOffsets(text, 'Read this.', 'Next: ', ' Final.'),
+    ).toEqual({ start: 24, end: 34 });
+    expect(findTextQuoteOffsets(text, 'Missing', '', '')).toBeNull();
   });
 
   it('flips and clamps the palette at viewport edges', () => {

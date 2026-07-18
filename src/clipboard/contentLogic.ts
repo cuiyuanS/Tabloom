@@ -1,4 +1,16 @@
 import { CLIPBOARD_TEXT_LIMIT } from '../constants';
+import type { ClipboardHighlightAnchor } from '../types';
+
+interface TextNodeSegment {
+  node: Text;
+  start: number;
+  end: number;
+}
+
+export interface TextQuoteOffsets {
+  start: number;
+  end: number;
+}
 
 export interface SelectionRect {
   left: number;
@@ -50,6 +62,138 @@ export function getContentLanguageIsChinese(
     // Existing tabs keep stale content scripts after an extension reload.
   }
   return language.toLowerCase().startsWith('zh');
+}
+
+/** Finds a text quote, using prefix and suffix to disambiguate repeated text. */
+export function findTextQuoteOffsets(
+  text: string,
+  exact: string,
+  prefix: string,
+  suffix: string,
+): TextQuoteOffsets | null {
+  if (exact.length === 0) return null;
+  let fromIndex = 0;
+  let firstMatch: TextQuoteOffsets | null = null;
+  while (fromIndex <= text.length) {
+    const start = text.indexOf(exact, fromIndex);
+    if (start < 0) break;
+    const match = { start, end: start + exact.length };
+    firstMatch ??= match;
+    const before = text.slice(0, start);
+    const after = text.slice(match.end);
+    if (
+      (prefix.length === 0 || before.endsWith(prefix)) &&
+      (suffix.length === 0 || after.startsWith(suffix))
+    ) {
+      return match;
+    }
+    fromIndex = start + Math.max(1, exact.length);
+  }
+  return firstMatch;
+}
+
+function collectTextSegments(root: Element): TextNodeSegment[] {
+  const segments: TextNodeSegment[] = [];
+  const walker = root.ownerDocument.createTreeWalker(
+    root,
+    NodeFilter.SHOW_TEXT,
+  );
+  let offset = 0;
+  let node = walker.nextNode();
+  while (node) {
+    const textNode = node as Text;
+    if (!textNode.parentElement?.closest('[data-tabloom-highlight]')) {
+      const end = offset + textNode.data.length;
+      segments.push({ node: textNode, start: offset, end });
+      offset = end;
+    }
+    node = walker.nextNode();
+  }
+  return segments;
+}
+
+function getElementXPath(element: Element): string {
+  const parts: string[] = [];
+  let current: Element | null = element;
+  while (current) {
+    let index = 1;
+    let sibling = current.previousElementSibling;
+    while (sibling) {
+      if (sibling.tagName === current.tagName) index += 1;
+      sibling = sibling.previousElementSibling;
+    }
+    parts.unshift(`${current.tagName.toLowerCase()}[${index}]`);
+    if (current.tagName.toLowerCase() === 'html') break;
+    current = current.parentElement;
+  }
+  return `/${parts.join('/')}`;
+}
+
+function createRangeFromOffsets(
+  document: Document,
+  segments: readonly TextNodeSegment[],
+  offsets: TextQuoteOffsets,
+): Range | null {
+  const startSegment = segments.find(
+    (segment) => offsets.start >= segment.start && offsets.start < segment.end,
+  );
+  const endSegment = segments.find(
+    (segment) => offsets.end > segment.start && offsets.end <= segment.end,
+  );
+  if (!startSegment || !endSegment) return null;
+  const range = document.createRange();
+  range.setStart(startSegment.node, offsets.start - startSegment.start);
+  range.setEnd(endSegment.node, offsets.end - endSegment.start);
+  return range;
+}
+
+/** Creates a resilient XPath and text-quote anchor for a selected range. */
+export function createHighlightAnchor(
+  range: Range,
+  document: Document,
+): ClipboardHighlightAnchor | null {
+  const exact = range.toString().trim();
+  if (!exact) return null;
+  const container =
+    range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
+      ? (range.commonAncestorContainer as Element)
+      : range.commonAncestorContainer.parentElement;
+  if (!container || container.ownerDocument !== document) return null;
+  const segments = collectTextSegments(container);
+  const fullText = segments.map(({ node }) => node.data).join('');
+  const start = fullText.indexOf(exact);
+  if (start < 0) return null;
+  const end = start + exact.length;
+  return {
+    xpath: getElementXPath(container),
+    exact,
+    prefix: fullText.slice(Math.max(0, start - 80), start),
+    suffix: fullText.slice(end, end + 80),
+  };
+}
+
+/** Resolves a stored anchor back into a live DOM Range. */
+export function resolveHighlightAnchor(
+  anchor: ClipboardHighlightAnchor,
+  document: Document,
+): Range | null {
+  const result = document.evaluate(
+    anchor.xpath,
+    document,
+    null,
+    XPathResult.FIRST_ORDERED_NODE_TYPE,
+    null,
+  ).singleNodeValue;
+  if (!(result instanceof Element)) return null;
+  const segments = collectTextSegments(result);
+  const fullText = segments.map(({ node }) => node.data).join('');
+  const offsets = findTextQuoteOffsets(
+    fullText,
+    anchor.exact,
+    anchor.prefix,
+    anchor.suffix,
+  );
+  return offsets ? createRangeFromOffsets(document, segments, offsets) : null;
 }
 
 /** Clamps a palette beside the selection and flips it above when needed. */
