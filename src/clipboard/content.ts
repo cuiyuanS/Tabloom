@@ -1,13 +1,18 @@
 import { DEFAULT_SETTINGS, HIGHLIGHT_PALETTE } from '../constants';
 import type { HighlightColor } from '../types';
-import { addClipboardHistoryRecord } from '../popup/runtimeClient';
+import {
+  addClipboardHistoryRecord,
+  getClipboardHistory,
+} from '../popup/runtimeClient';
 import {
   clampPalettePosition,
   createClipboardSelectionInput,
   createHighlightAnchor,
+  getRestorableClipboardRecords,
   getContentLanguageIsChinese,
   isEditableElement,
   normalizeSelectedText,
+  resolveHighlightAnchor,
 } from './contentLogic';
 
 const ROOT_ID = 'tabloom-selection-clipboard';
@@ -178,6 +183,27 @@ function highlightRange(range: Range, color: string): boolean {
   }
 }
 
+async function restoreStoredHighlights(): Promise<void> {
+  if (!enabled) return;
+  try {
+    const records = getRestorableClipboardRecords(
+      await getClipboardHistory(),
+      location.href,
+    );
+    for (const record of records) {
+      const anchor = record.highlightAnchor;
+      if (!anchor) continue;
+      const range = resolveHighlightAnchor(anchor, document);
+      const color = HIGHLIGHT_PALETTE.find(
+        ({ id }) => id === record.color,
+      )?.translucent;
+      if (range && color) highlightRange(range, color);
+    }
+  } catch {
+    // A page can change while history is restoring; skip until the next visit.
+  }
+}
+
 async function copyText(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard?.writeText) {
@@ -345,9 +371,11 @@ function initialize(): void {
       const settings = stored.settings as
         { clipboardEnabled?: boolean } | undefined;
       enabled = settings?.clipboardEnabled ?? DEFAULT_SETTINGS.clipboardEnabled;
+      void restoreStoredHighlights();
     })
     .catch(() => {
       enabled = DEFAULT_SETTINGS.clipboardEnabled;
+      void restoreStoredHighlights();
     });
 
   document.addEventListener('mouseup', handleSelection, true);

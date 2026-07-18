@@ -1,13 +1,28 @@
 import { describe, expect, it } from 'vitest';
 
+import type { ClipboardRecord } from '../types';
 import {
   clampPalettePosition,
   createClipboardSelectionInput,
   findTextQuoteOffsets,
   getContentLanguageIsChinese,
+  getRestorableClipboardRecords,
   isEditableElement,
   normalizeSelectedText,
 } from './contentLogic';
+
+function record(overrides: Partial<ClipboardRecord> = {}): ClipboardRecord {
+  return {
+    id: 'record-1',
+    text: 'Read this.',
+    color: 'yellow',
+    pageTitle: 'Example',
+    url: 'https://example.com/article',
+    isPinned: false,
+    createdAt: 1,
+    ...overrides,
+  };
+}
 
 describe('selection content logic', () => {
   it('normalizes readable selection whitespace', () => {
@@ -76,6 +91,32 @@ describe('selection content logic', () => {
       url: 'https://example.com/article',
       highlightAnchor: anchor,
     });
+  });
+
+  it('restores only anchored records from the exact URL', () => {
+    const matching = record({
+      id: 'matching',
+      url: 'https://example.com/article?part=1',
+      createdAt: 10,
+      highlightAnchor: {
+        xpath: '/html/body/p[1]',
+        exact: 'Read this.',
+        prefix: '',
+        suffix: '',
+      },
+    });
+    const records = [
+      matching,
+      record({
+        id: 'other-query',
+        url: 'https://example.com/article?part=2',
+        highlightAnchor: matching.highlightAnchor,
+      }),
+      record({ id: 'no-anchor', url: matching.url }),
+    ];
+    expect(
+      getRestorableClipboardRecords(records, matching.url).map(({ id }) => id),
+    ).toEqual(['matching']);
   });
 
   it('flips and clamps the palette at viewport edges', () => {

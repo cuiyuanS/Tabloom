@@ -1,6 +1,7 @@
 import { CLIPBOARD_TEXT_LIMIT } from '../constants';
 import type {
   ClipboardHighlightAnchor,
+  ClipboardRecord,
   ClipboardRecordInput,
   HighlightColor,
 } from '../types';
@@ -30,6 +31,18 @@ export function createClipboardSelectionInput(
     url,
     ...(highlightAnchor ? { highlightAnchor } : {}),
   };
+}
+
+/** Selects anchored records for one exact page URL in restore order. */
+export function getRestorableClipboardRecords(
+  records: readonly ClipboardRecord[],
+  url: string,
+  limit = 50,
+): ClipboardRecord[] {
+  return records
+    .filter((record) => record.url === url && record.highlightAnchor)
+    .sort((left, right) => left.createdAt - right.createdAt)
+    .slice(-limit);
 }
 
 export interface SelectionRect {
