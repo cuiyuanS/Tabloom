@@ -91,7 +91,11 @@ export function App() {
         />
       </section>
 
-      <nav className="panel-tabs" aria-label={copy.clipboard.workspaceTab}>
+      <nav
+        className="panel-tabs"
+        role="tablist"
+        aria-label={copy.clipboard.workspaceTab}
+      >
         {panelTabs.map((tab) => {
           const isSelected = panelView === tab;
           const isClipboardTab = tab === 'clipboard';

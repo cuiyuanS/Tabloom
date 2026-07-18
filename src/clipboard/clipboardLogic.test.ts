@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { CLIPBOARD_LOCAL_BYTE_BUDGET } from '../constants';
 import type { ClipboardRecord, ClipboardRecordInput } from '../types';
 import {
   createClipboardRecord,
@@ -147,6 +148,53 @@ describe('clipboard domain logic', () => {
     expect(normalized).toHaveLength(500);
     expect(normalized[0]?.id).toBe('500');
     expect(normalized.at(-1)?.id).toBe('1');
+  });
+
+  it('strips unknown persisted fields and deduplicates record ids', () => {
+    const candidate = {
+      ...record({ id: 'canonical', note: '  note  ' }),
+      injected: 'must not persist',
+      highlightAnchor: {
+        xpath: '/html[1]/body[1]/p[1]',
+        exact: 'A useful sentence.',
+        prefix: '',
+        suffix: '',
+        injected: 'anchor extra',
+      },
+    };
+
+    const normalized = normalizeClipboardRecords([candidate, candidate]);
+
+    expect(normalized).toHaveLength(1);
+    expect(normalized[0]).not.toHaveProperty('injected');
+    expect(normalized[0]?.highlightAnchor).not.toHaveProperty('injected');
+    expect(normalized[0]?.note).toBe('note');
+  });
+
+  it('byte-bounds multi-byte history while retaining pinned records first', () => {
+    const largeText = '汉'.repeat(5000);
+    const records = Array.from({ length: 500 }, (_, index) =>
+      record({
+        id: String(index),
+        text: largeText,
+        createdAt: index,
+        isPinned: index === 0,
+        highlightAnchor: {
+          xpath: '/html[1]/body[1]/p[1]',
+          exact: largeText,
+          prefix: '中'.repeat(80),
+          suffix: '文'.repeat(80),
+        },
+      }),
+    );
+
+    const normalized = normalizeClipboardRecords(records);
+
+    expect(
+      new TextEncoder().encode(JSON.stringify(normalized)).byteLength,
+    ).toBeLessThanOrEqual(CLIPBOARD_LOCAL_BYTE_BUDGET);
+    expect(normalized.some(({ id }) => id === '0')).toBe(true);
+    expect(normalized.length).toBeLessThan(500);
   });
 
   it('groups records using local calendar days', () => {

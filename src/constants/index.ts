@@ -45,6 +45,7 @@ export const LANGUAGE_STORAGE_KEY = 'smartTabGroups.uiLanguage';
 export const STORAGE_SCHEMA_VERSION = 4;
 
 export const CLIPBOARD_HISTORY_LIMIT = 500;
+export const CLIPBOARD_LOCAL_BYTE_BUDGET = 8 * 1024 * 1024;
 export const CLIPBOARD_TEXT_LIMIT = 5000;
 export const CLIPBOARD_NOTE_LIMIT = 2000;
 export const CLIPBOARD_PAGE_TITLE_LIMIT = 500;
@@ -53,6 +54,7 @@ export const CLIPBOARD_RECORD_ID_LIMIT = 128;
 export const HIGHLIGHT_XPATH_LIMIT = 2048;
 export const HIGHLIGHT_CONTEXT_LIMIT = 80;
 export const MAX_PINNED_CLIPBOARD_RECORDS = 5;
+export const SYNC_ITEM_BYTE_BUDGET = 7_500;
 
 export const HIGHLIGHT_PALETTE: ReadonlyArray<{
   id: HighlightColor;

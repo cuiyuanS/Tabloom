@@ -11,11 +11,22 @@ import {
   addClipboardRecord,
   deleteClipboardRecord,
   getClipboardHistory,
+  getRestorableClipboardHistory,
   openClipboardSource,
   restoreClipboardRecord,
   toggleClipboardPin,
   updateClipboardNote,
 } from '../services/clipboardService';
+import {
+  addSavedTab,
+  getSavedTabs,
+  removeSavedTab,
+  updateSavedTabCompleted,
+} from '../services/savedTabService';
+import {
+  isSupportedSavedTabUrl,
+  SAVED_TAB_TITLE_LIMIT,
+} from '../newtab/savedTabLogic';
 import { getPopupState, groupCurrentWindow } from '../services/groupService';
 import { getSettings, updateSettings } from '../services/storageService';
 import type {
@@ -27,6 +38,7 @@ import { getErrorMessage } from '../utils/error';
 
 let clipboardMutationQueue: Promise<void> = Promise.resolve();
 let settingsMutationQueue: Promise<void> = Promise.resolve();
+let savedTabMutationQueue: Promise<void> = Promise.resolve();
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -89,6 +101,15 @@ function enqueueSettingsMutation<T>(action: () => Promise<T>): Promise<T> {
   return result;
 }
 
+function enqueueSavedTabMutation<T>(action: () => Promise<T>): Promise<T> {
+  const result = savedTabMutationQueue.then(action, action);
+  savedTabMutationQueue = result.then(
+    () => undefined,
+    () => undefined,
+  );
+  return result;
+}
+
 /** Validates messages before they cross the extension service boundary. */
 export function isExtensionRequest(
   message: unknown,
@@ -101,7 +122,10 @@ export function isExtensionRequest(
     case 'GET_POPUP_STATE':
     case 'GET_SETTINGS':
     case 'GET_CLIPBOARD_HISTORY':
+    case 'GET_SAVED_TABS':
       return true;
+    case 'GET_RESTORABLE_CLIPBOARD_RECORDS':
+      return isHttpUrl(message.url);
     case 'UPDATE_SETTINGS':
       return isObject(message.settings);
     case 'ADD_CLIPBOARD_RECORD':
@@ -120,6 +144,20 @@ export function isExtensionRequest(
       );
     case 'OPEN_CLIPBOARD_SOURCE':
       return isHttpUrl(message.url);
+    case 'ADD_SAVED_TAB':
+      return (
+        typeof message.title === 'string' &&
+        message.title.trim().length > 0 &&
+        message.title.trim().length <= SAVED_TAB_TITLE_LIMIT &&
+        typeof message.url === 'string' &&
+        isSupportedSavedTabUrl(message.url)
+      );
+    case 'SET_SAVED_TAB_COMPLETED':
+      return (
+        isValidRecordId(message.id) && typeof message.completed === 'boolean'
+      );
+    case 'DELETE_SAVED_TAB':
+      return isValidRecordId(message.id);
     default:
       return false;
   }
@@ -156,6 +194,12 @@ export async function handleExtensionRequest(
       case 'GET_CLIPBOARD_HISTORY':
         await clipboardMutationQueue;
         return { ok: true, data: await getClipboardHistory() };
+      case 'GET_RESTORABLE_CLIPBOARD_RECORDS':
+        await clipboardMutationQueue;
+        return {
+          ok: true,
+          data: await getRestorableClipboardHistory(request.url),
+        };
       case 'DELETE_CLIPBOARD_RECORD':
         await enqueueClipboardMutation(() => deleteClipboardRecord(request.id));
         return { ok: true, data: undefined };
@@ -181,6 +225,28 @@ export async function handleExtensionRequest(
       case 'OPEN_CLIPBOARD_SOURCE':
         await openClipboardSource(request.url);
         return { ok: true, data: undefined };
+      case 'GET_SAVED_TABS':
+        await savedTabMutationQueue;
+        return { ok: true, data: await getSavedTabs() };
+      case 'ADD_SAVED_TAB':
+        return {
+          ok: true,
+          data: await enqueueSavedTabMutation(() =>
+            addSavedTab({ title: request.title, url: request.url }),
+          ),
+        };
+      case 'SET_SAVED_TAB_COMPLETED':
+        return {
+          ok: true,
+          data: await enqueueSavedTabMutation(() =>
+            updateSavedTabCompleted(request.id, request.completed),
+          ),
+        };
+      case 'DELETE_SAVED_TAB':
+        return {
+          ok: true,
+          data: await enqueueSavedTabMutation(() => removeSavedTab(request.id)),
+        };
     }
   } catch (error: unknown) {
     return { ok: false, error: getErrorMessage(error) };

@@ -53,6 +53,13 @@ describe('extension clipboard request handler', () => {
     ).toBe(false);
     expect(
       isExtensionRequest({
+        type: 'ADD_SAVED_TAB',
+        title: 'Unsafe',
+        url: 'javascript:alert(1)',
+      }),
+    ).toBe(false);
+    expect(
+      isExtensionRequest({
         type: 'UPDATE_CLIPBOARD_NOTE',
         id: 'record-1',
         note: 'a'.repeat(2001),
@@ -68,6 +75,12 @@ describe('extension clipboard request handler', () => {
       isExtensionRequest({
         type: 'OPEN_CLIPBOARD_SOURCE',
         url: 'chrome://settings',
+      }),
+    ).toBe(false);
+    expect(
+      isExtensionRequest({
+        type: 'GET_RESTORABLE_CLIPBOARD_RECORDS',
+        url: 'javascript:alert(1)',
       }),
     ).toBe(false);
     expect(
@@ -133,6 +146,30 @@ describe('extension clipboard request handler', () => {
         clipboardEnabled: false,
         autoFreezeTabs: true,
       });
+    }
+  });
+
+  it('serializes concurrent saved-tab writes without losing either item', async () => {
+    const responses = await Promise.all([
+      handleExtensionRequest({
+        type: 'ADD_SAVED_TAB',
+        title: 'First',
+        url: 'https://example.com/first',
+      }),
+      handleExtensionRequest({
+        type: 'ADD_SAVED_TAB',
+        title: 'Second',
+        url: 'https://example.com/second',
+      }),
+    ]);
+    const savedResponse = await handleExtensionRequest({
+      type: 'GET_SAVED_TABS',
+    });
+
+    expect(responses.every((response) => response.ok)).toBe(true);
+    expect(savedResponse.ok).toBe(true);
+    if (savedResponse.ok) {
+      expect(savedResponse.data).toHaveLength(2);
     }
   });
 });

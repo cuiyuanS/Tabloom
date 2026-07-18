@@ -110,11 +110,16 @@ export type ExtensionRequest =
   | { type: 'UPDATE_SETTINGS'; settings: Partial<ExtensionSettings> }
   | { type: 'ADD_CLIPBOARD_RECORD'; record: ClipboardRecordInput }
   | { type: 'GET_CLIPBOARD_HISTORY' }
+  | { type: 'GET_RESTORABLE_CLIPBOARD_RECORDS'; url: string }
   | { type: 'DELETE_CLIPBOARD_RECORD'; id: string }
   | { type: 'RESTORE_CLIPBOARD_RECORD'; record: ClipboardRecord }
   | { type: 'TOGGLE_CLIPBOARD_PIN'; id: string }
   | { type: 'UPDATE_CLIPBOARD_NOTE'; id: string; note: string }
-  | { type: 'OPEN_CLIPBOARD_SOURCE'; url: string };
+  | { type: 'OPEN_CLIPBOARD_SOURCE'; url: string }
+  | { type: 'GET_SAVED_TABS' }
+  | { type: 'ADD_SAVED_TAB'; title: string; url: string }
+  | { type: 'SET_SAVED_TAB_COMPLETED'; id: string; completed: boolean }
+  | { type: 'DELETE_SAVED_TAB'; id: string };
 
 export type ExtensionResponse<T = undefined> =
   { ok: true; data: T } | { ok: false; error: string };

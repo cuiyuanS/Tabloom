@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_SETTINGS } from '../constants';
+import { DEFAULT_SETTINGS, SYNC_ITEM_BYTE_BUDGET } from '../constants';
 import { normalizeSettings } from './storageService';
 
 describe('settings normalization', () => {
@@ -38,5 +38,24 @@ describe('settings normalization', () => {
     expect(settings.quickLinks).toEqual([
       { id: 'docs', title: 'Docs', url: 'https://example.com/docs' },
     ]);
+  });
+
+  it('keeps multi-byte synchronized settings within the item budget', () => {
+    const settings = normalizeSettings({
+      customRules: Array.from({ length: 100 }, (_, index) => ({
+        domain: `${index}.example.com`,
+        groupName: '分组'.repeat(60),
+      })),
+      quickLinks: Array.from({ length: 50 }, (_, index) => ({
+        id: `link-${index}`,
+        title: '入口'.repeat(60),
+        url: `https://example.com/${'a'.repeat(1900)}${index}`,
+      })),
+    });
+
+    expect(
+      new TextEncoder().encode(JSON.stringify(settings)).byteLength,
+    ).toBeLessThanOrEqual(SYNC_ITEM_BYTE_BUDGET);
+    expect(settings.quickLinks.length).toBeLessThan(50);
   });
 });

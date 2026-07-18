@@ -9,7 +9,7 @@ import {
   PinOff,
   Trash2,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { groupClipboardRecords } from '../clipboard/clipboardLogic';
 import type { ClipboardMessages, AppLanguage } from '../i18n';
@@ -83,6 +83,21 @@ function HistoryCard({
   const [note, setNote] = useState(record.note ?? '');
   const [savingNote, setSavingNote] = useState(false);
 
+  useEffect(() => {
+    if (!editingNote && !savingNote) setNote(record.note ?? '');
+  }, [editingNote, record.note, savingNote]);
+
+  const toggleNoteEditor = (): void => {
+    if (savingNote) return;
+    if (editingNote) {
+      setNote(record.note ?? '');
+      setEditingNote(false);
+      return;
+    }
+    setNote(record.note ?? '');
+    setEditingNote(true);
+  };
+
   const saveNote = async (): Promise<void> => {
     setSavingNote(true);
     try {
@@ -131,7 +146,11 @@ function HistoryCard({
         <Link2 aria-hidden="true" />
       </button>
       <button
-        className={`clipboard-icon-button${record.isPinned ? 'is-pinned' : ''}`}
+        className={
+          record.isPinned
+            ? 'clipboard-icon-button is-pinned'
+            : 'clipboard-icon-button'
+        }
         type="button"
         title={
           record.isPinned ? copy.unpinRecord(source) : copy.pinRecord(source)
@@ -152,7 +171,8 @@ function HistoryCard({
         type="button"
         title={record.note ? copy.editNote(source) : copy.addNote(source)}
         aria-label={record.note ? copy.editNote(source) : copy.addNote(source)}
-        onClick={() => setEditingNote((open) => !open)}
+        disabled={savingNote}
+        onClick={toggleNoteEditor}
       >
         <MessageSquareText aria-hidden="true" />
       </button>
@@ -176,6 +196,7 @@ function HistoryCard({
             <span>{copy.noteLabel}</span>
             <textarea
               maxLength={2000}
+              disabled={savingNote}
               value={note}
               placeholder={copy.notePlaceholder}
               onChange={(event) => setNote(event.target.value)}
@@ -183,10 +204,21 @@ function HistoryCard({
           </label>
           <div className="clipboard-note-actions">
             <span>{note.length}/2000</span>
-            <button type="button" onClick={() => setNote('')}>
+            <button
+              type="button"
+              disabled={savingNote}
+              onClick={() => setNote('')}
+            >
               {copy.clearNote}
             </button>
-            <button type="button" onClick={() => setEditingNote(false)}>
+            <button
+              type="button"
+              disabled={savingNote}
+              onClick={() => {
+                setNote(record.note ?? '');
+                setEditingNote(false);
+              }}
+            >
               {copy.cancelNote}
             </button>
             <button

@@ -8,7 +8,7 @@ import {
   PinOff,
   Trash2,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { groupClipboardRecords } from '../clipboard/clipboardLogic';
 import type { NewTabMessages, AppLanguage } from '../i18n';
@@ -70,6 +70,21 @@ function ClipboardRecordCard({
   const [note, setNote] = useState(record.note ?? '');
   const [saving, setSaving] = useState(false);
 
+  useEffect(() => {
+    if (!editingNote && !saving) setNote(record.note ?? '');
+  }, [editingNote, record.note, saving]);
+
+  const toggleNoteEditor = (): void => {
+    if (saving) return;
+    if (editingNote) {
+      setNote(record.note ?? '');
+      setEditingNote(false);
+      return;
+    }
+    setNote(record.note ?? '');
+    setEditingNote(true);
+  };
+
   const save = async (): Promise<void> => {
     setSaving(true);
     try {
@@ -117,7 +132,11 @@ function ClipboardRecordCard({
           <Link2 aria-hidden="true" />
         </button>
         <button
-          className={`newtab-clipboard-action${record.isPinned ? 'is-pinned' : ''}`}
+          className={
+            record.isPinned
+              ? 'newtab-clipboard-action is-pinned'
+              : 'newtab-clipboard-action'
+          }
           type="button"
           title={
             record.isPinned ? copy.unpinRecord(source) : copy.pinRecord(source)
@@ -140,7 +159,8 @@ function ClipboardRecordCard({
           aria-label={
             record.note ? copy.editNote(source) : copy.addNote(source)
           }
-          onClick={() => setEditingNote((open) => !open)}
+          disabled={saving}
+          onClick={toggleNoteEditor}
         >
           <MessageSquareText aria-hidden="true" />
         </button>
@@ -165,6 +185,7 @@ function ClipboardRecordCard({
             <span>{copy.noteLabel}</span>
             <textarea
               maxLength={2000}
+              disabled={saving}
               value={note}
               placeholder={copy.notePlaceholder}
               onChange={(event) => setNote(event.target.value)}
@@ -172,10 +193,17 @@ function ClipboardRecordCard({
           </label>
           <div>
             <span>{note.length}/2000</span>
-            <button type="button" onClick={() => setNote('')}>
+            <button type="button" disabled={saving} onClick={() => setNote('')}>
               {copy.clearNote}
             </button>
-            <button type="button" onClick={() => setEditingNote(false)}>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => {
+                setNote(record.note ?? '');
+                setEditingNote(false);
+              }}
+            >
               {copy.cancelNote}
             </button>
             <button type="button" disabled={saving} onClick={() => void save()}>
@@ -259,7 +287,7 @@ export function ClipboardPanel({
       </header>
       <div className="newtab-clipboard-scroll">
         {loading ? (
-          <div className="newtab-clipboard-empty">Loading...</div>
+          <div className="newtab-clipboard-empty">{copy.loading}</div>
         ) : records.length === 0 ? (
           <div className="newtab-clipboard-empty">
             <ClipboardList aria-hidden="true" />

@@ -9,6 +9,7 @@ import {
   getRestorableClipboardRecords,
   isEditableElement,
   normalizeSelectedText,
+  rangeTouchesEditable,
   resolveHighlightAnchor,
 } from './contentLogic';
 
@@ -73,6 +74,42 @@ describe('selection content logic', () => {
       findTextQuoteOffsets(text, 'Read this.', 'Next: ', ' Final.'),
     ).toEqual({ start: 24, end: 34 });
     expect(findTextQuoteOffsets(text, 'Missing', '', '')).toBeNull();
+  });
+
+  it('does not guess when repeated text no longer matches its context', () => {
+    const text = 'Read this. Middle. Read this.';
+    expect(
+      findTextQuoteOffsets(text, 'Read this.', 'Missing prefix ', ' Missing'),
+    ).toBeNull();
+    expect(
+      findTextQuoteOffsets('Only this phrase.', 'this', 'Missing ', ' Missing'),
+    ).toEqual({ start: 5, end: 9 });
+    expect(
+      findTextQuoteOffsets('Repeat. Then Repeat.', 'Repeat', '', ''),
+    ).toBeNull();
+  });
+
+  it('detects a range that starts in an editable element', () => {
+    const editable = {
+      tagName: 'DIV',
+      isContentEditable: true,
+    } as unknown as HTMLElement;
+    const start = {
+      nodeType: 3,
+      parentElement: { closest: () => editable },
+    } as unknown as Node;
+    const outside = {
+      nodeType: 3,
+      parentElement: { closest: () => null },
+    } as unknown as Node;
+
+    expect(
+      rangeTouchesEditable({
+        startContainer: start,
+        endContainer: outside,
+        commonAncestorContainer: outside,
+      }),
+    ).toBe(true);
   });
 
   it('builds a clipboard payload with its highlight anchor', () => {

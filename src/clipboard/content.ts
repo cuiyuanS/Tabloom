@@ -2,35 +2,46 @@ import {
   DEFAULT_SETTINGS,
   HIGHLIGHT_PALETTE,
   LANGUAGE_STORAGE_KEY,
+  STORAGE_KEYS,
 } from '../constants';
 import type { HighlightColor } from '../types';
 import {
   addClipboardHistoryRecord,
-  getClipboardHistory,
+  getRestorableClipboardHistory,
 } from '../popup/runtimeClient';
 import {
   clampPalettePosition,
   createClipboardSelectionInput,
   createHighlightAnchor,
-  getRestorableClipboardRecords,
   getContentLanguageIsChinese,
-  isEditableElement,
   normalizeSelectedText,
+  rangeTouchesEditable,
   resolveHighlightAnchor,
 } from './contentLogic';
 
 const ROOT_ID = 'tabloom-selection-clipboard';
-const INITIALIZED_KEY = '__tabloomClipboardInitialized__';
+const LIFECYCLE_KEY = '__tabloomClipboardLifecycle__';
+const LIFECYCLE_VERSION = 1;
 const PALETTE_WIDTH = 286;
 const PALETTE_HEIGHT = 78;
+const RESTORE_RETRY_DELAYS = [0, 600, 1800, 4000] as const;
 
-let enabled = DEFAULT_SETTINGS.clipboardEnabled;
+interface ClipboardLifecycle {
+  version: number;
+  dispose: () => void;
+  isContextValid: () => boolean;
+}
+
+let enabled = false;
 let contentLanguage = navigator.language;
 let host: HTMLDivElement | null = null;
 let panel: HTMLDivElement | null = null;
 let activeRange: Range | null = null;
 let activeText = '';
 let closeTimer: number | undefined;
+let restoreGeneration = 0;
+let restoreTimers: number[] = [];
+let restoreQueue: Promise<void> = Promise.resolve();
 
 const PALETTE_STYLE = `
   :host { all: initial; position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; }
@@ -86,23 +97,6 @@ function isInsideHost(event: Event): boolean {
   return event.composedPath().some((node) => node === host);
 }
 
-function getEditableAncestor(target: EventTarget | null): Element | null {
-  if (!(target instanceof Element)) return null;
-  return target.closest(
-    'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [contenteditable="true"]',
-  );
-}
-
-function selectionIsEditable(target: EventTarget | null): boolean {
-  const editable = getEditableAncestor(target);
-  return editable
-    ? isEditableElement(
-        editable.tagName,
-        editable instanceof HTMLElement && editable.isContentEditable,
-      )
-    : false;
-}
-
 function renderNotice(message: string): void {
   const { panel: nextPanel } = createHost();
   nextPanel.className = 'notice';
@@ -147,7 +141,37 @@ function isSkippableTextNode(node: Text): boolean {
   );
 }
 
-function highlightRange(range: Range, color: string): boolean {
+function unwrapHighlightMarks(marks: readonly HTMLSpanElement[]): void {
+  for (const mark of [...marks].reverse()) {
+    const parent = mark.parentNode;
+    if (!parent) continue;
+    while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
+    mark.remove();
+  }
+}
+
+function getHighlightMarks(): HTMLSpanElement[] {
+  return [
+    ...document.querySelectorAll<HTMLSpanElement>('[data-tabloom-highlight]'),
+  ];
+}
+
+function rangeTouchesHighlight(range: Range): boolean {
+  return getHighlightMarks().some((mark) => {
+    try {
+      return range.intersectsNode(mark);
+    } catch {
+      return false;
+    }
+  });
+}
+
+function highlightRange(
+  range: Range,
+  color: string,
+  recordId?: string,
+): HTMLSpanElement[] {
+  const marks: HTMLSpanElement[] = [];
   try {
     const root = range.commonAncestorContainer;
     const nodes: Text[] = [];
@@ -175,24 +199,30 @@ function highlightRange(range: Range, color: string): boolean {
       segment.setEnd(node, end);
       const mark = document.createElement('span');
       mark.dataset.tabloomHighlight = color;
+      if (recordId) mark.dataset.tabloomHighlightId = recordId;
       mark.style.backgroundColor = color;
       mark.style.borderRadius = '2px';
       mark.style.setProperty('box-decoration-break', 'clone');
       segment.surroundContents(mark);
+      marks.push(mark);
     }
-    return nodes.length > 0;
+    return marks;
   } catch {
-    return false;
+    unwrapHighlightMarks(marks);
+    return [];
   }
+}
+
+function hasRestoredRecord(recordId: string): boolean {
+  return [
+    ...document.querySelectorAll<HTMLElement>('[data-tabloom-highlight-id]'),
+  ].some(({ dataset }) => dataset.tabloomHighlightId === recordId);
 }
 
 async function restoreStoredHighlights(): Promise<void> {
   if (!enabled) return;
   try {
-    const records = getRestorableClipboardRecords(
-      await getClipboardHistory(),
-      location.href,
-    );
+    const records = await getRestorableClipboardHistory(location.href);
     for (const record of records) {
       try {
         const anchor = record.highlightAnchor;
@@ -201,7 +231,14 @@ async function restoreStoredHighlights(): Promise<void> {
         const color = HIGHLIGHT_PALETTE.find(
           ({ id }) => id === record.color,
         )?.translucent;
-        if (range && color) highlightRange(range, color);
+        if (
+          range &&
+          color &&
+          !hasRestoredRecord(record.id) &&
+          !rangeTouchesHighlight(range)
+        ) {
+          highlightRange(range, color, record.id);
+        }
       } catch {
         // One stale anchor must not prevent the remaining records restoring.
       }
@@ -209,6 +246,26 @@ async function restoreStoredHighlights(): Promise<void> {
   } catch {
     // A page can change while history is restoring; skip until the next visit.
   }
+}
+
+function cancelRestoreAttempts(): void {
+  restoreGeneration += 1;
+  for (const timer of restoreTimers) window.clearTimeout(timer);
+  restoreTimers = [];
+}
+
+function scheduleRestoreAttempts(): void {
+  cancelRestoreAttempts();
+  const generation = restoreGeneration;
+  restoreTimers = RESTORE_RETRY_DELAYS.map((delay) =>
+    window.setTimeout(() => {
+      restoreQueue = restoreQueue.then(async () => {
+        if (enabled && generation === restoreGeneration) {
+          await restoreStoredHighlights();
+        }
+      });
+    }, delay),
+  );
 }
 
 async function copyText(text: string): Promise<boolean> {
@@ -247,25 +304,32 @@ async function completeSelection(color: HighlightColor): Promise<void> {
   )?.translucent;
   if (!colorValue) return;
   const highlightAnchor = createHighlightAnchor(range, document);
-  const highlighted = highlightRange(range, colorValue);
-  const copied = await copyText(text);
+  const copyPromise = copyText(text);
+  const marks = highlightRange(range, colorValue);
+  const savePromise = addClipboardHistoryRecord(
+    createClipboardSelectionInput(
+      text,
+      color,
+      document.title,
+      location.href,
+      highlightAnchor ?? undefined,
+    ),
+  );
+  const [copyResult, saveResult] = await Promise.allSettled([
+    copyPromise,
+    savePromise,
+  ]);
+  const copied = copyResult.status === 'fulfilled' && copyResult.value;
   let saved = false;
-  if (copied) {
-    try {
-      await addClipboardHistoryRecord(
-        createClipboardSelectionInput(
-          text,
-          color,
-          document.title,
-          location.href,
-          highlightAnchor ?? undefined,
-        ),
-      );
-      saved = true;
-    } catch {
-      saved = false;
+  if (saveResult.status === 'fulfilled') {
+    saved = true;
+    for (const mark of marks) {
+      mark.dataset.tabloomHighlightId = saveResult.value.id;
     }
+  } else {
+    unwrapHighlightMarks(marks);
   }
+  const highlighted = saved && marks.length > 0;
 
   const chinese = getLanguageIsChinese();
   const message =
@@ -281,10 +345,10 @@ async function completeSelection(color: HighlightColor): Promise<void> {
           ? chinese
             ? '已复制，但历史保存失败'
             : 'Copied, but history could not be saved'
-          : highlighted
+          : highlighted && saved
             ? chinese
-              ? '已高亮，但复制失败'
-              : 'Highlighted, but copy failed'
+              ? '已高亮并保存，但复制失败'
+              : 'Highlighted and saved, but copy failed'
             : chinese
               ? '操作未完成，请重试'
               : 'Could not complete the selection';
@@ -338,7 +402,6 @@ function handleSelection(event: MouseEvent): void {
   window.clearTimeout(closeTimer);
   const selection = window.getSelection();
   if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return;
-  if (selectionIsEditable(event.target)) return;
   const text = normalizeSelectedText(selection.toString());
   if (!text) {
     if (selection.toString().trim().length > 0) {
@@ -351,6 +414,7 @@ function handleSelection(event: MouseEvent): void {
     return;
   }
   const range = selection.getRangeAt(0).cloneRange();
+  if (rangeTouchesEditable(range) || rangeTouchesHighlight(range)) return;
   const rect = range.getBoundingClientRect();
   if (rect.width === 0 && rect.height === 0) return;
   showPalette(range, text, rect);
@@ -364,15 +428,72 @@ function handleSettingChange(
   changes: Record<string, chrome.storage.StorageChange>,
   areaName: string,
 ): void {
+  if (
+    areaName === 'local' &&
+    changes[STORAGE_KEYS.clipboardHistory] !== undefined
+  ) {
+    const nextValue: unknown = changes[STORAGE_KEYS.clipboardHistory]
+      ?.newValue as unknown;
+    const recordIds = new Set(
+      Array.isArray(nextValue)
+        ? nextValue.flatMap((candidate) => {
+            if (
+              typeof candidate === 'object' &&
+              candidate !== null &&
+              typeof (candidate as { id?: unknown }).id === 'string'
+            ) {
+              return [(candidate as { id: string }).id];
+            }
+            return [];
+          })
+        : [],
+    );
+    unwrapHighlightMarks(
+      getHighlightMarks().filter((mark) => {
+        const id = mark.dataset.tabloomHighlightId;
+        return id !== undefined && !recordIds.has(id);
+      }),
+    );
+    const restorableIds = Array.isArray(nextValue)
+      ? nextValue.flatMap((candidate) => {
+          if (typeof candidate !== 'object' || candidate === null) return [];
+          const record = candidate as {
+            id?: unknown;
+            url?: unknown;
+            highlightAnchor?: unknown;
+          };
+          return typeof record.id === 'string' &&
+            record.url === location.href &&
+            typeof record.highlightAnchor === 'object' &&
+            record.highlightAnchor !== null
+            ? [record.id]
+            : [];
+        })
+      : [];
+    if (
+      enabled &&
+      restorableIds.some((recordId) => !hasRestoredRecord(recordId))
+    ) {
+      scheduleRestoreAttempts();
+    }
+    return;
+  }
   if (areaName !== 'sync') return;
   if (changes.settings) {
     const nextSettings = changes.settings.newValue as
       { clipboardEnabled?: boolean } | undefined;
+    const wasEnabled = enabled;
     enabled =
       typeof nextSettings?.clipboardEnabled === 'boolean'
         ? nextSettings.clipboardEnabled
         : DEFAULT_SETTINGS.clipboardEnabled;
-    if (!enabled) removeHost();
+    if (!enabled) {
+      cancelRestoreAttempts();
+      removeHost();
+      unwrapHighlightMarks(getHighlightMarks());
+    } else if (!wasEnabled) {
+      scheduleRestoreAttempts();
+    }
   }
   if (changes[LANGUAGE_STORAGE_KEY]) {
     const nextLanguage = changes[LANGUAGE_STORAGE_KEY].newValue as unknown;
@@ -392,29 +513,70 @@ function initialize(): void {
         typeof settings?.clipboardEnabled === 'boolean'
           ? settings.clipboardEnabled
           : DEFAULT_SETTINGS.clipboardEnabled;
+      cancelRestoreAttempts();
+      unwrapHighlightMarks(getHighlightMarks());
       const storedLanguage = stored[LANGUAGE_STORAGE_KEY] as unknown;
       if (storedLanguage === 'en' || storedLanguage === 'zh-CN') {
         contentLanguage = storedLanguage;
       }
-      void restoreStoredHighlights();
+      if (enabled) scheduleRestoreAttempts();
     })
     .catch(() => {
       enabled = DEFAULT_SETTINGS.clipboardEnabled;
-      void restoreStoredHighlights();
+      cancelRestoreAttempts();
+      unwrapHighlightMarks(getHighlightMarks());
+      if (enabled) scheduleRestoreAttempts();
     });
 
   document.addEventListener('pointerup', handleSelection, true);
   document.addEventListener('pointerdown', dismissOnOutside, true);
   document.addEventListener('scroll', removeHost, true);
   window.addEventListener('resize', removeHost);
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') removeHost();
-  });
+  document.addEventListener('keydown', dismissOnEscape);
   chrome.storage.onChanged.addListener(handleSettingChange);
 }
 
-const contentWindow = window as Window & { [INITIALIZED_KEY]?: boolean };
-if (contentWindow[INITIALIZED_KEY] !== true) {
-  contentWindow[INITIALIZED_KEY] = true;
+function dismissOnEscape(event: KeyboardEvent): void {
+  if (event.key === 'Escape') removeHost();
+}
+
+function isExtensionContextValid(): boolean {
+  try {
+    return Boolean(chrome.runtime.id && chrome.runtime.getManifest());
+  } catch {
+    return false;
+  }
+}
+
+function dispose(): void {
+  cancelRestoreAttempts();
+  window.clearTimeout(closeTimer);
+  removeHost();
+  document.removeEventListener('pointerup', handleSelection, true);
+  document.removeEventListener('pointerdown', dismissOnOutside, true);
+  document.removeEventListener('scroll', removeHost, true);
+  window.removeEventListener('resize', removeHost);
+  document.removeEventListener('keydown', dismissOnEscape);
+  try {
+    chrome.storage.onChanged.removeListener(handleSettingChange);
+  } catch {
+    // The old extension context can already be invalid during an update.
+  }
+}
+
+const contentWindow = window as Window & {
+  [LIFECYCLE_KEY]?: ClipboardLifecycle;
+};
+const previousLifecycle = contentWindow[LIFECYCLE_KEY];
+const alreadyInitialized =
+  previousLifecycle?.version === LIFECYCLE_VERSION &&
+  previousLifecycle.isContextValid();
+if (!alreadyInitialized) {
+  previousLifecycle?.dispose();
   initialize();
+  contentWindow[LIFECYCLE_KEY] = {
+    version: LIFECYCLE_VERSION,
+    dispose,
+    isContextValid: isExtensionContextValid,
+  };
 }

@@ -7,6 +7,7 @@ import type {
   GroupingSummary,
   PopupState,
 } from '../types';
+import type { SavedTab } from '../newtab/types';
 
 /** Sends a type-safe request to the extension service worker. */
 async function sendMessage<T>(request: ExtensionRequest): Promise<T> {
@@ -56,6 +57,16 @@ export async function getClipboardHistory(): Promise<ClipboardRecord[]> {
   return sendMessage<ClipboardRecord[]>({ type: 'GET_CLIPBOARD_HISTORY' });
 }
 
+/** Reads only the bounded records restorable on one exact source URL. */
+export async function getRestorableClipboardHistory(
+  url: string,
+): Promise<ClipboardRecord[]> {
+  return sendMessage<ClipboardRecord[]>({
+    type: 'GET_RESTORABLE_CLIPBOARD_RECORDS',
+    url,
+  });
+}
+
 /** Deletes one clipboard history record. */
 export async function deleteClipboardHistoryRecord(id: string): Promise<void> {
   return sendMessage<void>({ type: 'DELETE_CLIPBOARD_RECORD', id });
@@ -90,4 +101,34 @@ export async function updateClipboardHistoryNote(
 /** Focuses or opens the source page for a clipboard record. */
 export async function openClipboardHistorySource(url: string): Promise<void> {
   return sendMessage<void>({ type: 'OPEN_CLIPBOARD_SOURCE', url });
+}
+
+/** Reads canonical synchronized saved tabs after queued mutations finish. */
+export async function getSavedTabs(): Promise<SavedTab[]> {
+  return sendMessage<SavedTab[]>({ type: 'GET_SAVED_TABS' });
+}
+
+/** Adds one tab to the synchronized saved queue. */
+export async function addSavedTab(
+  title: string,
+  url: string,
+): Promise<SavedTab[]> {
+  return sendMessage<SavedTab[]>({ type: 'ADD_SAVED_TAB', title, url });
+}
+
+/** Moves one saved tab between the queue and archive. */
+export async function setSavedTabCompleted(
+  id: string,
+  completed: boolean,
+): Promise<SavedTab[]> {
+  return sendMessage<SavedTab[]>({
+    type: 'SET_SAVED_TAB_COMPLETED',
+    id,
+    completed,
+  });
+}
+
+/** Deletes one synchronized saved tab. */
+export async function deleteSavedTab(id: string): Promise<SavedTab[]> {
+  return sendMessage<SavedTab[]>({ type: 'DELETE_SAVED_TAB', id });
 }

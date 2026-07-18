@@ -6,7 +6,9 @@ import {
   formatClipboardRecordWithSource,
   type ClipboardExportFormat,
 } from '../clipboard/clipboardActions';
+import { normalizeClipboardRecords } from '../clipboard/clipboardLogic';
 import { downloadClipboardExport } from '../clipboard/downloadClipboardExport';
+import { STORAGE_KEYS } from '../constants';
 import {
   deleteClipboardHistoryRecord,
   getClipboardHistory as fetchClipboardHistory,
@@ -139,6 +141,24 @@ export function usePopupController(copy: PopupMessages, language: AppLanguage) {
     showNotice,
   ]);
 
+  useEffect(() => {
+    const handleClipboardChange = (
+      changes: Record<string, chrome.storage.StorageChange>,
+      areaName: string,
+    ): void => {
+      if (areaName !== 'local' || !changes[STORAGE_KEYS.clipboardHistory]) {
+        return;
+      }
+      setClipboardRecords(
+        normalizeClipboardRecords(
+          changes[STORAGE_KEYS.clipboardHistory]?.newValue,
+        ),
+      );
+    };
+    chrome.storage.onChanged.addListener(handleClipboardChange);
+    return () => chrome.storage.onChanged.removeListener(handleClipboardChange);
+  }, [setClipboardRecords]);
+
   const groupTabs = useCallback(async (): Promise<void> => {
     setGrouping(true);
     try {
@@ -203,17 +223,14 @@ export function usePopupController(copy: PopupMessages, language: AppLanguage) {
       setPendingUndo(record);
       try {
         await deleteClipboardHistoryRecord(recordId);
+        await refreshClipboardHistory();
         showNotice('success', copy.clipboard.deleted, {
           label: copy.clipboard.undo,
           onAction: () => {
             void (async () => {
               try {
                 await restoreClipboardHistoryRecord(record);
-                setClipboardRecords(
-                  [...previousRecords].sort(
-                    (left, right) => right.createdAt - left.createdAt,
-                  ),
-                );
+                await refreshClipboardHistory();
                 setPendingUndo(null);
                 showNotice('success', copy.clipboard.restored);
               } catch {
@@ -232,6 +249,7 @@ export function usePopupController(copy: PopupMessages, language: AppLanguage) {
       clipboardRecords,
       copy.clipboard,
       copy.saveSettingError,
+      refreshClipboardHistory,
       setClipboardRecords,
       setPendingUndo,
       showNotice,

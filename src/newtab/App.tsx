@@ -30,6 +30,8 @@ import {
   type ClipboardExportFormat,
 } from '../clipboard/clipboardActions';
 import { downloadClipboardExport } from '../clipboard/downloadClipboardExport';
+import { normalizeClipboardRecords } from '../clipboard/clipboardLogic';
+import { STORAGE_KEYS } from '../constants';
 import { useLanguage } from '../hooks/useLanguage';
 import { useTheme } from '../hooks/useTheme';
 import { getLocalizedGroupDomain, getLocalizedGroupTitle } from '../i18n';
@@ -146,7 +148,6 @@ export function App(): React.JSX.Element {
       }
       try {
         setSnapshot(await newTabService.getNewTabSnapshot());
-        await loadClipboard();
       } catch {
         setToast({
           id: Date.now(),
@@ -157,12 +158,13 @@ export function App(): React.JSX.Element {
         setLoading(false);
       }
     },
-    [copy.loadError, loadClipboard],
+    [copy.loadError],
   );
 
   useEffect(() => {
     void load();
-  }, [load]);
+    void loadClipboard();
+  }, [load, loadClipboard]);
 
   useEffect(() => {
     const handleSettingsChange = (
@@ -182,31 +184,30 @@ export function App(): React.JSX.Element {
     return () => chrome.storage.onChanged.removeListener(handleSettingsChange);
   }, []);
 
+  useEffect(() => {
+    const handleClipboardChange = (
+      changes: Record<string, chrome.storage.StorageChange>,
+      areaName: string,
+    ): void => {
+      if (areaName !== 'local' || !changes[STORAGE_KEYS.clipboardHistory]) {
+        return;
+      }
+      setClipboardRecords(
+        normalizeClipboardRecords(
+          changes[STORAGE_KEYS.clipboardHistory]?.newValue,
+        ),
+      );
+    };
+    chrome.storage.onChanged.addListener(handleClipboardChange);
+    return () => chrome.storage.onChanged.removeListener(handleClipboardChange);
+  }, []);
+
   const deleteClipboardRecord = useCallback(
     async (record: ClipboardRecord): Promise<void> => {
       const previous = clipboardRecords;
       setClipboardRecords(previous.filter(({ id }) => id !== record.id));
       try {
         await deleteClipboardHistoryRecord(record.id);
-        setToast({
-          id: Date.now(),
-          message: copy.clipboard.deleted,
-          tone: 'success',
-          action: {
-            label: copy.clipboard.undo,
-            onAction: () => {
-              void (async () => {
-                await restoreClipboardHistoryRecord(record);
-                setClipboardRecords(previous);
-                setToast({
-                  id: Date.now(),
-                  message: copy.clipboard.restored,
-                  tone: 'success',
-                });
-              })();
-            },
-          },
-        });
       } catch {
         setClipboardRecords(previous);
         setToast({
@@ -214,7 +215,44 @@ export function App(): React.JSX.Element {
           message: copy.actionError,
           tone: 'error',
         });
+        return;
       }
+      try {
+        setClipboardRecords(await getClipboardHistory());
+      } catch {
+        // The local storage listener still receives the authoritative mutation.
+      }
+      setToast({
+        id: Date.now(),
+        message: copy.clipboard.deleted,
+        tone: 'success',
+        action: {
+          label: copy.clipboard.undo,
+          onAction: () => {
+            void (async () => {
+              try {
+                await restoreClipboardHistoryRecord(record);
+                try {
+                  setClipboardRecords(await getClipboardHistory());
+                } catch {
+                  // The local storage listener still receives the restored record.
+                }
+                setToast({
+                  id: Date.now(),
+                  message: copy.clipboard.restored,
+                  tone: 'success',
+                });
+              } catch {
+                setToast({
+                  id: Date.now(),
+                  message: copy.actionError,
+                  tone: 'error',
+                });
+              }
+            })();
+          },
+        },
+      });
     },
     [clipboardRecords, copy.actionError, copy.clipboard],
   );
@@ -707,7 +745,7 @@ export function App(): React.JSX.Element {
       {toast !== null ? (
         <div
           className={`dashboard-toast ${toast.tone}`}
-          role="status"
+          role={toast.tone === 'error' ? 'alert' : 'status'}
           key={toast.id}
         >
           {toast.tone === 'success' ? <Check /> : <CircleX />}

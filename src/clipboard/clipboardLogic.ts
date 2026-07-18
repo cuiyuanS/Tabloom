@@ -1,5 +1,6 @@
 import {
   CLIPBOARD_HISTORY_LIMIT,
+  CLIPBOARD_LOCAL_BYTE_BUDGET,
   CLIPBOARD_NOTE_LIMIT,
   CLIPBOARD_PAGE_TITLE_LIMIT,
   CLIPBOARD_RECORD_ID_LIMIT,
@@ -110,9 +111,13 @@ export function createClipboardRecord(
 
 /** Checks whether unknown storage data is a complete clipboard record. */
 export function isClipboardRecord(value: unknown): value is ClipboardRecord {
-  if (typeof value !== 'object' || value === null) return false;
+  return toCanonicalClipboardRecord(value) !== null;
+}
+
+function toCanonicalClipboardRecord(value: unknown): ClipboardRecord | null {
+  if (typeof value !== 'object' || value === null) return null;
   const record = value as Partial<ClipboardRecord>;
-  return (
+  const valid =
     typeof record.id === 'string' &&
     record.id.length > 0 &&
     record.id.length <= CLIPBOARD_RECORD_ID_LIMIT &&
@@ -133,27 +138,67 @@ export function isClipboardRecord(value: unknown): value is ClipboardRecord {
       (typeof record.note === 'string' &&
         record.note.trim().length <= CLIPBOARD_NOTE_LIMIT)) &&
     (record.highlightAnchor === undefined ||
-      isHighlightAnchor(record.highlightAnchor))
-  );
+      isHighlightAnchor(record.highlightAnchor));
+  if (!valid) return null;
+
+  const note = record.note?.trim();
+  const anchor = record.highlightAnchor;
+  return {
+    id: record.id as string,
+    text: normalizeText(record.text as string),
+    color: record.color as ClipboardRecord['color'],
+    pageTitle: normalizeText(record.pageTitle as string),
+    url: record.url as string,
+    isPinned: record.isPinned === true,
+    createdAt: record.createdAt as number,
+    ...(note ? { note } : {}),
+    ...(anchor
+      ? {
+          highlightAnchor: {
+            xpath: anchor.xpath,
+            exact: anchor.exact,
+            prefix: anchor.prefix,
+            suffix: anchor.suffix,
+          },
+        }
+      : {}),
+  };
 }
 
 /** Filters, sorts, and caps persisted clipboard history. */
 export function normalizeClipboardRecords(value: unknown): ClipboardRecord[] {
   if (!Array.isArray(value)) return [];
-  return value
-    .filter(isClipboardRecord)
-    .sort((left, right) => right.createdAt - left.createdAt)
-    .slice(0, CLIPBOARD_HISTORY_LIMIT)
-    .map((record) => {
-      const note = record.note?.trim();
-      const normalized: ClipboardRecord = {
-        ...record,
-        isPinned: record.isPinned === true,
-      };
-      if (note) normalized.note = note;
-      else delete normalized.note;
-      return normalized;
-    });
+  const seen = new Set<string>();
+  const candidates = value
+    .flatMap((candidate) => {
+      const record = toCanonicalClipboardRecord(candidate);
+      if (!record || seen.has(record.id)) return [];
+      seen.add(record.id);
+      return [record];
+    })
+    .sort(
+      (left, right) =>
+        Number(right.isPinned) - Number(left.isPinned) ||
+        right.createdAt - left.createdAt,
+    );
+  const selected: ClipboardRecord[] = [];
+  let byteLength = 2;
+  for (const record of candidates) {
+    const recordBytes = new TextEncoder().encode(
+      JSON.stringify(record),
+    ).byteLength;
+    const separatorBytes = selected.length > 0 ? 1 : 0;
+    if (
+      byteLength + separatorBytes + recordBytes >
+      CLIPBOARD_LOCAL_BYTE_BUDGET
+    ) {
+      continue;
+    }
+    selected.push(record);
+    byteLength += separatorBytes + recordBytes;
+    if (selected.length >= CLIPBOARD_HISTORY_LIMIT) break;
+  }
+  return selected.sort((left, right) => right.createdAt - left.createdAt);
 }
 
 /** Groups clipboard records by local calendar day, newest first. */

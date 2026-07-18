@@ -35,6 +35,23 @@ export async function getClipboardHistory(): Promise<ClipboardRecord[]> {
   }
 }
 
+/** Reads at most 50 anchored records for one exact page URL. */
+export async function getRestorableClipboardHistory(
+  url: string,
+): Promise<ClipboardRecord[]> {
+  if (url.length > CLIPBOARD_URL_LIMIT) return [];
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return [];
+  } catch {
+    return [];
+  }
+  return (await getClipboardHistory())
+    .filter((record) => record.url === url && record.highlightAnchor)
+    .sort((left, right) => left.createdAt - right.createdAt)
+    .slice(-50);
+}
+
 /** Validates and appends a page selection to local clipboard history. */
 export async function addClipboardRecord(
   input: ClipboardRecordInput,
@@ -197,6 +214,7 @@ export async function openClipboardSource(url: string): Promise<void> {
 
 export const clipboardService = {
   getClipboardHistory,
+  getRestorableClipboardHistory,
   addClipboardRecord,
   deleteClipboardRecord,
   restoreClipboardRecord,

@@ -108,14 +108,18 @@ export function findTextQuoteOffsets(
   if (exact.length === 0) return null;
   let fromIndex = 0;
   let firstMatch: TextQuoteOffsets | null = null;
+  let matchCount = 0;
+  const hasContext = prefix.length > 0 || suffix.length > 0;
   while (fromIndex <= text.length) {
     const start = text.indexOf(exact, fromIndex);
     if (start < 0) break;
     const match = { start, end: start + exact.length };
     firstMatch ??= match;
+    matchCount += 1;
     const before = text.slice(0, start);
     const after = text.slice(match.end);
     if (
+      hasContext &&
       (prefix.length === 0 || before.endsWith(prefix)) &&
       (suffix.length === 0 || after.startsWith(suffix))
     ) {
@@ -123,7 +127,40 @@ export function findTextQuoteOffsets(
     }
     fromIndex = start + Math.max(1, exact.length);
   }
-  return firstMatch;
+  return matchCount === 1 ? firstMatch : null;
+}
+
+function getEditableAncestor(node: Node): Element | null {
+  const element =
+    node.nodeType === 1 ? (node as Element) : (node.parentElement ?? null);
+  return (
+    element?.closest(
+      'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [contenteditable="true"]',
+    ) ?? null
+  );
+}
+
+/** Rejects selections that start, end, or are wholly rooted in editable UI. */
+export function rangeTouchesEditable(
+  range: Pick<
+    Range,
+    'startContainer' | 'endContainer' | 'commonAncestorContainer'
+  >,
+): boolean {
+  return [
+    range.startContainer,
+    range.endContainer,
+    range.commonAncestorContainer,
+  ].some((node) => {
+    const editable = getEditableAncestor(node);
+    return editable
+      ? isEditableElement(
+          editable.tagName,
+          'isContentEditable' in editable &&
+            editable.isContentEditable === true,
+        )
+      : false;
+  });
 }
 
 function collectTextSegments(root: Element): TextNodeSegment[] {

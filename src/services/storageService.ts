@@ -2,6 +2,7 @@ import {
   DEFAULT_SETTINGS,
   STORAGE_KEYS,
   STORAGE_SCHEMA_VERSION,
+  SYNC_ITEM_BYTE_BUDGET,
 } from '../constants';
 import type { ExtensionSettings, GroupingSummary } from '../types';
 import { normalizeError } from '../utils/error';
@@ -46,6 +47,41 @@ function isHttpUrl(value: string): boolean {
   }
 }
 
+function getSerializedByteLength(value: unknown): number {
+  return new TextEncoder().encode(JSON.stringify(value)).byteLength;
+}
+
+function trimSettingsToSyncBudget(
+  settings: ExtensionSettings,
+): ExtensionSettings {
+  const trimmed: ExtensionSettings = {
+    ...settings,
+    ignoredDomains: [...settings.ignoredDomains],
+    blockedDomains: [...settings.blockedDomains],
+    customRules: settings.customRules.map((rule) => ({ ...rule })),
+    quickLinks: settings.quickLinks.map((link) => ({ ...link })),
+  };
+  const collections = [
+    trimmed.quickLinks,
+    trimmed.customRules,
+    trimmed.blockedDomains,
+    trimmed.ignoredDomains,
+  ] as Array<unknown[]>;
+
+  while (getSerializedByteLength(trimmed) > SYNC_ITEM_BYTE_BUDGET) {
+    const candidate = collections
+      .filter((collection) => collection.length > 0)
+      .sort((left, right) => {
+        const leftSize = getSerializedByteLength(left.at(-1));
+        const rightSize = getSerializedByteLength(right.at(-1));
+        return rightSize - leftSize;
+      })[0];
+    if (!candidate) break;
+    candidate.pop();
+  }
+  return trimmed;
+}
+
 /** Converts untrusted synchronized data into bounded extension settings. */
 export function normalizeSettings(value: unknown): ExtensionSettings {
   const settings = isObject(value) ? value : {};
@@ -85,7 +121,7 @@ export function normalizeSettings(value: unknown): ExtensionSettings {
         })
         .slice(0, MAX_QUICK_LINKS)
     : DEFAULT_SETTINGS.quickLinks.map((link) => ({ ...link }));
-  return {
+  return trimSettingsToSyncBudget({
     collapseGroups: booleanOrDefault(
       settings.collapseGroups,
       DEFAULT_SETTINGS.collapseGroups,
@@ -119,7 +155,7 @@ export function normalizeSettings(value: unknown): ExtensionSettings {
       settings.clipboardEnabled,
       DEFAULT_SETTINGS.clipboardEnabled,
     ),
-  };
+  });
 }
 
 /** Reads extension settings from synchronized Chrome storage with defaults applied. */

@@ -163,6 +163,7 @@ export interface NewTabMessages {
     today: string;
     yesterday: string;
     empty: string;
+    loading: string;
     openRecord: (title: string) => string;
     deleteRecord: (title: string) => string;
     deleted: string;
@@ -419,6 +420,7 @@ const EN_MESSAGES: Messages = {
       today: 'Today',
       yesterday: 'Yesterday',
       empty: 'Your saved selections will appear here.',
+      loading: 'Loading clipboard history...',
       openRecord: (title) => `Open source page ${title}`,
       deleteRecord: (title) => `Delete selection from ${title}`,
       deleted: 'Selection deleted',
@@ -672,6 +674,7 @@ const ZH_MESSAGES: Messages = {
       today: '今天',
       yesterday: '昨天',
       empty: '保存过的划词会显示在这里。',
+      loading: '正在加载剪切板历史...',
       openRecord: (title) => `打开来源网页 ${title}`,
       deleteRecord: (title) => `删除来自 ${title} 的划词`,
       deleted: '已删除划词',

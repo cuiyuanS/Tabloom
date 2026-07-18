@@ -6,6 +6,7 @@ import {
   addClipboardRecord,
   deleteClipboardRecord,
   getClipboardHistory,
+  getRestorableClipboardHistory,
   openClipboardSource,
   restoreClipboardRecord,
   toggleClipboardPin,
@@ -92,6 +93,36 @@ describe('clipboard service', () => {
     ]);
   });
 
+  it('returns only the newest 50 anchored records for an exact URL', async () => {
+    const anchor = {
+      xpath: '/html[1]/body[1]/p[1]',
+      exact: 'A useful sentence.',
+      prefix: '',
+      suffix: '',
+    };
+    storage[STORAGE_KEYS.clipboardHistory] = [
+      ...Array.from({ length: 60 }, (_, index) =>
+        record({
+          id: `target-${index}`,
+          createdAt: index,
+          highlightAnchor: anchor,
+        }),
+      ),
+      record({
+        id: 'other-url',
+        url: `${SOURCE_URL}?other=true`,
+        highlightAnchor: anchor,
+      }),
+      record({ id: 'no-anchor' }),
+    ];
+
+    const restorable = await getRestorableClipboardHistory(SOURCE_URL);
+
+    expect(restorable).toHaveLength(50);
+    expect(restorable[0]?.id).toBe('target-10');
+    expect(restorable.at(-1)?.id).toBe('target-59');
+  });
+
   it('deletes and restores a record without duplicating its id', async () => {
     storage[STORAGE_KEYS.clipboardHistory] = [
       record({ id: 'keep', createdAt: 200 }),
@@ -107,6 +138,17 @@ describe('clipboard service', () => {
       'keep',
       'restore',
     ]);
+  });
+
+  it('strips unknown fields when restoring a record', async () => {
+    const restored = {
+      ...record({ id: 'canonical' }),
+      injected: 'must not persist',
+    } as ClipboardRecord;
+
+    await restoreClipboardRecord(restored);
+
+    expect((await getClipboardHistory())[0]).not.toHaveProperty('injected');
   });
 
   it('focuses an existing exact URL before creating a tab', async () => {

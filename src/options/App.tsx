@@ -10,14 +10,15 @@ import {
   Tags,
   Trash2,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { useLanguage } from '../hooks/useLanguage';
 import { useTheme } from '../hooks/useTheme';
 import type { OptionsMessages } from '../i18n';
+import { STORAGE_KEYS } from '../constants';
 import { updateExtensionSettings } from '../popup/runtimeClient';
-import { getSettings } from '../services/storageService';
+import { getSettings, normalizeSettings } from '../services/storageService';
 import type {
   AccentTheme,
   CustomRule,
@@ -29,9 +30,14 @@ import {
   normalizeCustomRule,
   normalizeDomainInput,
 } from './ruleLogic';
+import {
+  createSettingsPatch,
+  mergeSettingsPreservingDirtyFields,
+} from './settingsDraftLogic';
 
 type DomainListKey = 'ignoredDomains' | 'blockedDomains';
 type Notice = 'saved' | 'error' | null;
+const MAX_SAVE_RETRIES = 2;
 
 /** Renders the synchronized domain rule management page. */
 export function App(): React.JSX.Element {
@@ -41,9 +47,19 @@ export function App(): React.JSX.Element {
   const [savedSettings, setSavedSettings] = useState<ExtensionSettings | null>(
     null,
   );
-  const [draft, setDraft] = useState<ExtensionSettings | null>(null);
+  const [draft, setDraftState] = useState<ExtensionSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<Notice>(null);
+  const [retryAttempt, setRetryAttempt] = useState(0);
+  const savedSettingsRef = useRef<ExtensionSettings | null>(null);
+  const draftRef = useRef<ExtensionSettings | null>(null);
+  const saveInFlight = useRef(false);
+  const setDraft = useCallback<
+    React.Dispatch<React.SetStateAction<ExtensionSettings | null>>
+  >((nextDraft) => {
+    setRetryAttempt(0);
+    setDraftState(nextDraft);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -51,6 +67,8 @@ export function App(): React.JSX.Element {
       try {
         const settings = await getSettings();
         if (!active) return;
+        savedSettingsRef.current = settings;
+        draftRef.current = settings;
         setSavedSettings(settings);
         setDraft(settings);
       } catch {
@@ -63,7 +81,41 @@ export function App(): React.JSX.Element {
     return () => {
       active = false;
     };
-  }, []);
+  }, [setDraft]);
+
+  useEffect(() => {
+    draftRef.current = draft;
+  }, [draft]);
+
+  useEffect(() => {
+    const handleSettingsChange = (
+      changes: Record<string, chrome.storage.StorageChange>,
+      areaName: string,
+    ): void => {
+      if (
+        areaName !== 'sync' ||
+        changes[STORAGE_KEYS.settings]?.newValue === undefined
+      )
+        return;
+      const external = normalizeSettings(
+        changes[STORAGE_KEYS.settings]?.newValue,
+      );
+      const base = savedSettingsRef.current;
+      const current = draftRef.current;
+      if (base === null || current === null) return;
+      const nextDraft = mergeSettingsPreservingDirtyFields(
+        base,
+        current,
+        external,
+      );
+      savedSettingsRef.current = external;
+      draftRef.current = nextDraft;
+      setSavedSettings(external);
+      setDraft(nextDraft);
+    };
+    chrome.storage.onChanged.addListener(handleSettingsChange);
+    return () => chrome.storage.onChanged.removeListener(handleSettingsChange);
+  }, [setDraft]);
 
   const dirty = useMemo(
     () =>
@@ -78,33 +130,49 @@ export function App(): React.JSX.Element {
   }, [dirty]);
 
   const save = useCallback(async (): Promise<void> => {
-    if (draft === null || !dirty) return;
+    if (
+      draft === null ||
+      savedSettings === null ||
+      !dirty ||
+      saveInFlight.current
+    ) {
+      return;
+    }
+    const requestDraft = draft;
+    const patch = createSettingsPatch(savedSettings, requestDraft);
+    if (Object.keys(patch).length === 0) return;
+    saveInFlight.current = true;
     setNotice(null);
     try {
-      const settings = await updateExtensionSettings({
-        ignoredDomains: draft.ignoredDomains,
-        blockedDomains: draft.blockedDomains,
-        customRules: draft.customRules,
-        themeMode: draft.themeMode,
-        accentTheme: draft.accentTheme,
-        clipboardEnabled: draft.clipboardEnabled,
-        collapseGroups: draft.collapseGroups,
-        autoGroupNewTabs: draft.autoGroupNewTabs,
-        autoFreezeTabs: draft.autoFreezeTabs,
-      });
+      const settings = await updateExtensionSettings(patch);
+      const current = draftRef.current ?? requestDraft;
+      const nextDraft = mergeSettingsPreservingDirtyFields(
+        requestDraft,
+        current,
+        settings,
+      );
+      savedSettingsRef.current = settings;
+      draftRef.current = nextDraft;
       setSavedSettings(settings);
-      setDraft(settings);
+      setDraft(nextDraft);
+      setRetryAttempt(0);
       setNotice('saved');
     } catch {
       setNotice('error');
+      setRetryAttempt((attempt) =>
+        attempt < MAX_SAVE_RETRIES ? attempt + 1 : attempt,
+      );
+    } finally {
+      saveInFlight.current = false;
     }
-  }, [draft, dirty]);
+  }, [draft, dirty, savedSettings, setDraft]);
 
   useEffect(() => {
     if (!dirty) return undefined;
-    const timer = window.setTimeout(() => void save(), 250);
+    const delay = retryAttempt === 0 ? 250 : 500 * 2 ** (retryAttempt - 1);
+    const timer = window.setTimeout(() => void save(), delay);
     return () => window.clearTimeout(timer);
-  }, [dirty, save]);
+  }, [dirty, retryAttempt, save]);
 
   if (loading) {
     return (

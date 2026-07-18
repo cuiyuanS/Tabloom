@@ -3,10 +3,18 @@ import type { QuickLink } from '../types';
 import { countDuplicateTabs, groupDashboardTabs } from '../newtab/newTabLogic';
 import { extractHostname } from '../utils/domain';
 import { normalizeError } from '../utils/error';
-import { updateExtensionSettings } from '../popup/runtimeClient';
+import {
+  addSavedTab,
+  deleteSavedTab as deleteSavedTabRequest,
+  getSavedTabs,
+  setSavedTabCompleted as setSavedTabCompletedRequest,
+  updateExtensionSettings,
+} from '../popup/runtimeClient';
+import {
+  isSupportedSavedTabUrl,
+  SAVED_TAB_TITLE_LIMIT,
+} from '../newtab/savedTabLogic';
 import { getSettings } from './storageService';
-
-const SAVED_TABS_KEY = 'smartTabGroups.savedTabs.v1';
 
 /** Loads all open web tabs and synchronized saved items for the new-tab dashboard. */
 export async function getNewTabSnapshot(): Promise<NewTabSnapshot> {
@@ -151,21 +159,11 @@ export async function closeExtraNewTabs(): Promise<number> {
 /** Saves a tab to synchronized storage, then closes the open tab. */
 export async function saveTabForLater(tab: DashboardTab): Promise<void> {
   try {
-    const savedTabs = await getSavedTabs();
-    const existing = savedTabs.find(
-      (item) => item.url === tab.url && !item.completed,
+    const title = (tab.title.trim() || tab.hostname || tab.url).slice(
+      0,
+      SAVED_TAB_TITLE_LIMIT,
     );
-    if (existing === undefined) {
-      savedTabs.unshift({
-        id: crypto.randomUUID(),
-        title: tab.title || tab.url,
-        url: tab.url,
-        savedAt: new Date().toISOString(),
-        completedAt: null,
-        completed: false,
-      });
-      await setSavedTabs(savedTabs);
-    }
+    await addSavedTab(title, tab.url);
     await closeDashboardTabs([tab.id]);
   } catch (error: unknown) {
     throw normalizeError(error, 'SAVE_FOR_LATER_FAILED');
@@ -178,17 +176,7 @@ export async function setSavedTabCompleted(
   completed: boolean,
 ): Promise<void> {
   try {
-    const savedTabs = await getSavedTabs();
-    const next = savedTabs.map((tab) =>
-      tab.id === id
-        ? {
-            ...tab,
-            completed,
-            completedAt: completed ? new Date().toISOString() : null,
-          }
-        : tab,
-    );
-    await setSavedTabs(next);
+    await setSavedTabCompletedRequest(id, completed);
   } catch (error: unknown) {
     throw normalizeError(error, 'SAVED_TAB_UPDATE_FAILED');
   }
@@ -197,6 +185,7 @@ export async function setSavedTabCompleted(
 /** Opens an archived item and restores it to the active saved queue. */
 export async function restoreSavedTab(tab: SavedTab): Promise<void> {
   try {
+    if (!isSupportedSavedTabUrl(tab.url)) throw new Error('Invalid saved URL.');
     await chrome.tabs.create({ url: tab.url, active: true });
     await setSavedTabCompleted(tab.id, false);
   } catch (error: unknown) {
@@ -207,6 +196,7 @@ export async function restoreSavedTab(tab: SavedTab): Promise<void> {
 /** Opens a saved URL in a new active Chrome tab. */
 export async function openSavedTab(tab: SavedTab): Promise<void> {
   try {
+    if (!isSupportedSavedTabUrl(tab.url)) throw new Error('Invalid saved URL.');
     await chrome.tabs.create({ url: tab.url, active: true });
   } catch (error: unknown) {
     throw normalizeError(error, 'SAVED_TAB_OPEN_FAILED');
@@ -216,24 +206,10 @@ export async function openSavedTab(tab: SavedTab): Promise<void> {
 /** Permanently removes one saved item from synchronized storage. */
 export async function deleteSavedTab(id: string): Promise<void> {
   try {
-    const savedTabs = await getSavedTabs();
-    await setSavedTabs(savedTabs.filter((tab) => tab.id !== id));
+    await deleteSavedTabRequest(id);
   } catch (error: unknown) {
     throw normalizeError(error, 'SAVED_TAB_DELETE_FAILED');
   }
-}
-
-async function getSavedTabs(): Promise<SavedTab[]> {
-  const stored = await chrome.storage.sync.get(SAVED_TABS_KEY);
-  const candidate: unknown = stored[SAVED_TABS_KEY];
-  if (!Array.isArray(candidate)) {
-    return [];
-  }
-  return candidate.filter(isSavedTab);
-}
-
-async function setSavedTabs(tabs: readonly SavedTab[]): Promise<void> {
-  await chrome.storage.sync.set({ [SAVED_TABS_KEY]: [...tabs] });
 }
 
 function toDashboardTab(tab: chrome.tabs.Tab): DashboardTab[] {
@@ -275,21 +251,6 @@ function getOwnNewTabIds(tabs: readonly chrome.tabs.Tab[]): number[] {
 function isOwnNewTab(tab: chrome.tabs.Tab): boolean {
   const ownUrl = chrome.runtime.getURL('newtab.html');
   return tab.url === 'chrome://newtab/' || tab.url?.startsWith(ownUrl) === true;
-}
-
-function isSavedTab(value: unknown): value is SavedTab {
-  if (typeof value !== 'object' || value === null) {
-    return false;
-  }
-  const record = value as Record<string, unknown>;
-  return (
-    typeof record.id === 'string' &&
-    typeof record.title === 'string' &&
-    typeof record.url === 'string' &&
-    typeof record.savedAt === 'string' &&
-    (typeof record.completedAt === 'string' || record.completedAt === null) &&
-    typeof record.completed === 'boolean'
-  );
 }
 
 export const newTabService = {
