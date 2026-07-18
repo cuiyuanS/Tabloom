@@ -13,7 +13,11 @@
     "test:watch": "vitest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "generate:icons": "node scripts/generate-icons.mjs"
+    "generate:icons": "node scripts/generate-icons.mjs",
+    "store:capture": "node scripts/capture-store-screenshots.mjs",
+    "store:render": "node scripts/render-store-assets.mjs",
+    "store:assets": "npm run store:capture && npm run store:render",
+    "release:validate": "node scripts/validate-release.mjs"
   },
   "dependencies": {
     "@radix-ui/react-switch": "^1.1.3",
@@ -41,6 +45,7 @@
     "eslint-plugin-react-hooks": "^5.1.0",
     "eslint-plugin-react-refresh": "^0.4.16",
     "globals": "^15.14.0",
+    "playwright-core": "^1.61.1",
     "postcss": "^8.4.49",
     "prettier": "^3.4.2",
     "prettier-plugin-tailwindcss": "^0.6.9",
