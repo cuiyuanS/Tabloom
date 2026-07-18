@@ -238,7 +238,7 @@ export function App() {
 
       <footer className="app-footer">
         <span>{copy.appName}</span>
-        <span>v0.1.1</span>
+        <span>v0.1.2</span>
       </footer>
 
       {notice ? (
