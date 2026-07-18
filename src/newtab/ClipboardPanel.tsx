@@ -1,11 +1,14 @@
 import {
   ClipboardList,
   Copy,
-  ExternalLink,
+  Download,
+  Link2,
+  MessageSquareText,
   Pin,
   PinOff,
   Trash2,
 } from 'lucide-react';
+import { useState } from 'react';
 
 import { groupClipboardRecords } from '../clipboard/clipboardLogic';
 import type { NewTabMessages, AppLanguage } from '../i18n';
@@ -19,7 +22,10 @@ interface ClipboardPanelProps {
   onOpen: (record: ClipboardRecord) => void;
   onDelete: (record: ClipboardRecord) => void;
   onCopy: (record: ClipboardRecord) => void;
+  onCopyWithSource: (record: ClipboardRecord) => void;
   onTogglePin: (record: ClipboardRecord) => void;
+  onSaveNote: (id: string, note: string) => Promise<void>;
+  onExport: (format: 'markdown' | 'json') => void;
 }
 
 function sourceLabel(record: ClipboardRecord): string {
@@ -46,22 +52,149 @@ function formatDate(timestamp: number, language: AppLanguage): string {
   }).format(timestamp);
 }
 
+function ClipboardRecordCard({
+  copy,
+  language,
+  record,
+  onOpen,
+  onDelete,
+  onCopy,
+  onCopyWithSource,
+  onTogglePin,
+  onSaveNote,
+}: Omit<ClipboardPanelProps, 'records' | 'loading' | 'onExport'> & {
+  record: ClipboardRecord;
+}): React.JSX.Element {
+  const source = sourceLabel(record);
+  const [editingNote, setEditingNote] = useState(false);
+  const [note, setNote] = useState(record.note ?? '');
+  const [saving, setSaving] = useState(false);
+
+  const save = async (): Promise<void> => {
+    setSaving(true);
+    try {
+      await onSaveNote(record.id, note);
+      setEditingNote(false);
+    } catch {
+      // The parent reports the localized error toast.
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <article
+      className={`newtab-clipboard-record clipboard-color-${record.color}`}
+    >
+      <button
+        className="newtab-clipboard-main"
+        type="button"
+        title={copy.openRecord(source)}
+        onClick={() => onOpen(record)}
+      >
+        <span>{record.text}</span>
+        <small>
+          {source} · {formatTime(record.createdAt, language)}
+        </small>
+      </button>
+      <div className="newtab-clipboard-actions">
+        <button
+          className="newtab-clipboard-action"
+          type="button"
+          title={copy.copyRecord(source)}
+          aria-label={copy.copyRecord(source)}
+          onClick={() => onCopy(record)}
+        >
+          <Copy aria-hidden="true" />
+        </button>
+        <button
+          className="newtab-clipboard-action"
+          type="button"
+          title={copy.copyWithSource(source)}
+          aria-label={copy.copyWithSource(source)}
+          onClick={() => onCopyWithSource(record)}
+        >
+          <Link2 aria-hidden="true" />
+        </button>
+        <button
+          className={`newtab-clipboard-action${record.isPinned ? 'is-pinned' : ''}`}
+          type="button"
+          title={
+            record.isPinned ? copy.unpinRecord(source) : copy.pinRecord(source)
+          }
+          aria-label={
+            record.isPinned ? copy.unpinRecord(source) : copy.pinRecord(source)
+          }
+          onClick={() => onTogglePin(record)}
+        >
+          {record.isPinned ? (
+            <PinOff aria-hidden="true" />
+          ) : (
+            <Pin aria-hidden="true" />
+          )}
+        </button>
+        <button
+          className="newtab-clipboard-action"
+          type="button"
+          title={record.note ? copy.editNote(source) : copy.addNote(source)}
+          aria-label={
+            record.note ? copy.editNote(source) : copy.addNote(source)
+          }
+          onClick={() => setEditingNote((open) => !open)}
+        >
+          <MessageSquareText aria-hidden="true" />
+        </button>
+        <button
+          className="newtab-clipboard-action danger"
+          type="button"
+          title={copy.deleteRecord(source)}
+          aria-label={copy.deleteRecord(source)}
+          onClick={() => onDelete(record)}
+        >
+          <Trash2 aria-hidden="true" />
+        </button>
+      </div>
+      {record.note && !editingNote ? (
+        <p className="newtab-clipboard-note">
+          <strong>{copy.noteLabel}:</strong> {record.note}
+        </p>
+      ) : null}
+      {editingNote ? (
+        <div className="newtab-clipboard-note-editor">
+          <label>
+            <span>{copy.noteLabel}</span>
+            <textarea
+              maxLength={2000}
+              value={note}
+              placeholder={copy.notePlaceholder}
+              onChange={(event) => setNote(event.target.value)}
+            />
+          </label>
+          <div>
+            <span>{note.length}/2000</span>
+            <button type="button" onClick={() => setNote('')}>
+              {copy.clearNote}
+            </button>
+            <button type="button" onClick={() => setEditingNote(false)}>
+              {copy.cancelNote}
+            </button>
+            <button type="button" disabled={saving} onClick={() => void save()}>
+              {copy.saveNote}
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </article>
+  );
+}
+
 function DateGroup({
   copy,
   group,
   language,
-  onOpen,
-  onDelete,
-  onCopy,
-  onTogglePin,
-}: {
-  copy: NewTabMessages['clipboard'];
+  ...actions
+}: Omit<ClipboardPanelProps, 'records' | 'loading' | 'onExport'> & {
   group: ClipboardDateGroup;
-  language: AppLanguage;
-  onOpen: (record: ClipboardRecord) => void;
-  onDelete: (record: ClipboardRecord) => void;
-  onCopy: (record: ClipboardRecord) => void;
-  onTogglePin: (record: ClipboardRecord) => void;
 }): React.JSX.Element {
   return (
     <section className="newtab-clipboard-date-group">
@@ -74,75 +207,15 @@ function DateGroup({
               ? copy.yesterday
               : formatDate(group.date, language)}
       </h3>
-      {group.records.map((record) => {
-        const source = sourceLabel(record);
-        return (
-          <article
-            className={`newtab-clipboard-record clipboard-color-${record.color}`}
-            key={record.id}
-          >
-            <button
-              className="newtab-clipboard-main"
-              type="button"
-              title={copy.openRecord(source)}
-              onClick={() => onOpen(record)}
-            >
-              <span>{record.text}</span>
-              <small>
-                {source} · {formatTime(record.createdAt, language)}
-              </small>
-            </button>
-            <button
-              className="newtab-clipboard-action"
-              type="button"
-              title={copy.copyRecord(source)}
-              aria-label={copy.copyRecord(source)}
-              onClick={() => onCopy(record)}
-            >
-              <Copy aria-hidden="true" />
-            </button>
-            <button
-              className={`newtab-clipboard-action${record.isPinned ? 'is-pinned' : ''}`}
-              type="button"
-              title={
-                record.isPinned
-                  ? copy.unpinRecord(source)
-                  : copy.pinRecord(source)
-              }
-              aria-label={
-                record.isPinned
-                  ? copy.unpinRecord(source)
-                  : copy.pinRecord(source)
-              }
-              onClick={() => onTogglePin(record)}
-            >
-              {record.isPinned ? (
-                <PinOff aria-hidden="true" />
-              ) : (
-                <Pin aria-hidden="true" />
-              )}
-            </button>
-            <button
-              className="newtab-clipboard-action"
-              type="button"
-              title={copy.openRecord(source)}
-              aria-label={copy.openRecord(source)}
-              onClick={() => onOpen(record)}
-            >
-              <ExternalLink aria-hidden="true" />
-            </button>
-            <button
-              className="newtab-clipboard-action danger"
-              type="button"
-              title={copy.deleteRecord(source)}
-              aria-label={copy.deleteRecord(source)}
-              onClick={() => onDelete(record)}
-            >
-              <Trash2 aria-hidden="true" />
-            </button>
-          </article>
-        );
-      })}
+      {group.records.map((record) => (
+        <ClipboardRecordCard
+          {...actions}
+          copy={copy}
+          key={record.id}
+          language={language}
+          record={record}
+        />
+      ))}
     </section>
   );
 }
@@ -153,10 +226,8 @@ export function ClipboardPanel({
   language,
   records,
   loading,
-  onOpen,
-  onDelete,
-  onCopy,
-  onTogglePin,
+  onExport,
+  ...actions
 }: ClipboardPanelProps): React.JSX.Element {
   const groups = groupClipboardRecords(
     records.filter((record) => !record.isPinned),
@@ -172,7 +243,19 @@ export function ClipboardPanel({
           <span className="eyebrow">{copy.title}</span>
           <h2 id="newtab-clipboard-title">{copy.count(records.length)}</h2>
         </div>
-        <ClipboardList aria-hidden="true" />
+        <details className="newtab-clipboard-export">
+          <summary title={copy.exportTitle} aria-label={copy.exportTitle}>
+            <Download aria-hidden="true" />
+          </summary>
+          <div>
+            <button type="button" onClick={() => onExport('markdown')}>
+              {copy.exportMarkdown}
+            </button>
+            <button type="button" onClick={() => onExport('json')}>
+              {copy.exportJson}
+            </button>
+          </div>
+        </details>
       </header>
       <div className="newtab-clipboard-scroll">
         {loading ? (
@@ -186,6 +269,7 @@ export function ClipboardPanel({
           <>
             {pinnedRecords.length > 0 ? (
               <DateGroup
+                {...actions}
                 copy={copy}
                 group={{
                   key: 'pinned',
@@ -194,22 +278,15 @@ export function ClipboardPanel({
                   records: pinnedRecords,
                 }}
                 language={language}
-                onCopy={onCopy}
-                onDelete={onDelete}
-                onOpen={onOpen}
-                onTogglePin={onTogglePin}
               />
             ) : null}
             {groups.map((group) => (
               <DateGroup
+                {...actions}
                 copy={copy}
                 group={group}
                 key={group.key}
                 language={language}
-                onCopy={onCopy}
-                onDelete={onDelete}
-                onOpen={onOpen}
-                onTogglePin={onTogglePin}
               />
             ))}
           </>

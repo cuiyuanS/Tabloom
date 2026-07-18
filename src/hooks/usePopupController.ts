@@ -3,6 +3,11 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useClipboardStore } from '../popup/clipboardStore';
 import { copyClipboardText } from '../clipboard/copyText';
 import {
+  formatClipboardRecordWithSource,
+  type ClipboardExportFormat,
+} from '../clipboard/clipboardActions';
+import { downloadClipboardExport } from '../clipboard/downloadClipboardExport';
+import {
   deleteClipboardHistoryRecord,
   getClipboardHistory as fetchClipboardHistory,
   getPopupState,
@@ -10,16 +15,18 @@ import {
   openClipboardHistorySource,
   restoreClipboardHistoryRecord,
   toggleClipboardHistoryPin,
+  updateClipboardHistoryNote,
 } from '../popup/runtimeClient';
 import { DEFAULT_POPUP_SETTINGS, usePopupStore } from '../popup/store';
 import { updateSettings } from '../services/storageService';
 import type { PopupMessages } from '../i18n';
+import type { AppLanguage } from '../i18n';
 import type { PopupSettings } from '../popup/types';
 
 const NOTICE_DURATION_MS = 2800;
 
 /** Coordinates popup data, clipboard history, settings, and background requests. */
-export function usePopupController(copy: PopupMessages) {
+export function usePopupController(copy: PopupMessages, language: AppLanguage) {
   const stats = usePopupStore((state) => state.stats);
   const settings = usePopupStore((state) => state.settings);
   const isLoading = usePopupStore((state) => state.isLoading);
@@ -254,6 +261,45 @@ export function usePopupController(copy: PopupMessages) {
     [copy.clipboard, showNotice],
   );
 
+  const copyClipboardRecordWithSource = useCallback(
+    async (record: (typeof clipboardRecords)[number]): Promise<void> => {
+      try {
+        await copyClipboardText(
+          formatClipboardRecordWithSource(record, language),
+        );
+        showNotice('success', copy.clipboard.sourceCopied);
+      } catch {
+        showNotice('error', copy.clipboard.copyFailed);
+      }
+    },
+    [copy.clipboard, language, showNotice],
+  );
+
+  const saveClipboardNote = useCallback(
+    async (recordId: string, note: string): Promise<void> => {
+      try {
+        setClipboardRecords(await updateClipboardHistoryNote(recordId, note));
+        showNotice('success', copy.clipboard.noteSaved);
+      } catch {
+        showNotice('error', copy.clipboard.noteError);
+        throw new Error('Unable to save clipboard note.');
+      }
+    },
+    [copy.clipboard, setClipboardRecords, showNotice],
+  );
+
+  const exportClipboard = useCallback(
+    (format: ClipboardExportFormat): void => {
+      try {
+        downloadClipboardExport(clipboardRecords, format, language);
+        showNotice('success', copy.clipboard.exportSuccess);
+      } catch {
+        showNotice('error', copy.clipboard.exportError);
+      }
+    },
+    [clipboardRecords, copy.clipboard, language, showNotice],
+  );
+
   const toggleClipboardPinRecord = useCallback(
     async (recordId: string): Promise<void> => {
       try {
@@ -292,6 +338,9 @@ export function usePopupController(copy: PopupMessages) {
     deleteClipboardRecord,
     openClipboardRecord,
     copyClipboardRecord,
+    copyClipboardRecordWithSource,
+    saveClipboardNote,
+    exportClipboard,
     toggleClipboardPinRecord,
     setClipboardView,
     setPanelView,

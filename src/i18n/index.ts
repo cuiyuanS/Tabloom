@@ -25,8 +25,24 @@ export interface ClipboardMessages {
   copyFailed: string;
   pinnedTitle: string;
   copyRecord: (title: string) => string;
+  copyWithSource: (title: string) => string;
   pinRecord: (title: string) => string;
   unpinRecord: (title: string) => string;
+  editNote: (title: string) => string;
+  addNote: (title: string) => string;
+  noteLabel: string;
+  notePlaceholder: string;
+  saveNote: string;
+  cancelNote: string;
+  clearNote: string;
+  noteSaved: string;
+  noteError: string;
+  sourceCopied: string;
+  exportTitle: string;
+  exportMarkdown: string;
+  exportJson: string;
+  exportSuccess: string;
+  exportError: string;
 }
 
 export interface PopupMessages {
@@ -156,8 +172,24 @@ export interface NewTabMessages {
     copyFailed: string;
     pinnedTitle: string;
     copyRecord: (title: string) => string;
+    copyWithSource: (title: string) => string;
     pinRecord: (title: string) => string;
     unpinRecord: (title: string) => string;
+    editNote: (title: string) => string;
+    addNote: (title: string) => string;
+    noteLabel: string;
+    notePlaceholder: string;
+    saveNote: string;
+    cancelNote: string;
+    clearNote: string;
+    noteSaved: string;
+    noteError: string;
+    sourceCopied: string;
+    exportTitle: string;
+    exportMarkdown: string;
+    exportJson: string;
+    exportSuccess: string;
+    exportError: string;
     loadError: string;
   };
 }
@@ -275,8 +307,24 @@ const EN_MESSAGES: Messages = {
       copyFailed: 'Unable to copy this selection.',
       pinnedTitle: 'Pinned selections',
       copyRecord: (title) => `Copy selection from ${title}`,
+      copyWithSource: (title) => `Copy selection with source from ${title}`,
       pinRecord: (title) => `Pin selection from ${title}`,
       unpinRecord: (title) => `Unpin selection from ${title}`,
+      editNote: (title) => `Edit note for selection from ${title}`,
+      addNote: (title) => `Add note to selection from ${title}`,
+      noteLabel: 'Note',
+      notePlaceholder: 'Add a private note (optional)',
+      saveNote: 'Save note',
+      cancelNote: 'Cancel editing note',
+      clearNote: 'Clear note',
+      noteSaved: 'Note saved',
+      noteError: 'Unable to save this note.',
+      sourceCopied: 'Selection and source copied',
+      exportTitle: 'Export clipboard',
+      exportMarkdown: 'Download Markdown',
+      exportJson: 'Download JSON backup',
+      exportSuccess: 'Clipboard export downloaded',
+      exportError: 'Unable to export clipboard history.',
       historyLoadError: 'Unable to load clipboard history.',
       openError: 'Unable to open the source page.',
     },
@@ -380,8 +428,24 @@ const EN_MESSAGES: Messages = {
       copyFailed: 'Unable to copy this selection.',
       pinnedTitle: 'Pinned selections',
       copyRecord: (title) => `Copy selection from ${title}`,
+      copyWithSource: (title) => `Copy selection with source from ${title}`,
       pinRecord: (title) => `Pin selection from ${title}`,
       unpinRecord: (title) => `Unpin selection from ${title}`,
+      editNote: (title) => `Edit note for selection from ${title}`,
+      addNote: (title) => `Add note to selection from ${title}`,
+      noteLabel: 'Note',
+      notePlaceholder: 'Add a private note (optional)',
+      saveNote: 'Save note',
+      cancelNote: 'Cancel editing note',
+      clearNote: 'Clear note',
+      noteSaved: 'Note saved',
+      noteError: 'Unable to save this note.',
+      sourceCopied: 'Selection and source copied',
+      exportTitle: 'Export clipboard',
+      exportMarkdown: 'Download Markdown',
+      exportJson: 'Download JSON backup',
+      exportSuccess: 'Clipboard export downloaded',
+      exportError: 'Unable to export clipboard history.',
       loadError: 'Unable to load clipboard history.',
     },
   },
@@ -497,8 +561,24 @@ const ZH_MESSAGES: Messages = {
       copyFailed: '复制失败，请重试。',
       pinnedTitle: '置顶划词',
       copyRecord: (title) => `复制来自 ${title} 的划词`,
+      copyWithSource: (title) => `复制来自 ${title} 的划词和来源`,
       pinRecord: (title) => `置顶来自 ${title} 的划词`,
       unpinRecord: (title) => `取消置顶来自 ${title} 的划词`,
+      editNote: (title) => `编辑来自 ${title} 的划词备注`,
+      addNote: (title) => `给来自 ${title} 的划词添加备注`,
+      noteLabel: '备注',
+      notePlaceholder: '添加私密备注（可选）',
+      saveNote: '保存备注',
+      cancelNote: '取消编辑备注',
+      clearNote: '清除备注',
+      noteSaved: '备注已保存',
+      noteError: '无法保存备注，请重试。',
+      sourceCopied: '划词和来源已复制',
+      exportTitle: '导出剪切板',
+      exportMarkdown: '下载 Markdown',
+      exportJson: '下载 JSON 备份',
+      exportSuccess: '剪切板导出已下载',
+      exportError: '无法导出剪切板历史。',
       historyLoadError: '无法加载剪切板历史。',
       openError: '无法打开来源网页。',
     },
@@ -601,8 +681,24 @@ const ZH_MESSAGES: Messages = {
       copyFailed: '复制失败，请重试。',
       pinnedTitle: '置顶划词',
       copyRecord: (title) => `复制来自 ${title} 的划词`,
+      copyWithSource: (title) => `复制来自 ${title} 的划词和来源`,
       pinRecord: (title) => `置顶来自 ${title} 的划词`,
       unpinRecord: (title) => `取消置顶来自 ${title} 的划词`,
+      editNote: (title) => `编辑来自 ${title} 的划词备注`,
+      addNote: (title) => `给来自 ${title} 的划词添加备注`,
+      noteLabel: '备注',
+      notePlaceholder: '添加私密备注（可选）',
+      saveNote: '保存备注',
+      cancelNote: '取消编辑备注',
+      clearNote: '清除备注',
+      noteSaved: '备注已保存',
+      noteError: '无法保存备注，请重试。',
+      sourceCopied: '划词和来源已复制',
+      exportTitle: '导出剪切板',
+      exportMarkdown: '下载 Markdown',
+      exportJson: '下载 JSON 备份',
+      exportSuccess: '剪切板导出已下载',
+      exportError: '无法导出剪切板历史。',
       loadError: '无法加载剪切板历史。',
     },
   },

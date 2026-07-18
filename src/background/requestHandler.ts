@@ -2,6 +2,7 @@ import {
   createClipboardRecord,
   isClipboardRecord,
 } from '../clipboard/clipboardLogic';
+import { CLIPBOARD_NOTE_LIMIT } from '../constants';
 import {
   addClipboardRecord,
   deleteClipboardRecord,
@@ -92,7 +93,7 @@ export function isExtensionRequest(
         typeof message.id === 'string' &&
         message.id.trim().length > 0 &&
         typeof message.note === 'string' &&
-        message.note.trim().length <= 2000
+        message.note.trim().length <= CLIPBOARD_NOTE_LIMIT
       );
     case 'OPEN_CLIPBOARD_SOURCE':
       return isHttpUrl(message.url);

@@ -34,10 +34,13 @@ export function App() {
     deleteClipboardRecord,
     openClipboardRecord,
     copyClipboardRecord,
+    copyClipboardRecordWithSource,
+    saveClipboardNote,
+    exportClipboard,
     toggleClipboardPinRecord,
     panelView,
     setPanelView,
-  } = usePopupController(copy);
+  } = usePopupController(copy, language);
   const hasTabs = stats.tabCount > 0;
   const panelTabs = getVisiblePanelTabs(settings.clipboardEnabled);
 
@@ -133,7 +136,12 @@ export function App() {
           onOpen={(url) => void openClipboardRecord(url)}
           onDelete={(id) => void deleteClipboardRecord(id)}
           onCopy={(record) => void copyClipboardRecord(record)}
+          onCopyWithSource={(record) =>
+            void copyClipboardRecordWithSource(record)
+          }
           onTogglePin={(record) => void toggleClipboardPinRecord(record.id)}
+          onSaveNote={saveClipboardNote}
+          onExport={exportClipboard}
         />
       ) : (
         <>

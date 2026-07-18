@@ -1,12 +1,15 @@
 import {
   ClipboardList,
   Copy,
-  ExternalLink,
+  Download,
+  Link2,
   LoaderCircle,
+  MessageSquareText,
   Pin,
   PinOff,
   Trash2,
 } from 'lucide-react';
+import { useState } from 'react';
 
 import { groupClipboardRecords } from '../clipboard/clipboardLogic';
 import type { ClipboardMessages, AppLanguage } from '../i18n';
@@ -24,7 +27,10 @@ interface ClipboardHistoryProps {
   onOpen: (url: string) => void;
   onDelete: (id: string) => void;
   onCopy: (record: ClipboardRecord) => void;
+  onCopyWithSource: (record: ClipboardRecord) => void;
   onTogglePin: (record: ClipboardRecord) => void;
+  onSaveNote: (id: string, note: string) => Promise<void>;
+  onExport: (format: 'markdown' | 'json') => void;
 }
 
 function getSourceLabel(record: ClipboardRecord): string {
@@ -58,7 +64,9 @@ function HistoryCard({
   onOpen,
   onDelete,
   onCopy,
+  onCopyWithSource,
   onTogglePin,
+  onSaveNote,
 }: {
   copy: ClipboardMessages;
   language: AppLanguage;
@@ -66,9 +74,27 @@ function HistoryCard({
   onOpen: (url: string) => void;
   onDelete: (id: string) => void;
   onCopy: (record: ClipboardRecord) => void;
+  onCopyWithSource: (record: ClipboardRecord) => void;
   onTogglePin: (record: ClipboardRecord) => void;
-}) {
+  onSaveNote: (id: string, note: string) => Promise<void>;
+}): React.JSX.Element {
   const source = getSourceLabel(record);
+  const [editingNote, setEditingNote] = useState(false);
+  const [note, setNote] = useState(record.note ?? '');
+  const [savingNote, setSavingNote] = useState(false);
+
+  const saveNote = async (): Promise<void> => {
+    setSavingNote(true);
+    try {
+      await onSaveNote(record.id, note);
+      setEditingNote(false);
+    } catch {
+      // The controller reports the localized failure notice.
+    } finally {
+      setSavingNote(false);
+    }
+  };
+
   return (
     <article className={`clipboard-card clipboard-color-${record.color}`}>
       <button
@@ -96,6 +122,15 @@ function HistoryCard({
         <Copy aria-hidden="true" />
       </button>
       <button
+        className="clipboard-icon-button"
+        type="button"
+        title={copy.copyWithSource(source)}
+        aria-label={copy.copyWithSource(source)}
+        onClick={() => onCopyWithSource(record)}
+      >
+        <Link2 aria-hidden="true" />
+      </button>
+      <button
         className={`clipboard-icon-button${record.isPinned ? 'is-pinned' : ''}`}
         type="button"
         title={
@@ -115,11 +150,11 @@ function HistoryCard({
       <button
         className="clipboard-icon-button"
         type="button"
-        title={copy.openRecord(source)}
-        aria-label={copy.openRecord(source)}
-        onClick={() => onOpen(record.url)}
+        title={record.note ? copy.editNote(source) : copy.addNote(source)}
+        aria-label={record.note ? copy.editNote(source) : copy.addNote(source)}
+        onClick={() => setEditingNote((open) => !open)}
       >
-        <ExternalLink aria-hidden="true" />
+        <MessageSquareText aria-hidden="true" />
       </button>
       <button
         className="clipboard-icon-button clipboard-delete-button"
@@ -130,6 +165,40 @@ function HistoryCard({
       >
         <Trash2 aria-hidden="true" />
       </button>
+      {record.note && !editingNote ? (
+        <p className="clipboard-note">
+          <strong>{copy.noteLabel}:</strong> {record.note}
+        </p>
+      ) : null}
+      {editingNote ? (
+        <div className="clipboard-note-editor">
+          <label>
+            <span>{copy.noteLabel}</span>
+            <textarea
+              maxLength={2000}
+              value={note}
+              placeholder={copy.notePlaceholder}
+              onChange={(event) => setNote(event.target.value)}
+            />
+          </label>
+          <div className="clipboard-note-actions">
+            <span>{note.length}/2000</span>
+            <button type="button" onClick={() => setNote('')}>
+              {copy.clearNote}
+            </button>
+            <button type="button" onClick={() => setEditingNote(false)}>
+              {copy.cancelNote}
+            </button>
+            <button
+              type="button"
+              disabled={savingNote}
+              onClick={() => void saveNote()}
+            >
+              {copy.saveNote}
+            </button>
+          </div>
+        </div>
+      ) : null}
     </article>
   );
 }
@@ -141,7 +210,9 @@ function DateGroups({
   onOpen,
   onDelete,
   onCopy,
+  onCopyWithSource,
   onTogglePin,
+  onSaveNote,
 }: {
   copy: ClipboardMessages;
   language: AppLanguage;
@@ -149,18 +220,22 @@ function DateGroups({
   onOpen: (url: string) => void;
   onDelete: (id: string) => void;
   onCopy: (record: ClipboardRecord) => void;
+  onCopyWithSource: (record: ClipboardRecord) => void;
   onTogglePin: (record: ClipboardRecord) => void;
-}) {
+  onSaveNote: (id: string, note: string) => Promise<void>;
+}): React.JSX.Element {
   return (
     <div className="clipboard-groups">
       {groups.map((group) => (
         <section className="clipboard-date-group" key={group.key}>
           <h3>
-            {group.kind === 'today'
-              ? copy.today
-              : group.kind === 'yesterday'
-                ? copy.yesterday
-                : formatDate(group.date, language)}
+            {group.key === 'pinned'
+              ? copy.pinnedTitle
+              : group.kind === 'today'
+                ? copy.today
+                : group.kind === 'yesterday'
+                  ? copy.yesterday
+                  : formatDate(group.date, language)}
           </h3>
           <div className="clipboard-record-list">
             {group.records.map((record) => (
@@ -168,11 +243,13 @@ function DateGroups({
                 copy={copy}
                 key={record.id}
                 language={language}
+                onCopy={onCopy}
+                onCopyWithSource={onCopyWithSource}
                 onDelete={onDelete}
                 onOpen={onOpen}
-                record={record}
-                onCopy={onCopy}
+                onSaveNote={onSaveNote}
                 onTogglePin={onTogglePin}
+                record={record}
               />
             ))}
           </div>
@@ -193,8 +270,25 @@ export function ClipboardHistory({
   onOpen,
   onDelete,
   onCopy,
+  onCopyWithSource,
   onTogglePin,
-}: ClipboardHistoryProps) {
+  onSaveNote,
+  onExport,
+}: ClipboardHistoryProps): React.JSX.Element {
+  const renderGroups = (groups: ClipboardDateGroup[]) => (
+    <DateGroups
+      copy={copy}
+      groups={groups}
+      language={language}
+      onCopy={onCopy}
+      onCopyWithSource={onCopyWithSource}
+      onDelete={onDelete}
+      onOpen={onOpen}
+      onSaveNote={onSaveNote}
+      onTogglePin={onTogglePin}
+    />
+  );
+
   if (view === 'history') {
     return (
       <section
@@ -206,6 +300,19 @@ export function ClipboardHistory({
             <h2 id="clipboard-history-title">{copy.historyTitle}</h2>
             <span>{copy.recordCount(records.length)}</span>
           </div>
+          <details className="clipboard-export-menu">
+            <summary title={copy.exportTitle} aria-label={copy.exportTitle}>
+              <Download aria-hidden="true" />
+            </summary>
+            <div>
+              <button type="button" onClick={() => onExport('markdown')}>
+                {copy.exportMarkdown}
+              </button>
+              <button type="button" onClick={() => onExport('json')}>
+                {copy.exportJson}
+              </button>
+            </div>
+          </details>
         </header>
         {isLoading ? (
           <div className="clipboard-empty-state">
@@ -218,38 +325,21 @@ export function ClipboardHistory({
           </div>
         ) : (
           <div className="clipboard-history-scroll">
-            {records.some((record) => record.isPinned) ? (
-              <section className="clipboard-date-group clipboard-pinned-group">
-                <h3>{copy.pinnedTitle}</h3>
-                <div className="clipboard-record-list">
-                  {records
-                    .filter((record) => record.isPinned)
-                    .map((record) => (
-                      <HistoryCard
-                        copy={copy}
-                        key={record.id}
-                        language={language}
-                        onCopy={onCopy}
-                        onDelete={onDelete}
-                        onOpen={onOpen}
-                        onTogglePin={onTogglePin}
-                        record={record}
-                      />
-                    ))}
-                </div>
-              </section>
-            ) : null}
-            <DateGroups
-              copy={copy}
-              groups={groupClipboardRecords(
+            {records.some((record) => record.isPinned)
+              ? renderGroups([
+                  {
+                    key: 'pinned',
+                    kind: 'date',
+                    date: records[0]?.createdAt ?? 0,
+                    records: records.filter((record) => record.isPinned),
+                  },
+                ])
+              : null}
+            {renderGroups(
+              groupClipboardRecords(
                 records.filter((record) => !record.isPinned),
-              )}
-              language={language}
-              onCopy={onCopy}
-              onDelete={onDelete}
-              onOpen={onOpen}
-              onTogglePin={onTogglePin}
-            />
+              ),
+            )}
           </div>
         )}
       </section>
@@ -285,15 +375,7 @@ export function ClipboardHistory({
           <span>{copy.empty}</span>
         </div>
       ) : (
-        <DateGroups
-          copy={copy}
-          groups={groupClipboardRecords(recentRecords)}
-          language={language}
-          onDelete={onDelete}
-          onOpen={onOpen}
-          onCopy={onCopy}
-          onTogglePin={onTogglePin}
-        />
+        renderGroups(groupClipboardRecords(recentRecords))
       )}
     </section>
   );

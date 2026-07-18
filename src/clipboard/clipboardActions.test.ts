@@ -60,6 +60,14 @@ describe('clipboard copy and export actions', () => {
     expect(markdown).toContain('<https://example.com/article>');
   });
 
+  it('does not allow URL delimiters to break a Markdown link', () => {
+    const markdown = serializeClipboardMarkdown(
+      [record({ url: 'https://example.com/?next=%3E&value=1' })],
+      'en',
+    );
+    expect(markdown).toContain('<https://example.com/?next=%3E&amp;value=1>');
+  });
+
   it('exports complete versioned JSON and stable filenames', () => {
     const item = record({
       note: 'Private note',

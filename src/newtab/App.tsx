@@ -25,6 +25,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { copyClipboardText } from '../clipboard/copyText';
+import {
+  formatClipboardRecordWithSource,
+  type ClipboardExportFormat,
+} from '../clipboard/clipboardActions';
+import { downloadClipboardExport } from '../clipboard/downloadClipboardExport';
 import { useLanguage } from '../hooks/useLanguage';
 import { useTheme } from '../hooks/useTheme';
 import { getLocalizedGroupDomain, getLocalizedGroupTitle } from '../i18n';
@@ -37,6 +42,7 @@ import {
   openClipboardHistorySource,
   restoreClipboardHistoryRecord,
   toggleClipboardHistoryPin,
+  updateClipboardHistoryNote,
 } from '../popup/runtimeClient';
 import type { ClipboardRecord } from '../types';
 import { filterSavedTabs } from './newTabLogic';
@@ -242,6 +248,69 @@ export function App(): React.JSX.Element {
       }
     },
     [copy.clipboard],
+  );
+
+  const copyClipboardRecordWithSource = useCallback(
+    async (record: ClipboardRecord): Promise<void> => {
+      try {
+        await copyClipboardText(
+          formatClipboardRecordWithSource(record, language),
+        );
+        setToast({
+          id: Date.now(),
+          message: copy.clipboard.sourceCopied,
+          tone: 'success',
+        });
+      } catch {
+        setToast({
+          id: Date.now(),
+          message: copy.clipboard.copyFailed,
+          tone: 'error',
+        });
+      }
+    },
+    [copy.clipboard, language],
+  );
+
+  const saveClipboardNote = useCallback(
+    async (recordId: string, note: string): Promise<void> => {
+      try {
+        setClipboardRecords(await updateClipboardHistoryNote(recordId, note));
+        setToast({
+          id: Date.now(),
+          message: copy.clipboard.noteSaved,
+          tone: 'success',
+        });
+      } catch {
+        setToast({
+          id: Date.now(),
+          message: copy.clipboard.noteError,
+          tone: 'error',
+        });
+        throw new Error('Unable to save clipboard note.');
+      }
+    },
+    [copy.clipboard],
+  );
+
+  const exportClipboard = useCallback(
+    (format: ClipboardExportFormat): void => {
+      try {
+        downloadClipboardExport(clipboardRecords, format, language);
+        setToast({
+          id: Date.now(),
+          message: copy.clipboard.exportSuccess,
+          tone: 'success',
+        });
+      } catch {
+        setToast({
+          id: Date.now(),
+          message: copy.clipboard.exportError,
+          tone: 'error',
+        });
+      }
+    },
+    [clipboardRecords, copy.clipboard, language],
   );
 
   const toggleClipboardPinRecord = useCallback(
@@ -582,7 +651,12 @@ export function App(): React.JSX.Element {
             onOpen={(record) => void openClipboardRecord(record)}
             onDelete={(record) => void deleteClipboardRecord(record)}
             onCopy={(record) => void copyClipboardRecord(record)}
+            onCopyWithSource={(record) =>
+              void copyClipboardRecordWithSource(record)
+            }
             onTogglePin={(record) => void toggleClipboardPinRecord(record)}
+            onSaveNote={saveClipboardNote}
+            onExport={exportClipboard}
           />
         ) : null}
         <SavedPanel

@@ -142,7 +142,8 @@ export async function updateClipboardNote(
       current.map((record) => {
         if (record.id !== id) return record;
         if (!normalizedNote) {
-          const { note: _note, ...withoutNote } = record;
+          const withoutNote = { ...record };
+          delete withoutNote.note;
           return withoutNote;
         }
         return { ...record, note: normalizedNote };

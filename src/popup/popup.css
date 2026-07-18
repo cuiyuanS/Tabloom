@@ -491,6 +491,7 @@ input {
 
 .clipboard-card {
   display: flex;
+  flex-wrap: wrap;
   align-items: stretch;
   min-width: 0;
   overflow: hidden;
@@ -539,6 +540,90 @@ input {
   background: transparent;
   cursor: pointer;
   text-align: left;
+}
+
+.clipboard-note {
+  flex: 1 0 100%;
+  margin: 0;
+  padding: 0 10px 9px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.clipboard-note strong {
+  color: var(--text);
+}
+
+.clipboard-note-editor {
+  display: grid;
+  flex: 1 0 100%;
+  gap: 6px;
+  padding: 0 9px 9px;
+}
+
+.clipboard-note-editor label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.clipboard-note-editor textarea {
+  width: 100%;
+  min-height: 58px;
+  resize: vertical;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  padding: 7px 8px;
+  color: var(--text);
+  background: var(--surface-solid);
+  font: inherit;
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.clipboard-note-editor textarea:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 1px;
+}
+
+.clipboard-note-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.clipboard-note-actions > span {
+  margin-right: auto;
+  color: var(--subtle);
+  font-size: 9px;
+}
+
+.clipboard-note-actions button,
+.clipboard-export-menu button {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 5px 7px;
+  color: var(--muted);
+  background: var(--surface-solid);
+  cursor: pointer;
+  font-size: 9.5px;
+}
+
+.clipboard-note-actions button:last-child {
+  border-color: transparent;
+  color: #fff;
+  background: var(--accent);
+}
+
+.clipboard-note-actions button:disabled {
+  cursor: wait;
+  opacity: 0.55;
 }
 
 .clipboard-text {
@@ -609,9 +694,68 @@ input {
 }
 
 .clipboard-history-header {
+  position: relative;
   justify-content: space-between;
   padding-bottom: 13px;
   border-bottom: 1px solid var(--border);
+}
+
+.clipboard-export-menu {
+  position: relative;
+}
+
+.clipboard-export-menu summary {
+  display: grid;
+  width: 29px;
+  height: 29px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--muted);
+  background: var(--surface-hover);
+  cursor: pointer;
+  list-style: none;
+}
+
+.clipboard-export-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.clipboard-export-menu summary svg {
+  width: 14px;
+  height: 14px;
+}
+
+.clipboard-export-menu[open] summary,
+.clipboard-export-menu summary:hover {
+  color: var(--accent);
+  border-color: var(--border-strong);
+}
+
+.clipboard-export-menu > div {
+  position: absolute;
+  z-index: 5;
+  top: 34px;
+  right: 0;
+  display: grid;
+  width: max-content;
+  min-width: 130px;
+  gap: 3px;
+  padding: 5px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface-solid);
+  box-shadow: var(--shadow);
+}
+
+.clipboard-export-menu button {
+  border: 0;
+  text-align: left;
+}
+
+.clipboard-export-menu button:hover {
+  color: var(--accent);
+  background: var(--surface-hover);
 }
 
 .clipboard-history-header > div {

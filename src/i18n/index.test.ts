@@ -47,5 +47,13 @@ describe('interface localization', () => {
     expect(MESSAGES['zh-CN'].popup.clipboard.disabledDescription).toContain(
       '开启',
     );
+    expect(MESSAGES.en.popup.clipboard.copyWithSource('Example')).toContain(
+      'source',
+    );
+    expect(MESSAGES['zh-CN'].newTab.clipboard.copyWithSource('示例')).toContain(
+      '来源',
+    );
+    expect(MESSAGES.en.newTab.clipboard.exportMarkdown).toContain('Markdown');
+    expect(MESSAGES['zh-CN'].popup.clipboard.noteLabel).toBe('备注');
   });
 });

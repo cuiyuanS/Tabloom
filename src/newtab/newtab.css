@@ -699,9 +699,62 @@ button:disabled {
   font-weight: 560;
 }
 
-.newtab-clipboard-heading > svg {
-  width: 18px;
+.newtab-clipboard-export {
+  position: relative;
+}
+
+.newtab-clipboard-export summary {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--muted);
+  background: var(--surface-raised);
+  cursor: pointer;
+  list-style: none;
+}
+
+.newtab-clipboard-export summary::-webkit-details-marker {
+  display: none;
+}
+
+.newtab-clipboard-export summary svg {
+  width: 15px;
+}
+
+.newtab-clipboard-export > div {
+  position: absolute;
+  z-index: 5;
+  top: 37px;
+  right: 0;
+  display: grid;
+  width: max-content;
+  min-width: 148px;
+  gap: 3px;
+  padding: 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface-raised);
+  box-shadow: var(--shadow);
+}
+
+.newtab-clipboard-export button,
+.newtab-clipboard-note-editor button {
+  border: 0;
+  border-radius: 4px;
+  padding: 6px 8px;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+  font-size: 9.5px;
+  text-align: left;
+}
+
+.newtab-clipboard-export button:hover {
   color: var(--teal);
+  background: var(--surface-hover);
 }
 
 .newtab-clipboard-scroll {
@@ -725,13 +778,18 @@ button:disabled {
 
 .newtab-clipboard-record {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   min-width: 0;
   align-items: center;
   margin-bottom: 6px;
   border-left: 3px solid var(--teal);
   border-bottom: 1px solid var(--line);
   background: color-mix(in srgb, var(--surface-raised) 74%, transparent);
+}
+
+.newtab-clipboard-actions {
+  display: flex;
+  align-items: center;
 }
 
 .newtab-clipboard-record.clipboard-color-yellow {
@@ -807,6 +865,73 @@ button:disabled {
 
 .newtab-clipboard-action svg {
   width: 14px;
+}
+
+.newtab-clipboard-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0 10px 9px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.newtab-clipboard-note strong {
+  color: var(--ink);
+}
+
+.newtab-clipboard-note-editor {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 6px;
+  padding: 0 9px 9px;
+}
+
+.newtab-clipboard-note-editor label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.newtab-clipboard-note-editor textarea {
+  width: 100%;
+  min-height: 64px;
+  resize: vertical;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  padding: 8px;
+  color: var(--ink);
+  background: var(--surface-raised);
+  font: inherit;
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.newtab-clipboard-note-editor > div {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.newtab-clipboard-note-editor > div > span {
+  margin-right: auto;
+  color: var(--faint);
+  font-size: 9px;
+}
+
+.newtab-clipboard-note-editor button:last-child {
+  color: #fff;
+  background: var(--teal);
+}
+
+.newtab-clipboard-note-editor button:disabled {
+  cursor: wait;
+  opacity: 0.55;
 }
 
 .newtab-clipboard-empty {

@@ -18,7 +18,7 @@ function escapeMarkdown(value: string): string {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/([\\`*_{}\[\]()#+.!|\-])/g, '\\$1');
+    .replace(/([\\`*_{}[\]()#+.!|-])/g, '\\$1');
 }
 
 /** Formats a selection and its source as plain text. */
@@ -71,7 +71,7 @@ export function serializeClipboardMarkdown(
     lines.push(
       '',
       `**${chinese ? '来源' : 'Source'}:** ${escapeMarkdown(sourceLabel(record))}`,
-      `<${record.url}>`,
+      `<${record.url.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}>`,
       '',
       `**${chinese ? '颜色' : 'Color'}:** ${record.color}`,
       `**${chinese ? '保存时间' : 'Saved'}:** ${new Date(record.createdAt).toISOString()}`,
