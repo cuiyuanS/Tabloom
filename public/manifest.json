@@ -5,7 +5,14 @@
   "version": "0.1.1",
   "default_locale": "en",
   "minimum_chrome_version": "116",
-  "permissions": ["alarms", "clipboardWrite", "storage", "tabGroups", "tabs"],
+  "permissions": [
+    "alarms",
+    "clipboardWrite",
+    "scripting",
+    "storage",
+    "tabGroups",
+    "tabs"
+  ],
   "content_scripts": [
     {
       "matches": ["http://*/*", "https://*/*"],

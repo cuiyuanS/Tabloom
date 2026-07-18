@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   clampPalettePosition,
+  getContentLanguageIsChinese,
   isEditableElement,
   normalizeSelectedText,
 } from './contentLogic';
@@ -23,6 +24,14 @@ describe('selection content logic', () => {
     expect(isEditableElement('TEXTAREA', false)).toBe(true);
     expect(isEditableElement('div', true)).toBe(true);
     expect(isEditableElement('p', false)).toBe(false);
+  });
+
+  it('falls back to the browser language when the extension context is invalid', () => {
+    expect(
+      getContentLanguageIsChinese(() => {
+        throw new Error('Extension context invalidated.');
+      }, 'zh-CN'),
+    ).toBe(true);
   });
 
   it('places the palette below a selection when space is available', () => {

@@ -38,6 +38,20 @@ export function isEditableElement(
   );
 }
 
+/** Resolves the content language without failing on an invalidated extension context. */
+export function getContentLanguageIsChinese(
+  getExtensionLanguage: () => string,
+  browserLanguage: string,
+): boolean {
+  let language = browserLanguage;
+  try {
+    language = getExtensionLanguage();
+  } catch {
+    // Existing tabs keep stale content scripts after an extension reload.
+  }
+  return language.toLowerCase().startsWith('zh');
+}
+
 /** Clamps a palette beside the selection and flips it above when needed. */
 export function clampPalettePosition(
   selection: SelectionRect,

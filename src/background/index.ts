@@ -1,4 +1,6 @@
+import clipboardContentScript from '../clipboard/content.ts?script';
 import { autoGroupTab, autoGroupWindow } from '../services/autoGroupService';
+import { injectClipboardIntoOpenTabs } from '../services/clipboardInjectionService';
 import { cleanupRestoredGroups } from '../services/managedGroupService';
 import {
   AUTO_FREEZE_ALARM,
@@ -134,9 +136,12 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 chrome.runtime.onInstalled.addListener(() => {
   initializeAutoGrouping();
   initializeAutoFreeze();
+  void injectClipboardIntoOpenTabs(clipboardContentScript);
 });
 chrome.runtime.onStartup.addListener(() => {
   cleanupStartupGroups();
   initializeAutoFreeze();
+  void injectClipboardIntoOpenTabs(clipboardContentScript);
 });
 initializeAutoFreeze();
+void injectClipboardIntoOpenTabs(clipboardContentScript);

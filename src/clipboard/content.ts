@@ -3,6 +3,7 @@ import type { HighlightColor } from '../types';
 import { addClipboardHistoryRecord } from '../popup/runtimeClient';
 import {
   clampPalettePosition,
+  getContentLanguageIsChinese,
   isEditableElement,
   normalizeSelectedText,
 } from './contentLogic';
@@ -36,7 +37,10 @@ const PALETTE_STYLE = `
 `;
 
 function getLanguageIsChinese(): boolean {
-  return chrome.i18n.getUILanguage().toLowerCase().startsWith('zh');
+  return getContentLanguageIsChinese(
+    () => chrome.i18n.getUILanguage(),
+    navigator.language,
+  );
 }
 
 function removeHost(): void {
