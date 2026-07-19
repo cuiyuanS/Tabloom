@@ -10,17 +10,17 @@ Group tabs across windows, manage a focused new-tab workspace, and capture highl
 
 ## Detailed Description
 
-Tabloom is a Chrome tab management extension built for users who keep dozens of tabs open. It automatically groups tabs from separate browser windows by website and displays all your pages centrally on the new-tab page. Locate pages instantly, clear duplicate tabs, and eliminate browser clutter once and for all.
+Tabloom is a Chrome tab management extension built for users who keep dozens of tabs open. It groups tabs by website domain within each Chrome window, while the new-tab homepage aggregates tabs from every window so you can locate pages centrally. Find pages quickly, clear duplicate tabs, and keep browser clutter under control.
 
 If you constantly juggle piles of work references, development projects, streaming videos, social media feeds, and search results, Tabloom keeps all your browsing neatly structured in one focused new-tab command center.
 
 ## Core Features
 
-- Auto-group tabs by website domain across Chrome windows
+- Optionally auto-group tabs by website domain within each Chrome window when enabled
 - Instantly locate and jump between tabs in any browser window without opening duplicates
 - Detect and remove duplicate web pages, close individual tabs, or close whole groups
 - Save tabs for later reading in a queue with active and archived views
-- Auto-suspend idle tabs to cut down Chrome memory usage using Chrome's native suspension API
+- Optionally auto-suspend idle tabs when enabled to reduce Chrome memory usage using Chrome's native tab-discarding API
 - Use quick links for Google, Baidu, and custom websites from the new-tab homepage
 - Open the homepage command center to see grouped tabs, quick links, saved-for-later pages, the clipboard panel, and settings access together
 - Visibly display https://localhost ports to distinguish local development environments
@@ -37,7 +37,7 @@ Clipboard capture excludes Chrome internal or other restricted pages, the Chrome
 
 ## Why Install Tabloom?
 
-Tabloom does far more than tidy your tab layout: it cuts down the time wasted hunting for pages and manually reorganizing windows. Its auto-sorting feature continuously organizes newly opened links, so your browser stays streamlined even after hours of browsing. The homepage command center puts tabs, quick links, saved pages, clipboard history, and settings in one place. Native tab suspension uses Chrome's built-in engine to free RAM from unused background tabs without closing them.
+Tabloom does far more than tidy your tab layout: it helps reduce the time spent hunting for pages and manually reorganizing windows. When enabled, its auto-sorting feature can organize newly opened links as you browse. The homepage command center puts tabs, quick links, saved pages, clipboard history, and settings in one place. When enabled, native tab suspension uses Chrome's built-in engine to free RAM from unused background tabs without closing them.
 
 All core logic runs locally inside your browser. Tabloom has no backend or external API and never transmits your browsing history, tab titles, URLs, selected text, or clipboard records to the developer. Workspace settings, quick links, and saved pages use Chrome storage and may be handled by Chrome Sync according to your account settings. Clipboard records use local Chrome storage only, are not synced, and are limited to 500 records. Markdown and JSON exports are generated locally in the browser.
 
