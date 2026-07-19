@@ -7,6 +7,7 @@ import {
   readFile,
   rm,
   symlink,
+  truncate,
   writeFile,
 } from 'node:fs/promises';
 import os from 'node:os';
@@ -37,12 +38,17 @@ async function createFixture() {
   const sourceRoot = path.join(root, 'source');
   const distRoot = path.join(sourceRoot, 'dist');
   const publicRoot = path.join(root, 'public');
-  const zipPath = path.join(root, 'tabloom.zip');
+  const zipPath = path.join(
+    publicRoot,
+    'release',
+    'tabloom-0.1.2-chrome-web-store.zip',
+  );
   await mkdir(sourceRoot, { recursive: true });
   await copyFixture('package.json', sourceRoot);
   await copyFixture('dist', sourceRoot);
   await copyFixture('docs/chrome-web-store/assets', sourceRoot);
   await copyFixture('docs/chrome-web-store/compositions', sourceRoot);
+  await cp(distRoot, publicRoot, { recursive: true });
   await mkdir(path.join(publicRoot, 'store-assets'), { recursive: true });
   await writeFile(
     path.join(publicRoot, 'README.md'),
@@ -63,10 +69,7 @@ async function createFixture() {
       path.join(publicRoot, 'store-assets', asset),
     );
   }
-  await writeFile(path.join(publicRoot, 'app.js'), 'export {};\n');
-  await writeFile(path.join(publicRoot, 'app.css'), 'body {}\n');
-  await writeFile(path.join(publicRoot, 'page.html'), '<main></main>\n');
-  await writeFile(path.join(publicRoot, 'data.json'), '{}\n');
+  await mkdir(path.dirname(zipPath), { recursive: true });
   await createZip(distRoot, zipPath);
   return { root, sourceRoot, distRoot, publicRoot, zipPath };
 }
@@ -84,22 +87,30 @@ async function createStoredZip(
   entryName,
   content,
   unixMode = 0o100644,
+  options = {},
 ) {
   const name = Buffer.from(entryName, 'ascii');
   const data = Buffer.from(content, 'utf8');
+  const {
+    compressionMethod = 0,
+    compressedSize = data.length,
+    uncompressedSize = data.length,
+  } = options;
   const localHeader = Buffer.alloc(30);
   localHeader.writeUInt32LE(0x04034b50, 0);
   localHeader.writeUInt16LE(20, 4);
-  localHeader.writeUInt32LE(data.length, 18);
-  localHeader.writeUInt32LE(data.length, 22);
+  localHeader.writeUInt16LE(compressionMethod, 8);
+  localHeader.writeUInt32LE(compressedSize, 18);
+  localHeader.writeUInt32LE(uncompressedSize, 22);
   localHeader.writeUInt16LE(name.length, 26);
 
   const centralHeader = Buffer.alloc(46);
   centralHeader.writeUInt32LE(0x02014b50, 0);
   centralHeader.writeUInt16LE(0x0314, 4);
   centralHeader.writeUInt16LE(20, 6);
-  centralHeader.writeUInt32LE(data.length, 20);
-  centralHeader.writeUInt32LE(data.length, 24);
+  centralHeader.writeUInt16LE(compressionMethod, 10);
+  centralHeader.writeUInt32LE(compressedSize, 20);
+  centralHeader.writeUInt32LE(uncompressedSize, 24);
   centralHeader.writeUInt16LE(name.length, 28);
   centralHeader.writeUInt32LE((unixMode << 16) >>> 0, 38);
 
@@ -232,6 +243,34 @@ describe('release validation', () => {
     }
   });
 
+  it('rejects mismatched local and central ZIP sizes', async () => {
+    const fixture = await createFixture();
+    const archive = await readFile(fixture.zipPath);
+    archive.writeUInt32LE(archive.readUInt32LE(22) + 1, 22);
+    await writeFile(fixture.zipPath, archive);
+    await expectFailure(fixture, /mismatched local and central headers/);
+  });
+
+  it('rejects declared-zero and large deflate compression ratios', async () => {
+    for (const sizes of [
+      { compressedSize: 0, uncompressedSize: 1 },
+      { compressedSize: 1, uncompressedSize: 100 * 1024 * 1024 },
+    ]) {
+      const fixture = await createFixture();
+      await createStoredZip(fixture.zipPath, 'manifest.json', 'x', 0o100644, {
+        compressionMethod: 8,
+        ...sizes,
+      });
+      await expectFailure(fixture, /unsafe compression ratio/);
+    }
+  });
+
+  it('rejects archives larger than the release limit before reading', async () => {
+    const fixture = await createFixture();
+    await truncate(fixture.zipPath, 64 * 1024 * 1024 + 1);
+    await expectFailure(fixture, /exceeds the allowed 64 MiB/);
+  });
+
   it('retains ZIP traversal protection', async () => {
     const fixture = await createFixture();
     await createStoredZip(fixture.zipPath, '../outside.txt', 'outside\n');
@@ -250,6 +289,44 @@ describe('release validation', () => {
         await lstat(path.join(symlinkFixture.distRoot, 'link'))
       ).isSymbolicLink(),
     ).toBe(true);
+  });
+
+  it('rejects arbitrary and stale public files', async () => {
+    for (const relativePath of [
+      'components/App.jsx',
+      'stray.mjs',
+      'stray.py',
+      'assets/old-hash.js',
+    ]) {
+      const fixture = await createFixture();
+      const target = path.join(fixture.publicRoot, relativePath);
+      await mkdir(path.dirname(target), { recursive: true });
+      await writeFile(target, 'stale\n');
+      await expectFailure(fixture, /unexpected public file/);
+    }
+  });
+
+  it('rejects public build content that differs from dist', async () => {
+    const fixture = await createFixture();
+    await writeFile(path.join(fixture.publicRoot, 'manifest.json'), '{}\n');
+    await expectFailure(fixture, /does not match dist/);
+  });
+
+  it('expands safe WAR wildcard resources', async () => {
+    const fixture = await createFixture();
+    const manifestPath = path.join(fixture.distRoot, 'manifest.json');
+    const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+    manifest.web_accessible_resources[0].resources = ['assets/*.js'];
+    const manifestSource = `${JSON.stringify(manifest, null, 2)}\n`;
+    await writeFile(manifestPath, manifestSource);
+    await writeFile(
+      path.join(fixture.publicRoot, 'manifest.json'),
+      manifestSource,
+    );
+    await createZip(fixture.distRoot, fixture.zipPath);
+
+    const result = await runValidator(fixture, ['--test-mode']);
+    expect(result.code, result.stderr).toBe(0);
   });
 
   it('ignores inherited path overrides outside explicit test mode', async () => {
