@@ -1,0 +1,694 @@
+import { execFile } from 'node:child_process';
+import {
+  lstat,
+  mkdtemp,
+  readFile,
+  readdir,
+  realpath,
+  rm,
+} from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+
+import { formatError, validatePng } from './store-tooling-utils.mjs';
+
+const execFileAsync = promisify(execFile);
+const scriptRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '..',
+);
+const sourceRoot = path.resolve(process.env.TABLOOM_SOURCE_ROOT ?? scriptRoot);
+const distRoot = path.resolve(
+  process.env.TABLOOM_DIST_ROOT ?? path.join(sourceRoot, 'dist'),
+);
+const publicRoot = path.resolve(
+  process.env.TABLOOM_PUBLIC_ROOT ?? '/Users/cui/work/Tabloom',
+);
+const releaseVersion = '0.1.2';
+const zipPath = path.resolve(
+  process.env.TABLOOM_ZIP_PATH ??
+    path.join(
+      publicRoot,
+      'release',
+      `tabloom-${releaseVersion}-chrome-web-store.zip`,
+    ),
+);
+const webStoreUrl =
+  'https://chromewebstore.google.com/detail/ljhcfhoahkhngdmgpgpldaacdgimifbh?utm_source=item-share-cb';
+const storeAssets = [
+  {
+    name: '01-command-center',
+    headline: 'Turn tab overload into a clear workspace.',
+    support: 'Group every window by site. Save and highlight what matters.',
+  },
+  {
+    name: '02-tabs-and-highlights',
+    headline: 'Tabs organized. Ideas captured.',
+    support: 'A calmer way to browse, group, highlight, and return.',
+  },
+  {
+    name: '03-complete-workflow',
+    headline: 'Your browser, finally in order.',
+    support: 'Group tabs. Capture highlights. Pick up where you left off.',
+  },
+];
+const maximumEntries = 10_000;
+const maximumUncompressedBytes = 512 * 1024 * 1024;
+
+function requireSupportedArguments() {
+  const args = process.argv.slice(2);
+  if (args.length === 0) return false;
+  if (args.length === 1 && args[0] === '--source-only') return true;
+  throw new Error(
+    `Unsupported release validation arguments: ${args.join(' ')}. Use no arguments for full validation or --source-only before publication.`,
+  );
+}
+
+function isWithinRoot(root, candidate) {
+  const relative = path.relative(root, candidate);
+  return (
+    relative === '' ||
+    (!relative.startsWith('..') && !path.isAbsolute(relative))
+  );
+}
+
+async function requireRealDirectory(directory, label) {
+  const metadata = await lstat(directory).catch((error) => {
+    throw new Error(`${label} is missing or unreadable: ${directory}`, {
+      cause: error,
+    });
+  });
+  if (!metadata.isDirectory() || metadata.isSymbolicLink()) {
+    throw new Error(`${label} must be a real directory: ${directory}`);
+  }
+}
+
+function normalizeLocalReference(reference, label) {
+  if (typeof reference !== 'string' || reference.length === 0) {
+    throw new Error(`${label} must be a nonempty local path string.`);
+  }
+  if (
+    reference.includes('\0') ||
+    reference.includes('\\') ||
+    path.posix.isAbsolute(reference) ||
+    /^[A-Za-z]:/.test(reference) ||
+    /^[a-z][a-z\d+.-]*:/i.test(reference)
+  ) {
+    throw new Error(
+      `${label} contains an unsafe or non-local path: ${reference}`,
+    );
+  }
+  const segments = reference.split('/');
+  if (
+    segments.some(
+      (segment) => segment === '' || segment === '..' || segment === '.',
+    )
+  ) {
+    throw new Error(
+      `${label} contains path traversal or an invalid segment: ${reference}`,
+    );
+  }
+  return segments.join(path.sep);
+}
+
+async function requireRegularFileWithin(root, relativePath, label) {
+  await requireRealDirectory(root, `${label} root`);
+
+  const normalized = normalizeLocalReference(relativePath, label);
+  let current = root;
+  for (const segment of normalized.split(path.sep)) {
+    current = path.join(current, segment);
+    const metadata = await lstat(current).catch((error) => {
+      throw new Error(`${label} references a missing file: ${relativePath}`, {
+        cause: error,
+      });
+    });
+    if (metadata.isSymbolicLink()) {
+      throw new Error(
+        `${label} must not traverse a symbolic link: ${relativePath}`,
+      );
+    }
+  }
+  const metadata = await lstat(current);
+  if (!metadata.isFile()) {
+    throw new Error(`${label} must reference a regular file: ${relativePath}`);
+  }
+  const canonicalRoot = await realpath(root);
+  const canonicalFile = await realpath(current);
+  if (!isWithinRoot(canonicalRoot, canonicalFile)) {
+    throw new Error(`${label} escapes its allowed root: ${relativePath}`);
+  }
+  return current;
+}
+
+async function readJson(filePath, label) {
+  let source;
+  try {
+    source = await readFile(filePath, 'utf8');
+  } catch (error) {
+    throw new Error(`${label} is missing or unreadable: ${filePath}`, {
+      cause: error,
+    });
+  }
+  try {
+    return JSON.parse(source);
+  } catch (error) {
+    throw new Error(`${label} is not valid JSON: ${filePath}`, {
+      cause: error,
+    });
+  }
+}
+
+function requireJsonObject(value, label) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error(`${label} must contain a JSON object.`);
+  }
+  return value;
+}
+
+function collectStringLeaves(value, label, references) {
+  if (typeof value === 'string') {
+    references.push({ label, path: value });
+    return;
+  }
+  if (Array.isArray(value)) {
+    value.forEach((entry, index) =>
+      collectStringLeaves(entry, `${label}[${index}]`, references),
+    );
+    return;
+  }
+  if (value && typeof value === 'object') {
+    for (const [key, entry] of Object.entries(value)) {
+      collectStringLeaves(entry, `${label}.${key}`, references);
+    }
+    return;
+  }
+  if (value !== undefined) {
+    throw new Error(`${label} must contain only local path strings.`);
+  }
+}
+
+function collectManifestReferences(manifest) {
+  const references = [];
+  const add = (value, label) => {
+    if (value !== undefined) collectStringLeaves(value, label, references);
+  };
+  add(manifest.action?.default_popup, 'action.default_popup');
+  add(manifest.action?.default_icon, 'action.default_icon');
+  add(manifest.background?.service_worker, 'background.service_worker');
+  add(manifest.chrome_url_overrides, 'chrome_url_overrides');
+  add(manifest.icons, 'icons');
+  if (manifest.content_scripts !== undefined) {
+    if (!Array.isArray(manifest.content_scripts)) {
+      throw new Error('content_scripts must be an array when present.');
+    }
+    manifest.content_scripts.forEach((entry, index) => {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+        throw new Error(`content_scripts[${index}] must be an object.`);
+      }
+      add(entry.js, `content_scripts[${index}].js`);
+      add(entry.css, `content_scripts[${index}].css`);
+    });
+  }
+  return references;
+}
+
+async function validateManifestRoot(root, expectedVersion, label) {
+  const manifestPath = await requireRegularFileWithin(
+    root,
+    'manifest.json',
+    `${label} manifest`,
+  );
+  const manifest = requireJsonObject(
+    await readJson(manifestPath, `${label} manifest`),
+    `${label} manifest`,
+  );
+  if (manifest.version !== expectedVersion) {
+    throw new Error(
+      `${label} manifest version must equal package version ${expectedVersion}; got ${String(manifest.version)}.`,
+    );
+  }
+  const references = collectManifestReferences(manifest);
+  for (const reference of references) {
+    await requireRegularFileWithin(
+      root,
+      reference.path,
+      `${label} ${reference.label}`,
+    );
+  }
+  return { manifest, referenceCount: references.length };
+}
+
+async function validateSourceArtifacts() {
+  await requireRealDirectory(sourceRoot, 'Source repository');
+  const packagePath = await requireRegularFileWithin(
+    sourceRoot,
+    'package.json',
+    'Source package.json',
+  );
+  const packageJson = requireJsonObject(
+    await readJson(packagePath, 'Source package.json'),
+    'Source package.json',
+  );
+  if (packageJson.version !== releaseVersion) {
+    throw new Error(
+      `package.json version must be ${releaseVersion}; got ${String(packageJson.version)}.`,
+    );
+  }
+
+  const assetRoot = path.join(sourceRoot, 'docs/chrome-web-store/assets');
+  await requireRealDirectory(assetRoot, 'Store asset directory');
+  const entries = await readdir(assetRoot, { withFileTypes: true }).catch(
+    (error) => {
+      throw new Error(`Store asset directory is missing: ${assetRoot}`, {
+        cause: error,
+      });
+    },
+  );
+  const pngNames = entries
+    .filter((entry) => entry.name.toLowerCase().endsWith('.png'))
+    .map((entry) => entry.name)
+    .sort();
+  const expectedNames = storeAssets.map(({ name }) => `${name}.png`).sort();
+  if (JSON.stringify(pngNames) !== JSON.stringify(expectedNames)) {
+    throw new Error(
+      `Store asset directory must contain exactly these three PNGs: ${expectedNames.join(', ')}; found ${pngNames.join(', ') || 'none'}.`,
+    );
+  }
+  for (const asset of storeAssets) {
+    const filename = `${asset.name}.png`;
+    const imagePath = await requireRegularFileWithin(
+      assetRoot,
+      filename,
+      `Store image ${filename}`,
+    );
+    const metadata = await lstat(imagePath);
+    if (metadata.size === 0) {
+      throw new Error(`Store image ${filename} must not be empty.`);
+    }
+    await validatePng(imagePath, {
+      width: 1280,
+      height: 800,
+      label: `Store image ${filename}`,
+    });
+    const compositionPath = await requireRegularFileWithin(
+      path.join(sourceRoot, 'docs/chrome-web-store/compositions'),
+      `${asset.name}.html`,
+      `Composition ${asset.name}`,
+    );
+    const composition = await readFile(compositionPath, 'utf8');
+    for (const requiredText of [asset.headline, asset.support]) {
+      if (!composition.includes(requiredText)) {
+        throw new Error(
+          `Composition ${asset.name} is missing exact approved text: ${requiredText}`,
+        );
+      }
+    }
+  }
+  return packageJson.version;
+}
+
+function decodeArchiveName(bytes) {
+  if (bytes.length === 0 || bytes.some((byte) => byte < 0x20 || byte > 0x7e)) {
+    throw new Error('ZIP entry names must be nonempty printable ASCII.');
+  }
+  return String.fromCharCode(...bytes);
+}
+
+function validateZipExtraFields(buffer, start, length, entryName) {
+  const end = start + length;
+  let offset = start;
+  while (offset < end) {
+    if (offset + 4 > end) {
+      throw new Error(`ZIP entry ${entryName} has a malformed extra field.`);
+    }
+    const fieldId = buffer.readUInt16LE(offset);
+    const fieldLength = buffer.readUInt16LE(offset + 2);
+    offset += 4;
+    if (offset + fieldLength > end) {
+      throw new Error(`ZIP entry ${entryName} has a truncated extra field.`);
+    }
+    if (fieldId === 0x7075) {
+      throw new Error(
+        `ZIP entry ${entryName} uses a forbidden Unicode path override.`,
+      );
+    }
+    offset += fieldLength;
+  }
+}
+
+function parseZipEntries(buffer) {
+  const minimumEocdOffset = Math.max(0, buffer.length - 65_557);
+  let eocdOffset = -1;
+  for (
+    let offset = buffer.length - 22;
+    offset >= minimumEocdOffset;
+    offset -= 1
+  ) {
+    if (
+      buffer.readUInt32LE(offset) === 0x06054b50 &&
+      offset + 22 + buffer.readUInt16LE(offset + 20) === buffer.length
+    ) {
+      eocdOffset = offset;
+      break;
+    }
+  }
+  if (eocdOffset < 0)
+    throw new Error('ZIP end-of-central-directory record is missing.');
+  const disk = buffer.readUInt16LE(eocdOffset + 4);
+  const centralDisk = buffer.readUInt16LE(eocdOffset + 6);
+  const diskEntries = buffer.readUInt16LE(eocdOffset + 8);
+  const entryCount = buffer.readUInt16LE(eocdOffset + 10);
+  const centralSize = buffer.readUInt32LE(eocdOffset + 12);
+  const centralOffset = buffer.readUInt32LE(eocdOffset + 16);
+  if (
+    disk !== 0 ||
+    centralDisk !== 0 ||
+    diskEntries !== entryCount ||
+    entryCount === 0xffff ||
+    centralSize === 0xffffffff ||
+    centralOffset === 0xffffffff
+  ) {
+    throw new Error('Multi-disk and ZIP64 release archives are not supported.');
+  }
+  if (entryCount === 0 || entryCount > maximumEntries) {
+    throw new Error(`ZIP entry count must be between 1 and ${maximumEntries}.`);
+  }
+  if (centralOffset + centralSize > eocdOffset) {
+    throw new Error('ZIP central directory is outside the archive bounds.');
+  }
+
+  const entries = [];
+  let offset = centralOffset;
+  let totalUncompressed = 0;
+  for (let index = 0; index < entryCount; index += 1) {
+    if (
+      offset + 46 > buffer.length ||
+      buffer.readUInt32LE(offset) !== 0x02014b50
+    ) {
+      throw new Error(`ZIP central-directory entry ${index} is malformed.`);
+    }
+    const flags = buffer.readUInt16LE(offset + 8);
+    const compressionMethod = buffer.readUInt16LE(offset + 10);
+    const compressedSize = buffer.readUInt32LE(offset + 20);
+    const uncompressedSize = buffer.readUInt32LE(offset + 24);
+    const nameLength = buffer.readUInt16LE(offset + 28);
+    const extraLength = buffer.readUInt16LE(offset + 30);
+    const commentLength = buffer.readUInt16LE(offset + 32);
+    const externalAttributes = buffer.readUInt32LE(offset + 38);
+    const localOffset = buffer.readUInt32LE(offset + 42);
+    const end = offset + 46 + nameLength + extraLength + commentLength;
+    if (end > buffer.length || localOffset + 30 > buffer.length) {
+      throw new Error(`ZIP entry ${index} points outside the archive.`);
+    }
+    if ((flags & 0x1) !== 0)
+      throw new Error('Encrypted ZIP entries are forbidden.');
+    if (![0, 8].includes(compressionMethod)) {
+      throw new Error(
+        `ZIP entry ${index} uses unsupported compression method ${compressionMethod}.`,
+      );
+    }
+    const nameBytes = buffer.subarray(offset + 46, offset + 46 + nameLength);
+    const name = decodeArchiveName(nameBytes);
+    validateZipExtraFields(buffer, offset + 46 + nameLength, extraLength, name);
+    if (buffer.readUInt32LE(localOffset) !== 0x04034b50) {
+      throw new Error(`ZIP entry ${name} has an invalid local header.`);
+    }
+    const localFlags = buffer.readUInt16LE(localOffset + 6);
+    const localCompressionMethod = buffer.readUInt16LE(localOffset + 8);
+    const localNameLength = buffer.readUInt16LE(localOffset + 26);
+    const localExtraLength = buffer.readUInt16LE(localOffset + 28);
+    const localNameStart = localOffset + 30;
+    const localNameEnd = localNameStart + localNameLength;
+    if (
+      localFlags !== flags ||
+      localCompressionMethod !== compressionMethod ||
+      localNameEnd + localExtraLength > buffer.length ||
+      !buffer.subarray(localNameStart, localNameEnd).equals(nameBytes)
+    ) {
+      throw new Error(
+        `ZIP entry ${name} has mismatched local and central headers.`,
+      );
+    }
+    validateZipExtraFields(buffer, localNameEnd, localExtraLength, name);
+    const unixMode = externalAttributes >>> 16;
+    if ((unixMode & 0o170000) === 0o120000) {
+      throw new Error(`ZIP symbolic links are forbidden: ${name}`);
+    }
+    totalUncompressed += uncompressedSize;
+    if (totalUncompressed > maximumUncompressedBytes) {
+      throw new Error('ZIP expands beyond the allowed 512 MiB release limit.');
+    }
+    if (uncompressedSize > 100 * 1024 * 1024) {
+      throw new Error(`ZIP entry is unreasonably large: ${name}`);
+    }
+    if (compressedSize === 0 && uncompressedSize > 0) {
+      throw new Error(`ZIP entry has an unsafe compression ratio: ${name}`);
+    }
+    entries.push(name);
+    offset = end;
+  }
+  if (offset !== centralOffset + centralSize) {
+    throw new Error('ZIP central-directory size does not match its entries.');
+  }
+  return entries;
+}
+
+function validateArchiveEntryName(name) {
+  if (
+    name.includes('\\') ||
+    name.startsWith('/') ||
+    /^[A-Za-z]:/.test(name) ||
+    name.startsWith('dist/')
+  ) {
+    throw new Error(`ZIP contains an unsafe or wrapped entry: ${name}`);
+  }
+  const trimmed = name.endsWith('/') ? name.slice(0, -1) : name;
+  const segments = trimmed.split('/');
+  if (
+    segments.some(
+      (segment) =>
+        segment === '' ||
+        segment === '.' ||
+        segment === '..' ||
+        segment.endsWith('.') ||
+        segment.endsWith(' '),
+    )
+  ) {
+    throw new Error(
+      `ZIP contains path traversal or an invalid segment: ${name}`,
+    );
+  }
+  const lowerSegments = segments.map((segment) => segment.toLowerCase());
+  const lowerName = trimmed.toLowerCase();
+  if (
+    lowerSegments.some((segment) =>
+      [
+        '.git',
+        'src',
+        'docs',
+        'node_modules',
+        'superpowers',
+        'private',
+        'env',
+      ].includes(segment),
+    ) ||
+    lowerName.endsWith('.map') ||
+    lowerSegments.some(
+      (segment) =>
+        segment === '.env' ||
+        segment.startsWith('.env.') ||
+        segment.includes('credential') ||
+        segment.includes('private-key'),
+    )
+  ) {
+    throw new Error(
+      `ZIP contains a forbidden private or source entry: ${name}`,
+    );
+  }
+}
+
+async function validateZip(expectedVersion) {
+  const archiveMetadata = await lstat(zipPath).catch((error) => {
+    throw new Error(
+      `Release ZIP is missing: ${zipPath}. This is expected before Tasks 5-6; use --source-only for pre-publication validation.`,
+      { cause: error },
+    );
+  });
+  if (!archiveMetadata.isFile() || archiveMetadata.isSymbolicLink()) {
+    throw new Error(
+      `Release ZIP must be a regular, non-symlink file: ${zipPath}`,
+    );
+  }
+  let archive;
+  try {
+    archive = await readFile(zipPath);
+  } catch (error) {
+    throw new Error(
+      `Release ZIP is missing: ${zipPath}. This is expected before Tasks 5-6; use --source-only for pre-publication validation.`,
+      { cause: error },
+    );
+  }
+  const entries = parseZipEntries(archive);
+  const uniqueEntries = new Set(entries);
+  const caseInsensitiveEntries = new Set(
+    entries.map((entry) => entry.toLowerCase()),
+  );
+  if (
+    uniqueEntries.size !== entries.length ||
+    caseInsensitiveEntries.size !== entries.length
+  ) {
+    throw new Error('ZIP contains duplicate or case-colliding entry names.');
+  }
+  entries.forEach(validateArchiveEntryName);
+  if (!uniqueEntries.has('manifest.json')) {
+    throw new Error('ZIP must contain manifest.json at its root.');
+  }
+
+  const extractionRoot = await mkdtemp(
+    path.join(os.tmpdir(), 'tabloom-release-validation-'),
+  );
+  try {
+    await execFileAsync('unzip', ['-qq', zipPath, '-d', extractionRoot], {
+      timeout: 30_000,
+      maxBuffer: 1024 * 1024,
+    }).catch((error) => {
+      throw new Error(`Failed to safely extract release ZIP: ${zipPath}`, {
+        cause: error,
+      });
+    });
+    await validateManifestRoot(
+      extractionRoot,
+      expectedVersion,
+      'Extracted ZIP',
+    );
+  } finally {
+    await rm(extractionRoot, { recursive: true, force: true });
+  }
+}
+
+function forbiddenPublicPath(relativePath, isDirectory) {
+  const segments = relativePath.split(path.sep);
+  const lowerSegments = segments.map((segment) => segment.toLowerCase());
+  const basename = lowerSegments.at(-1);
+  if (
+    lowerSegments.some((segment) =>
+      ['src', 'node_modules', 'superpowers'].includes(segment),
+    ) ||
+    lowerSegments.join('/').startsWith('docs/superpowers')
+  ) {
+    return 'private source directory';
+  }
+  if (isDirectory) return undefined;
+  if (basename.endsWith('.ts') || basename.endsWith('.tsx'))
+    return 'TypeScript source';
+  if (basename.endsWith('.map')) return 'source map';
+  if (
+    basename === '.env' ||
+    basename.startsWith('.env.') ||
+    ['.npmrc', '.yarnrc', '.pypirc', '.netrc', '_auth'].includes(basename) ||
+    basename.includes('credential') ||
+    basename.includes('private-key') ||
+    ['.pem', '.key', '.p12', '.pfx'].some((extension) =>
+      basename.endsWith(extension),
+    )
+  ) {
+    return 'credential-like private file';
+  }
+  return undefined;
+}
+
+async function scanPublicTree() {
+  await requireRealDirectory(publicRoot, 'Public repository');
+  const queue = [''];
+  let entryCount = 0;
+  while (queue.length > 0) {
+    const relativeDirectory = queue.shift();
+    const directory = path.join(publicRoot, relativeDirectory);
+    const entries = await readdir(directory, { withFileTypes: true });
+    for (const entry of entries) {
+      if (relativeDirectory === '' && entry.name === '.git') continue;
+      entryCount += 1;
+      if (entryCount > maximumEntries) {
+        throw new Error(`Public repository exceeds ${maximumEntries} entries.`);
+      }
+      const relativePath = path.join(relativeDirectory, entry.name);
+      const metadata = await lstat(path.join(publicRoot, relativePath));
+      if (metadata.isSymbolicLink()) {
+        throw new Error(
+          `Public repository must not contain symlinks: ${relativePath}`,
+        );
+      }
+      if (!metadata.isDirectory() && !metadata.isFile()) {
+        throw new Error(
+          `Public repository contains a special file: ${relativePath}`,
+        );
+      }
+      const reason = forbiddenPublicPath(relativePath, metadata.isDirectory());
+      if (reason) {
+        throw new Error(
+          `Public repository contains forbidden ${reason}: ${relativePath}`,
+        );
+      }
+      if (metadata.isDirectory()) queue.push(relativePath);
+    }
+  }
+}
+
+async function validatePublicRepository() {
+  await scanPublicTree();
+  const readmePath = await requireRegularFileWithin(
+    publicRoot,
+    'README.md',
+    'Public README',
+  );
+  const readme = await readFile(readmePath, 'utf8');
+  if (!readme.includes(webStoreUrl)) {
+    throw new Error(
+      `Public README is missing the exact Web Store URL: ${webStoreUrl}`,
+    );
+  }
+  const assetRoot = path.join(publicRoot, 'store-assets');
+  for (const asset of storeAssets) {
+    const relativeImage = `store-assets/${asset.name}.png`;
+    if (!readme.includes(relativeImage)) {
+      throw new Error(
+        `Public README is missing image reference: ${relativeImage}`,
+      );
+    }
+    const imagePath = await requireRegularFileWithin(
+      assetRoot,
+      `${asset.name}.png`,
+      `Public store image ${asset.name}`,
+    );
+    await validatePng(imagePath, {
+      width: 1280,
+      height: 800,
+      label: `Public store image ${asset.name}.png`,
+    });
+  }
+}
+
+async function main() {
+  const sourceOnly = requireSupportedArguments();
+  const version = await validateSourceArtifacts();
+  const distResult = await validateManifestRoot(distRoot, version, 'dist');
+  if (sourceOnly) {
+    console.log(
+      `Release source validation passed: 3 promotional images, manifest version ${version}, and ${distResult.referenceCount} dist manifest references. Full ZIP/public checks were skipped by --source-only.`,
+    );
+    return;
+  }
+  await validateZip(version);
+  await validatePublicRepository();
+  console.log(
+    `Release validation passed: 3 promotional images, manifest version ${version}, ${distResult.referenceCount} dist manifest references, ZIP boundary, and public repository boundary.`,
+  );
+}
+
+main().catch((error) => {
+  console.error(`Release validation failed:\n${formatError(error)}`);
+  process.exitCode = 1;
+});
