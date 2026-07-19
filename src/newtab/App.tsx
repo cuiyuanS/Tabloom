@@ -10,6 +10,7 @@ import {
   CopyMinus,
   ExternalLink,
   Globe2,
+  Github,
   LoaderCircle,
   Link2,
   Plus,
@@ -505,6 +506,16 @@ export function App(): React.JSX.Element {
             language={language}
             onChange={(value) => void setLanguage(value)}
           />
+          <a
+            className="icon-button"
+            href="https://github.com/cuiyuanS/Tabloom"
+            title="GitHub repository"
+            aria-label="GitHub repository"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Github />
+          </a>
           <button
             className="icon-button"
             type="button"
