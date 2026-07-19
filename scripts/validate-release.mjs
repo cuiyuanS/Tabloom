@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import {
   lstat,
   mkdtemp,
+  open,
   readFile,
   readdir,
   realpath,
@@ -150,6 +151,70 @@ function storeImageSummary() {
 
 function sha256(buffer) {
   return createHash('sha256').update(buffer).digest('hex');
+}
+
+function sameFileIdentity(left, right) {
+  return (
+    left.dev === right.dev &&
+    left.ino === right.ino &&
+    left.size === right.size &&
+    left.mtimeMs === right.mtimeMs
+  );
+}
+
+async function readStableBoundedFile(
+  filePath,
+  label,
+  maximumBytes,
+  scannedMetadata,
+) {
+  const handle = await open(filePath, 'r').catch((error) => {
+    throw new Error(`${label} is missing or unreadable: ${filePath}`, {
+      cause: error,
+    });
+  });
+  try {
+    const before = await handle.stat();
+    if (!before.isFile()) {
+      throw new Error(`${label} must be a regular file: ${filePath}`);
+    }
+    if (!sameFileIdentity(before, scannedMetadata)) {
+      throw new Error(`${label} changed after the public repository scan.`);
+    }
+    if (before.size > maximumBytes) {
+      throw new Error(`${label} exceeds the allowed 64 MiB size.`);
+    }
+    const content = Buffer.alloc(before.size);
+    let offset = 0;
+    while (offset < content.length) {
+      const { bytesRead } = await handle.read(
+        content,
+        offset,
+        content.length - offset,
+        offset,
+      );
+      if (bytesRead === 0) break;
+      offset += bytesRead;
+    }
+    const extra = Buffer.alloc(1);
+    const { bytesRead: extraBytesRead } = await handle.read(
+      extra,
+      0,
+      1,
+      before.size,
+    );
+    const after = await handle.stat();
+    if (
+      offset !== content.length ||
+      extraBytesRead !== 0 ||
+      !sameFileIdentity(before, after)
+    ) {
+      throw new Error(`${label} changed while it was being read.`);
+    }
+    return content;
+  } finally {
+    await handle.close();
+  }
 }
 
 function isWithinRoot(root, candidate) {
@@ -341,6 +406,8 @@ function collectManifestReferences(manifest) {
   add(manifest.side_panel?.default_path, 'side_panel.default_path');
   add(manifest.devtools_page, 'devtools_page');
   add(manifest.icons, 'icons');
+  add(manifest.storage?.managed_schema, 'storage.managed_schema');
+  add(manifest.theme?.images, 'theme.images');
   addPathEntries(
     manifest.declarative_net_request?.rule_resources,
     'declarative_net_request.rule_resources',
@@ -901,6 +968,9 @@ async function scanPublicTree(publicRoot) {
       } else {
         files.set(relativePath.split(path.sep).join('/'), {
           absolutePath: path.join(publicRoot, relativePath),
+          dev: metadata.dev,
+          ino: metadata.ino,
+          mtimeMs: metadata.mtimeMs,
           size: metadata.size,
         });
       }
@@ -937,7 +1007,13 @@ async function validatePublicRepository(
     }
   }
   const releaseFile = publicFiles.get(releaseName);
-  const releaseDigest = sha256(await readFile(releaseFile.absolutePath));
+  const releaseContent = await readStableBoundedFile(
+    releaseFile.absolutePath,
+    'Public release ZIP',
+    maximumArchiveBytes,
+    releaseFile,
+  );
+  const releaseDigest = sha256(releaseContent);
   if (releaseDigest !== validatedZipDigest) {
     throw new Error(
       `Public release ZIP does not match validated ZIP: ${releaseName}`,

@@ -103,6 +103,18 @@ async function addRuleResource(fixture) {
   );
 }
 
+async function writeFixtureManifest(fixture, update) {
+  const manifestPath = path.join(fixture.distRoot, 'manifest.json');
+  const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+  update(manifest);
+  const manifestSource = `${JSON.stringify(manifest, null, 2)}\n`;
+  await writeFile(manifestPath, manifestSource);
+  await writeFile(
+    path.join(fixture.publicRoot, 'manifest.json'),
+    manifestSource,
+  );
+}
+
 async function createStoredZip(
   zipPath,
   entryName,
@@ -235,6 +247,65 @@ describe('release validation', () => {
     await expectFailure(
       fixture,
       /Extracted ZIP declarative_net_request\.rule_resources\[0\]\.path references a missing file/,
+    );
+  });
+
+  it('fails when a managed storage schema is absent from dist', async () => {
+    const fixture = await createFixture();
+    await writeFixtureManifest(fixture, (manifest) => {
+      manifest.storage = { managed_schema: 'schemas/managed.json' };
+    });
+    await mkdir(path.join(fixture.distRoot, 'schemas'), { recursive: true });
+    await writeFile(
+      path.join(fixture.distRoot, 'schemas/managed.json'),
+      '{"type":"object"}\n',
+    );
+    await rm(path.join(fixture.distRoot, 'schemas/managed.json'));
+    await expectFailure(
+      fixture,
+      /storage\.managed_schema references a missing file/,
+      ['--test-mode', '--source-only'],
+    );
+  });
+
+  it('fails when the ZIP omits its managed storage schema', async () => {
+    const fixture = await createFixture();
+    await writeFixtureManifest(fixture, (manifest) => {
+      manifest.storage = { managed_schema: 'schemas/managed.json' };
+    });
+    await mkdir(path.join(fixture.distRoot, 'schemas'), { recursive: true });
+    await writeFile(
+      path.join(fixture.distRoot, 'schemas/managed.json'),
+      '{"type":"object"}\n',
+    );
+    await rm(path.join(fixture.distRoot, 'schemas/managed.json'));
+    await createZip(fixture.distRoot, fixture.zipPath);
+    await writeFile(
+      path.join(fixture.distRoot, 'schemas/managed.json'),
+      '{"type":"object"}\n',
+    );
+    await expectFailure(
+      fixture,
+      /Extracted ZIP storage\.managed_schema references a missing file/,
+    );
+  });
+
+  it('fails when an array-valued theme image is absent', async () => {
+    const fixture = await createFixture();
+    await writeFixtureManifest(fixture, (manifest) => {
+      manifest.theme = {
+        images: {
+          theme_frame: 'theme/frame.png',
+          additional_backgrounds: ['theme/background.png'],
+        },
+      };
+    });
+    await mkdir(path.join(fixture.distRoot, 'theme'), { recursive: true });
+    await writeFile(path.join(fixture.distRoot, 'theme/frame.png'), 'frame\n');
+    await expectFailure(
+      fixture,
+      /theme\.images\.additional_backgrounds\[0\] references a missing file/,
+      ['--test-mode', '--source-only'],
     );
   });
 
@@ -397,6 +468,18 @@ describe('release validation', () => {
     await expectFailure(
       fixture,
       /Public release ZIP does not match validated ZIP/,
+    );
+  });
+
+  it('rejects an oversized public release ZIP before reading it', async () => {
+    const fixture = await createFixture();
+    const validatedZip = path.join(fixture.root, 'validated.zip');
+    await cp(fixture.zipPath, validatedZip);
+    await truncate(fixture.zipPath, 64 * 1024 * 1024 + 1);
+    fixture.zipPath = validatedZip;
+    await expectFailure(
+      fixture,
+      /Public release ZIP exceeds the allowed 64 MiB/,
     );
   });
 
