@@ -82,6 +82,27 @@ async function createZip(directory, zipPath, additions = []) {
   }
 }
 
+async function addRuleResource(fixture) {
+  const manifestPath = path.join(fixture.distRoot, 'manifest.json');
+  const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+  manifest.declarative_net_request = {
+    rule_resources: [
+      { id: 'ruleset_1', enabled: true, path: 'rules/rules.json' },
+    ],
+  };
+  const manifestSource = `${JSON.stringify(manifest, null, 2)}\n`;
+  await writeFile(manifestPath, manifestSource);
+  await mkdir(path.join(fixture.distRoot, 'rules'), { recursive: true });
+  await writeFile(
+    path.join(fixture.distRoot, 'rules/rules.json'),
+    '[{"id":1,"action":{"type":"block"},"condition":{"urlFilter":"ads"}}]\n',
+  );
+  await writeFile(
+    path.join(fixture.publicRoot, 'manifest.json'),
+    manifestSource,
+  );
+}
+
 async function createStoredZip(
   zipPath,
   entryName,
@@ -188,6 +209,32 @@ describe('release validation', () => {
     await expectFailure(
       fixture,
       /web_accessible_resources\[0\]\.resources\[0\] references a missing file/,
+    );
+  });
+
+  it('fails when a declarative rule resource is absent from dist', async () => {
+    const fixture = await createFixture();
+    await addRuleResource(fixture);
+    await rm(path.join(fixture.distRoot, 'rules/rules.json'));
+    await expectFailure(
+      fixture,
+      /declarative_net_request\.rule_resources\[0\]\.path references a missing file/,
+      ['--test-mode', '--source-only'],
+    );
+  });
+
+  it('fails when the ZIP omits a declared rule resource', async () => {
+    const fixture = await createFixture();
+    await addRuleResource(fixture);
+    await rm(path.join(fixture.distRoot, 'rules/rules.json'));
+    await createZip(fixture.distRoot, fixture.zipPath);
+    await writeFile(
+      path.join(fixture.distRoot, 'rules/rules.json'),
+      '[{"id":1,"action":{"type":"block"},"condition":{"urlFilter":"ads"}}]\n',
+    );
+    await expectFailure(
+      fixture,
+      /Extracted ZIP declarative_net_request\.rule_resources\[0\]\.path references a missing file/,
     );
   });
 
@@ -337,6 +384,20 @@ describe('release validation', () => {
     const fixture = await createFixture();
     await writeFile(path.join(fixture.publicRoot, 'manifest.json'), '{}\n');
     await expectFailure(fixture, /does not match dist/);
+  });
+
+  it('rejects a same-size public release ZIP with different content', async () => {
+    const fixture = await createFixture();
+    const validatedZip = path.join(fixture.root, 'validated.zip');
+    await cp(fixture.zipPath, validatedZip);
+    const publicArchive = await readFile(fixture.zipPath);
+    publicArchive[0] ^= 0xff;
+    await writeFile(fixture.zipPath, publicArchive);
+    fixture.zipPath = validatedZip;
+    await expectFailure(
+      fixture,
+      /Public release ZIP does not match validated ZIP/,
+    );
   });
 
   it('expands safe WAR wildcard resources', async () => {

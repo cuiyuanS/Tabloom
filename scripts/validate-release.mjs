@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   lstat,
   mkdtemp,
@@ -145,6 +146,10 @@ function forbiddenReleasePath(relativePath, isDirectory) {
 
 function storeImageSummary() {
   return storeAssets.map(({ name }) => `${name}.png`).join(', ');
+}
+
+function sha256(buffer) {
+  return createHash('sha256').update(buffer).digest('hex');
 }
 
 function isWithinRoot(root, candidate) {
@@ -311,6 +316,21 @@ function collectManifestReferences(manifest) {
   const add = (value, label) => {
     if (value !== undefined) collectStringLeaves(value, label, references);
   };
+  const addPathEntries = (value, label) => {
+    if (value === undefined) return;
+    if (!Array.isArray(value)) {
+      throw new Error(`${label} must be an array when present.`);
+    }
+    value.forEach((entry, index) => {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+        throw new Error(`${label}[${index}] must be an object.`);
+      }
+      if (typeof entry.path !== 'string' || entry.path.length === 0) {
+        throw new Error(`${label}[${index}].path must be a nonempty string.`);
+      }
+      add(entry.path, `${label}[${index}].path`);
+    });
+  };
   add(manifest.action?.default_popup, 'action.default_popup');
   add(manifest.action?.default_icon, 'action.default_icon');
   add(manifest.background?.service_worker, 'background.service_worker');
@@ -321,6 +341,11 @@ function collectManifestReferences(manifest) {
   add(manifest.side_panel?.default_path, 'side_panel.default_path');
   add(manifest.devtools_page, 'devtools_page');
   add(manifest.icons, 'icons');
+  addPathEntries(
+    manifest.declarative_net_request?.rule_resources,
+    'declarative_net_request.rule_resources',
+  );
+  addPathEntries(manifest.nacl_modules, 'nacl_modules');
   if (manifest.content_scripts !== undefined) {
     if (!Array.isArray(manifest.content_scripts)) {
       throw new Error('content_scripts must be an array when present.');
@@ -832,6 +857,7 @@ async function validateZip(expectedVersion, zipPath, distRoot) {
         throw new Error(`ZIP build file does not match dist: ${relativePath}`);
       }
     }
+    return { digest: sha256(archive) };
   } finally {
     await rm(validationRoot, { recursive: true, force: true });
   }
@@ -883,7 +909,11 @@ async function scanPublicTree(publicRoot) {
   return files;
 }
 
-async function validatePublicRepository(publicRoot, distRoot) {
+async function validatePublicRepository(
+  publicRoot,
+  distRoot,
+  validatedZipDigest,
+) {
   const publicFiles = await scanPublicTree(publicRoot);
   const distFiles = await walkRegularFiles(distRoot, 'dist');
   const releaseName = `release/tabloom-${releaseVersion}-chrome-web-store.zip`;
@@ -905,6 +935,13 @@ async function validatePublicRepository(publicRoot, distRoot) {
         `Public repository is missing required file: ${relativePath}`,
       );
     }
+  }
+  const releaseFile = publicFiles.get(releaseName);
+  const releaseDigest = sha256(await readFile(releaseFile.absolutePath));
+  if (releaseDigest !== validatedZipDigest) {
+    throw new Error(
+      `Public release ZIP does not match validated ZIP: ${releaseName}`,
+    );
   }
   for (const [relativePath, distFile] of distFiles) {
     if (relativePath === 'README.md') continue;
@@ -960,8 +997,8 @@ async function main() {
     );
     return;
   }
-  await validateZip(version, zipPath, distRoot);
-  await validatePublicRepository(publicRoot, distRoot);
+  const validatedZip = await validateZip(version, zipPath, distRoot);
+  await validatePublicRepository(publicRoot, distRoot, validatedZip.digest);
   console.log(
     `Release validation passed: ${storeImageSummary()}, manifest version ${version}, ${distResult.referenceCount} dist manifest references, ZIP boundary, and public repository boundary.`,
   );
