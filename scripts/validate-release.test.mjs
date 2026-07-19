@@ -1,4 +1,3 @@
-import assert from 'node:assert/strict';
 import { execFile as execFileCallback } from 'node:child_process';
 import {
   cp,
@@ -12,9 +11,9 @@ import {
 } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { afterAll, describe, expect, it } from 'vitest';
 
 const execFile = promisify(execFileCallback);
 const repositoryRoot = path.resolve(
@@ -148,98 +147,80 @@ async function runValidator(fixture, args = [], environment = {}) {
 
 async function expectFailure(fixture, expected, args = ['--test-mode']) {
   const result = await runValidator(fixture, args);
-  assert.notEqual(result.code, 0, result.stdout);
-  assert.match(`${result.stdout}${result.stderr}`, expected);
+  expect(result.code, result.stdout).not.toBe(0);
+  expect(`${result.stdout}${result.stderr}`).toMatch(expected);
 }
 
-test('release validation rejects known artifact and publication bypasses', async (t) => {
-  await t.test(
-    'accepts a valid controlled fixture and names every PNG',
-    async () => {
+describe('release validation', () => {
+  it('accepts a valid controlled fixture and names every PNG', async () => {
+    const fixture = await createFixture();
+    const result = await runValidator(fixture, ['--test-mode']);
+    expect(result.code, result.stderr).toBe(0);
+    expect(result.stdout).toMatch(/01-command-center\.png/);
+    expect(result.stdout).toMatch(/02-tabs-and-highlights\.png/);
+    expect(result.stdout).toMatch(/03-complete-workflow\.png/);
+  });
+
+  it('fails when the current options page is absent from dist', async () => {
+    const fixture = await createFixture();
+    await rm(path.join(fixture.distRoot, 'options.html'));
+    await expectFailure(fixture, /options_ui\.page references a missing file/);
+  });
+
+  it('fails when a current WAR resource is absent from dist', async () => {
+    const fixture = await createFixture();
+    const manifest = JSON.parse(
+      await readFile(path.join(fixture.distRoot, 'manifest.json'), 'utf8'),
+    );
+    const resource = manifest.web_accessible_resources[0].resources[0];
+    await rm(path.join(fixture.distRoot, resource));
+    await expectFailure(
+      fixture,
+      /web_accessible_resources\[0\]\.resources\[0\] references a missing file/,
+    );
+  });
+
+  it('rejects private directories in the public repository', async () => {
+    for (const relativePath of [
+      'private/secret.txt',
+      'env/config.json',
+      'docs/notes.txt',
+      'Secrets/secret.txt',
+      'SRC/entry.js',
+      'NODE_MODULES/library.js',
+    ]) {
       const fixture = await createFixture();
-      const result = await runValidator(fixture, ['--test-mode']);
-      assert.equal(result.code, 0, result.stderr);
-      assert.match(result.stdout, /01-command-center\.png/);
-      assert.match(result.stdout, /02-tabs-and-highlights\.png/);
-      assert.match(result.stdout, /03-complete-workflow\.png/);
-    },
-  );
+      const target = path.join(fixture.publicRoot, relativePath);
+      await mkdir(path.dirname(target), { recursive: true });
+      await writeFile(target, 'private\n');
+      await expectFailure(fixture, /forbidden private or source entry/);
+    }
+  });
 
-  await t.test(
-    'fails when the current options page is absent from dist',
-    async () => {
+  it('rejects private files anywhere in the public repository', async () => {
+    for (const relativePath of [
+      'leak.ts',
+      'nested/leak.tsx',
+      'nested/leak.map',
+      'secret.pem',
+      'nested/private.key',
+      'nested/certificate.p12',
+      'nested/certificate.pfx',
+      '.env',
+      'nested/.env.production',
+      'nested/credentials.txt',
+      'nested/secrets.json',
+      'nested/id_rsa',
+    ]) {
       const fixture = await createFixture();
-      await rm(path.join(fixture.distRoot, 'options.html'));
-      await expectFailure(
-        fixture,
-        /options_ui\.page references a missing file/,
-      );
-    },
-  );
+      const target = path.join(fixture.publicRoot, relativePath);
+      await mkdir(path.dirname(target), { recursive: true });
+      await writeFile(target, 'private\n');
+      await expectFailure(fixture, /forbidden private or source entry/);
+    }
+  });
 
-  await t.test(
-    'fails when a current WAR resource is absent from dist',
-    async () => {
-      const fixture = await createFixture();
-      const manifest = JSON.parse(
-        await readFile(path.join(fixture.distRoot, 'manifest.json'), 'utf8'),
-      );
-      const resource = manifest.web_accessible_resources[0].resources[0];
-      await rm(path.join(fixture.distRoot, resource));
-      await expectFailure(
-        fixture,
-        /web_accessible_resources\[0\]\.resources\[0\] references a missing file/,
-      );
-    },
-  );
-
-  await t.test(
-    'rejects private directories in the public repository',
-    async () => {
-      for (const relativePath of [
-        'private/secret.txt',
-        'env/config.json',
-        'docs/notes.txt',
-        'Secrets/secret.txt',
-        'SRC/entry.js',
-        'NODE_MODULES/library.js',
-      ]) {
-        const fixture = await createFixture();
-        const target = path.join(fixture.publicRoot, relativePath);
-        await mkdir(path.dirname(target), { recursive: true });
-        await writeFile(target, 'private\n');
-        await expectFailure(fixture, /forbidden private or source entry/);
-      }
-    },
-  );
-
-  await t.test(
-    'rejects private files anywhere in the public repository',
-    async () => {
-      for (const relativePath of [
-        'leak.ts',
-        'nested/leak.tsx',
-        'nested/leak.map',
-        'secret.pem',
-        'nested/private.key',
-        'nested/certificate.p12',
-        'nested/certificate.pfx',
-        '.env',
-        'nested/.env.production',
-        'nested/credentials.txt',
-        'nested/secrets.json',
-        'nested/id_rsa',
-      ]) {
-        const fixture = await createFixture();
-        const target = path.join(fixture.publicRoot, relativePath);
-        await mkdir(path.dirname(target), { recursive: true });
-        await writeFile(target, 'private\n');
-        await expectFailure(fixture, /forbidden private or source entry/);
-      }
-    },
-  );
-
-  await t.test('rejects private ZIP entries before extraction', async () => {
+  it('rejects private ZIP entries before extraction', async () => {
     for (const relativePath of ['leak.ts', 'secret.pem']) {
       const fixture = await createFixture();
       await writeFile(path.join(fixture.distRoot, relativePath), 'private\n');
@@ -251,44 +232,44 @@ test('release validation rejects known artifact and publication bypasses', async
     }
   });
 
-  await t.test('retains ZIP traversal and symlink protections', async () => {
+  it('retains ZIP traversal protection', async () => {
     const fixture = await createFixture();
     await createStoredZip(fixture.zipPath, '../outside.txt', 'outside\n');
     await expectFailure(fixture, /ZIP contains path traversal/);
+  });
 
+  it('retains ZIP symlink protection', async () => {
     const symlinkFixture = await createFixture();
     await symlink('manifest.json', path.join(symlinkFixture.distRoot, 'link'));
     await execFile('zip', ['-q', '-y', symlinkFixture.zipPath, 'link'], {
       cwd: symlinkFixture.distRoot,
     });
     await expectFailure(symlinkFixture, /ZIP symbolic links are forbidden/);
-    assert.equal(
+    expect(
       (
         await lstat(path.join(symlinkFixture.distRoot, 'link'))
       ).isSymbolicLink(),
-      true,
-    );
+    ).toBe(true);
   });
 
-  await t.test(
-    'ignores inherited path overrides outside explicit test mode',
-    async () => {
-      const fixture = await createFixture();
-      const result = await runValidator(fixture, [], {
-        TABLOOM_SOURCE_ROOT: fixture.sourceRoot,
-        TABLOOM_DIST_ROOT: fixture.distRoot,
-        TABLOOM_PUBLIC_ROOT: fixture.publicRoot,
-        TABLOOM_ZIP_PATH: fixture.zipPath,
-      });
-      assert.notEqual(result.code, 0, result.stdout);
-      assert.match(
-        `${result.stdout}${result.stderr}`,
-        /\/Users\/cui\/work\/Tabloom\/release\/tabloom-0\.1\.2-chrome-web-store\.zip/,
-      );
-    },
-  );
+  it('ignores inherited path overrides outside explicit test mode', async () => {
+    const fixture = await createFixture();
+    const hostileRoot = path.join(fixture.root, 'hostile');
+    const result = await runValidator(fixture, ['--source-only'], {
+      TABLOOM_SOURCE_ROOT: path.join(hostileRoot, 'source'),
+      TABLOOM_DIST_ROOT: path.join(hostileRoot, 'dist'),
+      TABLOOM_PUBLIC_ROOT: path.join(hostileRoot, 'public'),
+      TABLOOM_ZIP_PATH: path.join(hostileRoot, 'tabloom.zip'),
+    });
+    expect(result.code, result.stderr).toBe(0);
+    expect(result.stdout).toContain('Release source validation passed:');
+    expect(result.stdout).toContain('01-command-center.png');
+    expect(result.stdout).toContain('02-tabs-and-highlights.png');
+    expect(result.stdout).toContain('03-complete-workflow.png');
+    expect(result.stdout).toContain('manifest version 0.1.2');
+  });
 });
 
-test.after(async () => {
+afterAll(async () => {
   await rm(fixtureRoot, { recursive: true, force: true });
 });
