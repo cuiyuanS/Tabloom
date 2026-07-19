@@ -16,11 +16,11 @@ If you constantly juggle piles of work references, development projects, streami
 
 ## Core Features
 
-- Optionally auto-group tabs by website domain within each Chrome window when enabled
+- Enable automatic grouping of newly opened tabs by website domain within each Chrome window from settings; this feature is disabled by default
 - Instantly locate and jump between tabs in any browser window without opening duplicates
 - Detect and remove duplicate web pages, close individual tabs, or close whole groups
 - Save tabs for later reading in a queue with active and archived views
-- Optionally auto-suspend idle tabs when enabled to reduce Chrome memory usage using Chrome's native tab-discarding API
+- Enable automatic idle tab discarding from settings to reduce Chrome memory usage with Chrome's native tab-discarding API; this feature is disabled by default
 - Use quick links for Google, Baidu, and custom websites from the new-tab homepage
 - Open the homepage command center to see grouped tabs, quick links, saved-for-later pages, the clipboard panel, and settings access together
 - Visibly display https://localhost ports to distinguish local development environments
