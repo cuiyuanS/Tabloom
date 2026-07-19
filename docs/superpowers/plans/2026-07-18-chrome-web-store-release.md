@@ -31,6 +31,7 @@
 ### Task 1: Add Canonical Store Listing And Source README Copy
 
 **Files:**
+
 - Create: `docs/chrome-web-store/listing-en.md`
 - Modify: `README.md`
 
@@ -46,12 +47,15 @@ The long description must use these sections and factual claims:
 
 ```markdown
 ## Organize Every Window
+
 Group open tabs by website, jump to an existing tab across windows, find exact duplicates, close individual tabs or full groups, and optionally keep new tabs organized automatically.
 
 ## Make Every New Tab Useful
+
 Use Tabloom's new-tab command center for grouped tabs, quick links, saved-for-later pages, clipboard history, and immediate settings access.
 
 ## Capture What Matters
+
 Select text on an ordinary HTTP or HTTPS page, choose a highlighter color, and Tabloom copies and stores the selection locally. Re-copy, pin, annotate, export, return to the source URL, and attempt to restore the highlight when revisiting the exact page.
 ```
 
@@ -92,6 +96,7 @@ git commit -m "docs: add Chrome Web Store listing"
 ### Task 2: Add Deterministic Store Screenshot Tooling
 
 **Files:**
+
 - Create: `scripts/capture-store-screenshots.mjs`
 - Create: `scripts/render-store-assets.mjs`
 - Modify: `package.json`
@@ -104,10 +109,10 @@ Use these stable output names:
 
 ```js
 const outputs = {
-  commandCenter: "command-center.png",
-  clipboardPanel: "clipboard-panel.png",
-  selectionPalette: "selection-palette.png",
-  completeWorkflow: "complete-workflow.png",
+  commandCenter: 'command-center.png',
+  clipboardPanel: 'clipboard-panel.png',
+  selectionPalette: 'selection-palette.png',
+  completeWorkflow: 'complete-workflow.png',
 };
 ```
 
@@ -118,19 +123,19 @@ Use public, non-sensitive fixture values only:
 ```js
 const clipboardFixtures = [
   {
-    text: "A focused workspace makes it easier to return to what matters.",
-    title: "Designing a calmer browser workflow",
-    url: "https://example.com/reading/workflow",
-    color: "#FFE27A",
-    note: "Use in the workspace notes.",
+    text: 'A focused workspace makes it easier to return to what matters.',
+    title: 'Designing a calmer browser workflow',
+    url: 'https://example.com/reading/workflow',
+    color: '#FFE27A',
+    note: 'Use in the workspace notes.',
     pinned: true,
   },
   {
-    text: "Group related pages before the next research session.",
-    title: "Research checklist",
-    url: "https://example.com/reading/checklist",
-    color: "#9AE6B4",
-    note: "",
+    text: 'Group related pages before the next research session.',
+    title: 'Research checklist',
+    url: 'https://example.com/reading/checklist',
+    color: '#9AE6B4',
+    note: '',
     pinned: false,
   },
 ];
@@ -180,6 +185,7 @@ git commit -m "build: add store screenshot tooling"
 ### Task 3: Build The Three Approved Promotional Compositions
 
 **Files:**
+
 - Create: `docs/chrome-web-store/compositions/01-command-center.html`
 - Create: `docs/chrome-web-store/compositions/02-tabs-and-highlights.html`
 - Create: `docs/chrome-web-store/compositions/03-complete-workflow.html`
@@ -246,6 +252,7 @@ git commit -m "docs: add Chrome Web Store visuals"
 ### Task 4: Add Release Boundary Validation
 
 **Files:**
+
 - Create: `scripts/validate-release.mjs`
 - Modify: `package.json`
 
@@ -287,6 +294,7 @@ git commit -m "build: validate release artifacts"
 ### Task 5: Run The Private Quality Gate And Build Release Artifacts
 
 **Files:**
+
 - Rebuild: `dist/`
 - Create: `/Users/cui/work/Tabloom/release/tabloom-0.1.2-chrome-web-store.zip`
 
@@ -346,6 +354,7 @@ Expected: `manifest.json` appears at archive root and no entry begins with `dist
 ### Task 6: Synchronize And Document The Public Packaged Repository
 
 **Files:**
+
 - Replace: `/Users/cui/work/Tabloom/README.md`
 - Replace: public extension build files from `dist/`
 - Create: `/Users/cui/work/Tabloom/store-assets/*.png`
@@ -401,6 +410,7 @@ git -C /Users/cui/work/Tabloom commit -m "release: publish Tabloom 0.1.2"
 ### Task 7: Final Audit, Publish Both Repositories, And Create Release
 
 **Files:**
+
 - Verify: both repository worktrees and remotes
 - Publish: `cuiyuanS/Tabloom-source` main
 - Publish: `cuiyuanS/Tabloom` main
