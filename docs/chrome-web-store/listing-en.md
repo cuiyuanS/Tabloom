@@ -1,8 +1,8 @@
-# Tabloom Chrome Web Store Listing
+# Tabloom | Tab Organizer
 
 ## Product Name
 
-Tabloom
+Tabloom | Tab Organizer
 
 ## Short Description
 
@@ -10,27 +10,40 @@ Group tabs across windows, manage a focused new-tab workspace, and capture highl
 
 ## Detailed Description
 
-Tabloom turns Chrome's new-tab page into a focused command center for organizing open tabs, returning to saved pages, and keeping useful selections close at hand.
+Tabloom is a Chrome tab management extension built for users who keep dozens of tabs open. It automatically groups tabs from separate browser windows by website and displays all your pages centrally on the new-tab page. Locate pages instantly, clear duplicate tabs, and eliminate browser clutter once and for all.
 
-### Organize Every Window
+If you constantly juggle piles of work references, development projects, streaming videos, social media feeds, and search results, Tabloom keeps all your browsing neatly structured in one focused new-tab command center.
 
-See tabs from all Chrome windows in one domain-grouped workspace. Jump to an existing tab without opening a duplicate, find exact duplicate URLs, close individual tabs or entire groups, and optionally keep newly opened tabs grouped automatically. Tabloom can also use Chrome's native tab-discarding behavior to release memory from inactive tabs without closing them.
+## Core Features
 
-### Make Every New Tab Useful
+- Auto-group tabs by website domain across Chrome windows
+- Instantly locate and jump between tabs in any browser window without opening duplicates
+- Detect and remove duplicate web pages, close individual tabs, or close whole groups
+- Save tabs for later reading in a queue with active and archived views
+- Auto-suspend idle tabs to cut down Chrome memory usage using Chrome's native suspension API
+- Use quick links for Google, Baidu, and custom websites from the new-tab homepage
+- Open the homepage command center to see grouped tabs, quick links, saved-for-later pages, the clipboard panel, and settings access together
+- Visibly display https://localhost ports to distinguish local development environments
+- Customize domain grouping rules, ignored and blocked domains, group names, language, theme, and accent color
+- Select text on ordinary HTTP/HTTPS pages, choose a color, and automatically copy and save the selection locally
+- Keep persistent highlights using the page URL, XPath, and text context on a best-effort basis
+- Review clipboard history by Today, Yesterday, or date; delete records, undo a deletion, or open the source page
+- Re-copy any saved selection with one click and pin up to five records
+- Add local notes, or copy a selection together with its page title and source URL
+- Export the local clipboard as Markdown or JSON
+- Use the full interface in Chinese or English
 
-Open a new tab to reach grouped tabs, quick links, launchpads for frequently used sites, and a reading queue for pages saved for later. Configure ignored domains, blocked domains, custom group names, language, color theme, and other workspace preferences from the extension's settings.
+Clipboard capture excludes Chrome internal or other restricted pages, the Chrome Web Store, input fields, textareas, and other editable fields. Highlight restoration can fail when a page's DOM changes or the same URL no longer contains the original text.
 
-### Capture What Matters
+## Why Install Tabloom?
 
-Select text on an ordinary HTTP or HTTPS page, choose a highlight color, and Tabloom copies the selection while saving it to a private local history. Review selections from the new-tab workspace or toolbar panel, add local notes, pin important records, copy a selection with its page title and source URL, and export Markdown or JSON backups. Tabloom stores at most 500 selection records in chrome.storage.local; this clipboard history does not use Chrome sync and is not uploaded to an external service.
+Tabloom does far more than tidy your tab layout: it cuts down the time wasted hunting for pages and manually reorganizing windows. Its auto-sorting feature continuously organizes newly opened links, so your browser stays streamlined even after hours of browsing. The homepage command center puts tabs, quick links, saved pages, clipboard history, and settings in one place. Native tab suspension uses Chrome's built-in engine to free RAM from unused background tabs without closing them.
 
-When you reopen the same complete URL, Tabloom attempts to restore saved highlights using locally stored XPath and text-context anchors. Restoration is not guaranteed after a site restructures its DOM or substantially changes the page. Selection capture and highlight restoration are restricted to HTTP and HTTPS pages; Chrome internal pages, the Chrome Web Store, and other restricted pages are not supported.
+All core logic runs locally inside your browser. Tabloom has no backend or external API and never transmits your browsing history, tab titles, URLs, selected text, or clipboard records to the developer. Workspace settings, quick links, and saved pages use Chrome storage and may be handled by Chrome Sync according to your account settings. Clipboard records use local Chrome storage only, are not synced, and are limited to 500 records. Markdown and JSON exports are generated locally in the browser.
 
 ## Privacy and Local Data
 
-Tabloom runs inside the Chrome extension and has no author-operated backend. It does not send browsing history, tab titles, URLs, selected text, or clipboard records to the author.
-
-Settings, quick links, and saved pages use chrome.storage.sync, so Chrome may synchronize that data between browsers when the user enables Chrome Sync. Inactive-tab timestamps use session storage and expire with the browser session. Selected text, page metadata, colors, timestamps, notes, and highlight anchors remain in chrome.storage.local, with a maximum of 500 clipboard records. Local Markdown and JSON exports are generated in the browser.
+Tabloom runs inside the Chrome extension and keeps the selection clipboard private to the current browser profile. Selected text, page metadata, highlight colors, timestamps, notes, and URL/XPath/text-context anchors stay in local Chrome storage. No external server receives this data.
 
 ## Single-Purpose Statement
 
@@ -48,4 +61,6 @@ Tabloom provides one integrated browser-workspace purpose: organizing tabs acros
 
 ## Published URL
 
-https://chromewebstore.google.com/detail/ljhcfhoahkhngdmgpgpldaacdgimifbh?utm_source=item-share-cb
+Chrome Web Store review and rollout can lag behind the latest release. For the newest packaged version, use the GitHub latest release: https://github.com/cuiyuanS/Tabloom/releases
+
+https://chromewebstore.google.com/detail/ljhcfhoahkhngdmgpgpldaacdgimifbh
