@@ -31,6 +31,15 @@ const manifestPath = path.join(distDirectory, 'manifest.json');
 const timeout = 20_000;
 const captureDimensions = { width: 1440, height: 1000 };
 const selectionDimensions = { width: 1280, height: 800 };
+const fixtureInstant = '2026-07-18T12:00:00.000Z';
+const fixtureTimestamp = Date.parse(fixtureInstant);
+const fixtureIds = [
+  '00000000-0000-4000-8000-000000000001',
+  '00000000-0000-4000-8000-000000000002',
+  '00000000-0000-4000-8000-000000000003',
+  '00000000-0000-4000-8000-000000000004',
+  '00000000-0000-4000-8000-000000000005',
+];
 const outputs = {
   commandCenter: 'command-center.png',
   clipboardPanel: 'clipboard-panel.png',
@@ -201,6 +210,43 @@ async function startFixtureServer() {
   return { server, port: address.port };
 }
 
+function installDeterministicEnvironment({ timestamp, ids }) {
+  const NativeDate = globalThis.Date;
+  class FixtureDate extends NativeDate {
+    constructor(...args) {
+      super(...(args.length === 0 ? [timestamp] : args));
+    }
+
+    static now() {
+      return timestamp;
+    }
+  }
+  globalThis.Date = FixtureDate;
+
+  let idIndex = 0;
+  Object.defineProperty(globalThis.crypto, 'randomUUID', {
+    configurable: true,
+    value: () => {
+      const id = ids[idIndex];
+      if (!id) throw new Error('The deterministic fixture ID pool is empty.');
+      idIndex += 1;
+      return id;
+    },
+  });
+}
+
+async function installCaptureEnvironment(context, worker) {
+  const fixtureEnvironment = {
+    timestamp: fixtureTimestamp,
+    ids: fixtureIds,
+  };
+  await context.addInitScript(
+    installDeterministicEnvironment,
+    fixtureEnvironment,
+  );
+  await worker.evaluate(installDeterministicEnvironment, fixtureEnvironment);
+}
+
 async function closeServer(server) {
   if (!server?.listening) return;
   await new Promise((resolve, reject) => {
@@ -226,7 +272,7 @@ async function waitForServiceWorker(context) {
       `Unable to resolve the Tabloom extension ID from service worker URL ${worker.url()}.`,
     );
   }
-  return workerUrl.hostname;
+  return { extensionId: workerUrl.hostname, worker };
 }
 
 async function sendExtensionRequest(page, request) {
@@ -269,6 +315,7 @@ async function seedExtension(page) {
     );
   }
 
+  const createdClipboardRecords = [];
   for (const fixture of clipboardFixtures) {
     const record = await sendExtensionRequest(page, {
       type: 'ADD_CLIPBOARD_RECORD',
@@ -279,6 +326,7 @@ async function seedExtension(page) {
         color: fixture.color,
       },
     });
+    createdClipboardRecords.push(record);
     if (fixture.note) {
       await sendExtensionRequest(page, {
         type: 'UPDATE_CLIPBOARD_NOTE',
@@ -294,6 +342,7 @@ async function seedExtension(page) {
     }
   }
 
+  let savedTabs = [];
   for (const item of [
     [
       'A practical tab cleanup checklist',
@@ -304,7 +353,7 @@ async function seedExtension(page) {
       'https://example.com/reading/research',
     ],
   ]) {
-    await sendExtensionRequest(page, {
+    savedTabs = await sendExtensionRequest(page, {
       type: 'ADD_SAVED_TAB',
       title: item[0],
       url: item[1],
@@ -326,9 +375,44 @@ async function seedExtension(page) {
       `English capture settings could not be established (language=${String(state.language)}, clipboardEnabled=${String(state.clipboardEnabled)}).`,
     );
   }
+  const expectedSavedIds = fixtureIds.slice(2, 4);
+  if (
+    createdClipboardRecords.some(
+      (record, index) =>
+        record.id !== fixtureIds[index] ||
+        record.createdAt !== fixtureTimestamp,
+    ) ||
+    expectedSavedIds.some(
+      (id) =>
+        !savedTabs.some(
+          (tab) => tab.id === id && tab.savedAt === fixtureInstant,
+        ),
+    )
+  ) {
+    throw new Error(
+      'Production fixture APIs did not preserve the deterministic capture IDs and timestamps.',
+    );
+  }
+}
+
+async function requireDeterministicHighlight(page) {
+  const records = await sendExtensionRequest(page, {
+    type: 'GET_CLIPBOARD_HISTORY',
+  });
+  const highlight = records.find(({ id }) => id === fixtureIds[4]);
+  if (
+    !highlight ||
+    highlight.createdAt !== fixtureTimestamp ||
+    !highlight.highlightAnchor
+  ) {
+    throw new Error(
+      'The highlighted fixture did not preserve its deterministic ID, timestamp, and anchor.',
+    );
+  }
 }
 
 async function waitForStableUi(page) {
+  await page.mouse.move(1, 1);
   await withTimeout(
     page.evaluate(() => document.fonts.ready),
     timeout,
@@ -338,12 +422,7 @@ async function waitForStableUi(page) {
   await page.waitForTimeout(300);
 }
 
-async function openNewTabCapture(context, extensionId) {
-  const page = await context.newPage();
-  await page.setViewportSize(captureDimensions);
-  await page.goto(`chrome-extension://${extensionId}/newtab.html`, {
-    waitUntil: 'domcontentloaded',
-  });
+async function waitForNewTabUi(page) {
   await page.locator('.command-center').waitFor({ state: 'visible', timeout });
   await page
     .locator('.domain-card')
@@ -365,12 +444,25 @@ async function openNewTabCapture(context, extensionId) {
     },
   );
   await waitForStableUi(page);
+}
+
+async function openNewTabCapture(context, extensionId) {
+  const page = await context.newPage();
+  await page.setViewportSize(captureDimensions);
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' });
+  await page.goto(`chrome-extension://${extensionId}/newtab.html`, {
+    waitUntil: 'domcontentloaded',
+  });
+  await waitForNewTabUi(page);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await waitForNewTabUi(page);
   return page;
 }
 
 async function captureSelectionPalette(context, fixtureUrl, outputDirectory) {
   const page = await context.newPage();
   await page.setViewportSize(selectionDimensions);
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' });
   await page.goto(fixtureUrl, { waitUntil: 'networkidle' });
   const target = page.locator('#selection-target');
   await target.waitFor({ state: 'visible', timeout });
@@ -475,7 +567,8 @@ async function main() {
       ],
     });
 
-    const extensionId = await waitForServiceWorker(context);
+    const { extensionId, worker } = await waitForServiceWorker(context);
+    await installCaptureEnvironment(context, worker);
     console.log(
       `Loaded Tabloom extension ${extensionId} with Playwright browser ${executablePath}.`,
     );
@@ -542,6 +635,7 @@ async function main() {
 
     const articleUrl = `http://research.test:${fixture.port}/article`;
     await captureSelectionPalette(context, articleUrl, stagingDirectory);
+    await requireDeterministicHighlight(commandCenter);
 
     await commandCenter.reload({ waitUntil: 'domcontentloaded' });
     await commandCenter
