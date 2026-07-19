@@ -716,7 +716,7 @@ function validateArchiveEntryName(name) {
   }
 }
 
-async function validateZip(expectedVersion, zipPath) {
+async function validateZip(expectedVersion, zipPath, distRoot) {
   const archiveMetadata = await lstat(zipPath).catch((error) => {
     throw new Error(
       `Release ZIP is missing: ${zipPath}. This is expected before Tasks 5-6; use --source-only for pre-publication validation.`,
@@ -809,6 +809,28 @@ async function validateZip(expectedVersion, zipPath) {
       expectedFiles.reduce((total, entry) => total + entry.uncompressedSize, 0)
     ) {
       throw new Error('Extracted ZIP size does not match declared total.');
+    }
+    const distFiles = await walkRegularFiles(distRoot, 'dist');
+    const unexpectedFiles = [...extractedFiles.keys()].filter(
+      (relativePath) => !distFiles.has(relativePath),
+    );
+    const missingFiles = [...distFiles.keys()].filter(
+      (relativePath) => !extractedFiles.has(relativePath),
+    );
+    if (unexpectedFiles.length > 0 || missingFiles.length > 0) {
+      throw new Error(
+        `ZIP file set does not match dist; unexpected: ${unexpectedFiles.join(', ') || 'none'}; missing: ${missingFiles.join(', ') || 'none'}.`,
+      );
+    }
+    for (const [relativePath, distFile] of distFiles) {
+      const extractedFile = extractedFiles.get(relativePath);
+      const [distContent, extractedContent] = await Promise.all([
+        readFile(distFile.absolutePath),
+        readFile(extractedFile.absolutePath),
+      ]);
+      if (!distContent.equals(extractedContent)) {
+        throw new Error(`ZIP build file does not match dist: ${relativePath}`);
+      }
     }
   } finally {
     await rm(validationRoot, { recursive: true, force: true });
@@ -938,7 +960,7 @@ async function main() {
     );
     return;
   }
-  await validateZip(version, zipPath);
+  await validateZip(version, zipPath, distRoot);
   await validatePublicRepository(publicRoot, distRoot);
   console.log(
     `Release validation passed: ${storeImageSummary()}, manifest version ${version}, ${distResult.referenceCount} dist manifest references, ZIP boundary, and public repository boundary.`,

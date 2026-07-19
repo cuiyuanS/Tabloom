@@ -243,6 +243,33 @@ describe('release validation', () => {
     }
   });
 
+  it('rejects extra and stale files present only in the ZIP', async () => {
+    for (const relativePath of ['extra.js', 'assets/old-hash.js']) {
+      const fixture = await createFixture();
+      const extraPath = path.join(fixture.distRoot, relativePath);
+      await mkdir(path.dirname(extraPath), { recursive: true });
+      await writeFile(extraPath, 'stale\n');
+      await execFile('zip', ['-q', fixture.zipPath, relativePath], {
+        cwd: fixture.distRoot,
+      });
+      await rm(extraPath);
+      await expectFailure(fixture, /ZIP file set does not match dist/);
+    }
+  });
+
+  it('rejects ZIP build content that differs from dist', async () => {
+    const fixture = await createFixture();
+    const popupPath = path.join(fixture.distRoot, 'popup.html');
+    const originalPopup = await readFile(popupPath);
+    await writeFile(popupPath, '<main>modified archive only</main>\n');
+    await createZip(fixture.distRoot, fixture.zipPath);
+    await writeFile(popupPath, originalPopup);
+    await expectFailure(
+      fixture,
+      /ZIP build file does not match dist: popup\.html/,
+    );
+  });
+
   it('rejects mismatched local and central ZIP sizes', async () => {
     const fixture = await createFixture();
     const archive = await readFile(fixture.zipPath);
