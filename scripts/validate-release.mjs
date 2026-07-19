@@ -19,22 +19,10 @@ const scriptRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '..',
 );
-const sourceRoot = path.resolve(process.env.TABLOOM_SOURCE_ROOT ?? scriptRoot);
-const distRoot = path.resolve(
-  process.env.TABLOOM_DIST_ROOT ?? path.join(sourceRoot, 'dist'),
-);
-const publicRoot = path.resolve(
-  process.env.TABLOOM_PUBLIC_ROOT ?? '/Users/cui/work/Tabloom',
-);
 const releaseVersion = '0.1.2';
-const zipPath = path.resolve(
-  process.env.TABLOOM_ZIP_PATH ??
-    path.join(
-      publicRoot,
-      'release',
-      `tabloom-${releaseVersion}-chrome-web-store.zip`,
-    ),
-);
+const productionPublicRoot = '/Users/cui/work/Tabloom';
+const productionZipPath =
+  '/Users/cui/work/Tabloom/release/tabloom-0.1.2-chrome-web-store.zip';
 const webStoreUrl =
   'https://chromewebstore.google.com/detail/ljhcfhoahkhngdmgpgpldaacdgimifbh?utm_source=item-share-cb';
 const storeAssets = [
@@ -58,12 +46,100 @@ const maximumEntries = 10_000;
 const maximumUncompressedBytes = 512 * 1024 * 1024;
 
 function requireSupportedArguments() {
-  const args = process.argv.slice(2);
-  if (args.length === 0) return false;
-  if (args.length === 1 && args[0] === '--source-only') return true;
-  throw new Error(
-    `Unsupported release validation arguments: ${args.join(' ')}. Use no arguments for full validation or --source-only before publication.`,
+  const args = new Set(process.argv.slice(2));
+  if (args.size !== process.argv.length - 2) {
+    throw new Error('Release validation arguments must not be repeated.');
+  }
+  for (const argument of args) {
+    if (!['--source-only', '--test-mode'].includes(argument)) {
+      throw new Error(
+        `Unsupported release validation argument: ${argument}. Use no arguments, --source-only, or the explicit --test-mode fixture guard.`,
+      );
+    }
+  }
+  return {
+    sourceOnly: args.has('--source-only'),
+    testMode: args.has('--test-mode'),
+  };
+}
+
+function resolveRoots(testMode) {
+  if (!testMode) {
+    return {
+      sourceRoot: scriptRoot,
+      distRoot: path.join(scriptRoot, 'dist'),
+      publicRoot: productionPublicRoot,
+      zipPath: productionZipPath,
+    };
+  }
+
+  const sourceRoot = path.resolve(
+    process.env.TABLOOM_SOURCE_ROOT ?? scriptRoot,
   );
+  const publicRoot = path.resolve(
+    process.env.TABLOOM_PUBLIC_ROOT ?? productionPublicRoot,
+  );
+  return {
+    sourceRoot,
+    distRoot: path.resolve(
+      process.env.TABLOOM_DIST_ROOT ?? path.join(sourceRoot, 'dist'),
+    ),
+    publicRoot,
+    zipPath: path.resolve(
+      process.env.TABLOOM_ZIP_PATH ??
+        path.join(
+          publicRoot,
+          'release',
+          `tabloom-${releaseVersion}-chrome-web-store.zip`,
+        ),
+    ),
+  };
+}
+
+function forbiddenReleasePath(relativePath, isDirectory) {
+  const segments = relativePath.split(/[\\/]/);
+  const lowerSegments = segments.map((segment) => segment.toLowerCase());
+  const basename = lowerSegments.at(-1);
+  if (
+    lowerSegments.some((segment) =>
+      [
+        '.git',
+        'docs',
+        'private',
+        'secrets',
+        'env',
+        'src',
+        'node_modules',
+        'superpowers',
+      ].includes(segment),
+    ) ||
+    lowerSegments.some(
+      (segment) =>
+        segment.includes('credential') ||
+        segment.includes('secret') ||
+        segment.includes('private-key') ||
+        segment === 'id_rsa' ||
+        segment.startsWith('id_rsa.'),
+    )
+  ) {
+    return 'private or source entry';
+  }
+  if (isDirectory) return undefined;
+  if (
+    ['.ts', '.tsx', '.map', '.pem', '.key', '.p12', '.pfx'].some((extension) =>
+      basename.endsWith(extension),
+    ) ||
+    basename === '.env' ||
+    basename.startsWith('.env.') ||
+    ['.npmrc', '.yarnrc', '.pypirc', '.netrc', '_auth'].includes(basename)
+  ) {
+    return 'private or source entry';
+  }
+  return undefined;
+}
+
+function storeImageSummary() {
+  return storeAssets.map(({ name }) => `${name}.png`).join(', ');
 }
 
 function isWithinRoot(root, candidate) {
@@ -199,6 +275,11 @@ function collectManifestReferences(manifest) {
   add(manifest.action?.default_icon, 'action.default_icon');
   add(manifest.background?.service_worker, 'background.service_worker');
   add(manifest.chrome_url_overrides, 'chrome_url_overrides');
+  add(manifest.options_page, 'options_page');
+  add(manifest.options_ui?.page, 'options_ui.page');
+  add(manifest.sandbox?.pages, 'sandbox.pages');
+  add(manifest.side_panel?.default_path, 'side_panel.default_path');
+  add(manifest.devtools_page, 'devtools_page');
   add(manifest.icons, 'icons');
   if (manifest.content_scripts !== undefined) {
     if (!Array.isArray(manifest.content_scripts)) {
@@ -210,6 +291,26 @@ function collectManifestReferences(manifest) {
       }
       add(entry.js, `content_scripts[${index}].js`);
       add(entry.css, `content_scripts[${index}].css`);
+    });
+  }
+  if (manifest.web_accessible_resources !== undefined) {
+    if (!Array.isArray(manifest.web_accessible_resources)) {
+      throw new Error(
+        'web_accessible_resources must be an array when present.',
+      );
+    }
+    manifest.web_accessible_resources.forEach((entry, index) => {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+        throw new Error(
+          `web_accessible_resources[${index}] must be an object.`,
+        );
+      }
+      if (!Array.isArray(entry.resources)) {
+        throw new Error(
+          `web_accessible_resources[${index}].resources must be an array.`,
+        );
+      }
+      add(entry.resources, `web_accessible_resources[${index}].resources`);
     });
   }
   return references;
@@ -241,7 +342,7 @@ async function validateManifestRoot(root, expectedVersion, label) {
   return { manifest, referenceCount: references.length };
 }
 
-async function validateSourceArtifacts() {
+async function validateSourceArtifacts(sourceRoot) {
   await requireRealDirectory(sourceRoot, 'Source repository');
   const packagePath = await requireRegularFileWithin(
     sourceRoot,
@@ -481,36 +582,13 @@ function validateArchiveEntryName(name) {
       `ZIP contains path traversal or an invalid segment: ${name}`,
     );
   }
-  const lowerSegments = segments.map((segment) => segment.toLowerCase());
-  const lowerName = trimmed.toLowerCase();
-  if (
-    lowerSegments.some((segment) =>
-      [
-        '.git',
-        'src',
-        'docs',
-        'node_modules',
-        'superpowers',
-        'private',
-        'env',
-      ].includes(segment),
-    ) ||
-    lowerName.endsWith('.map') ||
-    lowerSegments.some(
-      (segment) =>
-        segment === '.env' ||
-        segment.startsWith('.env.') ||
-        segment.includes('credential') ||
-        segment.includes('private-key'),
-    )
-  ) {
-    throw new Error(
-      `ZIP contains a forbidden private or source entry: ${name}`,
-    );
+  const reason = forbiddenReleasePath(trimmed, name.endsWith('/'));
+  if (reason) {
+    throw new Error(`ZIP contains a forbidden ${reason}: ${name}`);
   }
 }
 
-async function validateZip(expectedVersion) {
+async function validateZip(expectedVersion, zipPath) {
   const archiveMetadata = await lstat(zipPath).catch((error) => {
     throw new Error(
       `Release ZIP is missing: ${zipPath}. This is expected before Tasks 5-6; use --source-only for pre-publication validation.`,
@@ -569,38 +647,7 @@ async function validateZip(expectedVersion) {
   }
 }
 
-function forbiddenPublicPath(relativePath, isDirectory) {
-  const segments = relativePath.split(path.sep);
-  const lowerSegments = segments.map((segment) => segment.toLowerCase());
-  const basename = lowerSegments.at(-1);
-  if (
-    lowerSegments.some((segment) =>
-      ['src', 'node_modules', 'superpowers'].includes(segment),
-    ) ||
-    lowerSegments.join('/').startsWith('docs/superpowers')
-  ) {
-    return 'private source directory';
-  }
-  if (isDirectory) return undefined;
-  if (basename.endsWith('.ts') || basename.endsWith('.tsx'))
-    return 'TypeScript source';
-  if (basename.endsWith('.map')) return 'source map';
-  if (
-    basename === '.env' ||
-    basename.startsWith('.env.') ||
-    ['.npmrc', '.yarnrc', '.pypirc', '.netrc', '_auth'].includes(basename) ||
-    basename.includes('credential') ||
-    basename.includes('private-key') ||
-    ['.pem', '.key', '.p12', '.pfx'].some((extension) =>
-      basename.endsWith(extension),
-    )
-  ) {
-    return 'credential-like private file';
-  }
-  return undefined;
-}
-
-async function scanPublicTree() {
+async function scanPublicTree(publicRoot) {
   await requireRealDirectory(publicRoot, 'Public repository');
   const queue = [''];
   let entryCount = 0;
@@ -626,7 +673,7 @@ async function scanPublicTree() {
           `Public repository contains a special file: ${relativePath}`,
         );
       }
-      const reason = forbiddenPublicPath(relativePath, metadata.isDirectory());
+      const reason = forbiddenReleasePath(relativePath, metadata.isDirectory());
       if (reason) {
         throw new Error(
           `Public repository contains forbidden ${reason}: ${relativePath}`,
@@ -637,8 +684,8 @@ async function scanPublicTree() {
   }
 }
 
-async function validatePublicRepository() {
-  await scanPublicTree();
+async function validatePublicRepository(publicRoot) {
+  await scanPublicTree(publicRoot);
   const readmePath = await requireRegularFileWithin(
     publicRoot,
     'README.md',
@@ -672,19 +719,20 @@ async function validatePublicRepository() {
 }
 
 async function main() {
-  const sourceOnly = requireSupportedArguments();
-  const version = await validateSourceArtifacts();
+  const { sourceOnly, testMode } = requireSupportedArguments();
+  const { sourceRoot, distRoot, publicRoot, zipPath } = resolveRoots(testMode);
+  const version = await validateSourceArtifacts(sourceRoot);
   const distResult = await validateManifestRoot(distRoot, version, 'dist');
   if (sourceOnly) {
     console.log(
-      `Release source validation passed: 3 promotional images, manifest version ${version}, and ${distResult.referenceCount} dist manifest references. Full ZIP/public checks were skipped by --source-only.`,
+      `Release source validation passed: ${storeImageSummary()}, manifest version ${version}, and ${distResult.referenceCount} dist manifest references. Full ZIP/public checks were skipped by --source-only.`,
     );
     return;
   }
-  await validateZip(version);
-  await validatePublicRepository();
+  await validateZip(version, zipPath);
+  await validatePublicRepository(publicRoot);
   console.log(
-    `Release validation passed: 3 promotional images, manifest version ${version}, ${distResult.referenceCount} dist manifest references, ZIP boundary, and public repository boundary.`,
+    `Release validation passed: ${storeImageSummary()}, manifest version ${version}, ${distResult.referenceCount} dist manifest references, ZIP boundary, and public repository boundary.`,
   );
 }
 
