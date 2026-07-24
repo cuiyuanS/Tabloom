@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { getLocalizedGroupTitle, MESSAGES, resolveLanguage } from './index';
+import {
+  getLocalizedGroupTitle,
+  getMessages,
+  MESSAGES,
+  resolveLanguage,
+} from './index';
 
 describe('interface localization', () => {
   it('uses the Tabloom and 页序 product names', () => {
@@ -8,6 +13,13 @@ describe('interface localization', () => {
     expect(MESSAGES.en.popup.appName).toBe('Tabloom');
     expect(MESSAGES['zh-CN'].newTab.appName).toBe('页序');
     expect(MESSAGES['zh-CN'].popup.appName).toBe('页序');
+  });
+
+  it('gets English and Chinese messages through the catalog adapter', () => {
+    expect(getMessages('en').newTab.appName).toBe('Tabloom');
+    expect(getMessages('zh-CN').newTab.appName).toBe('页序');
+    expect(getMessages('en').newTab.closeTab('Docs')).toBe('Close Docs');
+    expect(getMessages('zh-CN').options.ruleCount(2)).toBe('2 条规则');
   });
 
   it('maps Chinese locale variants to their supported script locale', () => {
