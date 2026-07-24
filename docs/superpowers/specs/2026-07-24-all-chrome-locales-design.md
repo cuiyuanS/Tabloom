@@ -8,7 +8,7 @@ The localized application includes the new-tab dashboard, Options page, toolbar 
 
 ## Supported Locales
 
-Use the 54 locale codes listed by the Chrome extensions i18n documentation:
+Use the 55 locale codes listed by the Chrome extensions i18n documentation:
 
 `ar`, `am`, `bg`, `bn`, `ca`, `cs`, `da`, `de`, `el`, `en`, `en_AU`, `en_GB`, `en_US`, `es`, `es_419`, `et`, `fa`, `fi`, `fil`, `fr`, `gu`, `he`, `hi`, `hr`, `hu`, `id`, `it`, `ja`, `kn`, `ko`, `lt`, `lv`, `ml`, `mr`, `ms`, `nl`, `no`, `pl`, `pt_BR`, `pt_PT`, `ro`, `ru`, `sk`, `sl`, `sr`, `sv`, `sw`, `ta`, `te`, `th`, `tr`, `uk`, `vi`, `zh_CN`, and `zh_TW`.
 
@@ -62,7 +62,7 @@ Translation generation uses bounded retries and checkpoints. It never replaces a
 
 Unit tests cover:
 
-- the complete 54-locale registry and Chrome-code mappings;
+- the complete 55-locale registry and Chrome-code mappings;
 - exact regional resolution, base-language resolution, separator normalization, and English fallback;
 - first-install browser selection, manual override, synchronized updates, and returning to `system`;
 - RTL direction for Arabic, Persian, and Hebrew;
@@ -73,7 +73,7 @@ Unit tests cover:
 
 Visual QA renders the dashboard and Options page at desktop and narrow widths in a long-label locale and an RTL locale. It checks menu positioning, scrolling, focus, truncation, search behavior, text fit, and absence of overlap.
 
-The final verification suite runs formatting checks, TypeScript, ESLint, all Vitest tests, the locale validator, and a production build. The generated extension package is inspected to confirm that all 54 `_locales` directories are present.
+The final verification suite runs formatting checks, TypeScript, ESLint, all Vitest tests, the locale validator, and a production build. The generated extension package is inspected to confirm that all 55 `_locales` directories are present.
 
 ## Non-Goals
 
