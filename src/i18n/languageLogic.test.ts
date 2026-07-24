@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
   persistAppLanguage,
+  resolveEffectiveLanguage,
   resolveContentLanguageSnapshot,
 } from './languageLogic';
 
@@ -21,5 +22,13 @@ describe('language synchronization', () => {
       ),
     ).rejects.toThrow('sync unavailable');
     expect(apply).not.toHaveBeenCalled();
+  });
+
+  it('resolves the system preference from the browser locale', () => {
+    expect(resolveEffectiveLanguage('system', 'ja-JP')).toBe('ja');
+  });
+
+  it('preserves an explicit preference over the browser locale', () => {
+    expect(resolveEffectiveLanguage('fr', 'ja-JP')).toBe('fr');
   });
 });

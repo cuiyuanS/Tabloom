@@ -10,13 +10,13 @@ describe('interface localization', () => {
     expect(MESSAGES['zh-CN'].popup.appName).toBe('页序');
   });
 
-  it('maps Chinese locale variants to Simplified Chinese', () => {
+  it('maps Chinese locale variants to their supported script locale', () => {
     expect(resolveLanguage('zh-CN')).toBe('zh-CN');
-    expect(resolveLanguage('zh-TW')).toBe('zh-CN');
+    expect(resolveLanguage('zh-TW')).toBe('zh-TW');
   });
 
   it('falls back to English for unsupported languages', () => {
-    expect(resolveLanguage('fr-FR')).toBe('en');
+    expect(resolveLanguage('eo-EO')).toBe('en');
     expect(resolveLanguage(undefined)).toBe('en');
   });
 

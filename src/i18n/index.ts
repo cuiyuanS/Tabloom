@@ -1,4 +1,20 @@
-export type AppLanguage = 'en' | 'zh-CN';
+import { APP_LOCALES } from './locales';
+import type { AppLanguage } from './locales';
+
+export {
+  APP_LOCALES,
+  getTextDirection,
+  isAppLanguage,
+  isLanguagePreference,
+  resolveLanguage,
+  toChromeLocale,
+} from './locales';
+export type {
+  AppLanguage,
+  ChromeLocale,
+  LanguagePreference,
+  TextDirection,
+} from './locales';
 
 export interface ClipboardMessages {
   workspaceTab: string;
@@ -760,15 +776,13 @@ const ZH_MESSAGES: Messages = {
   },
 };
 
-export const MESSAGES: Readonly<Record<AppLanguage, Messages>> = {
-  en: EN_MESSAGES,
-  'zh-CN': ZH_MESSAGES,
-};
-
-/** Resolves browser or stored locale strings to a supported language. */
-export function resolveLanguage(value: string | undefined): AppLanguage {
-  return value?.toLowerCase().startsWith('zh') === true ? 'zh-CN' : 'en';
-}
+export const MESSAGES: Readonly<Record<AppLanguage, Messages>> =
+  Object.fromEntries(
+    APP_LOCALES.map((locale) => [
+      locale.language,
+      locale.language === 'zh-CN' ? ZH_MESSAGES : EN_MESSAGES,
+    ]),
+  ) as Record<AppLanguage, Messages>;
 
 /** Returns a localized title for special and Chinese-language domain groups. */
 export function getLocalizedGroupTitle(
