@@ -5,6 +5,7 @@ import {
   persistAppLanguage,
   resolveEffectiveLanguage,
   resolveContentLanguageSnapshot,
+  resolveLanguageStorageValue,
 } from './languageLogic';
 
 describe('language synchronization', () => {
@@ -48,5 +49,11 @@ describe('language synchronization', () => {
 
   it('preserves an explicit preference over the browser locale', () => {
     expect(resolveEffectiveLanguage('fr', 'ja-JP')).toBe('fr');
+  });
+
+  it('returns to the system preference when the stored override is removed', () => {
+    expect(resolveLanguageStorageValue(undefined)).toBe('system');
+    expect(resolveLanguageStorageValue('invalid')).toBe('system');
+    expect(resolveLanguageStorageValue('fr')).toBe('fr');
   });
 });

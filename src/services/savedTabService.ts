@@ -3,13 +3,14 @@ import {
   getSavedTabStorageKey,
   hasSameSavedTabIds,
   isSavedTabStorageKey,
+  LEGACY_SAVED_TAB_STORAGE_KEY,
   normalizeSavedTab,
   normalizeSavedTabs,
 } from '../newtab/savedTabLogic';
 import { ExtensionError } from '../types';
 import { normalizeError } from '../utils/error';
 
-export const SAVED_TABS_KEY = 'smartTabGroups.savedTabs.v1';
+export const SAVED_TABS_KEY = LEGACY_SAVED_TAB_STORAGE_KEY;
 
 interface SavedTabStorageSnapshot {
   legacyPresent: boolean;

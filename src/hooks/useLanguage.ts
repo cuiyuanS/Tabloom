@@ -4,9 +4,9 @@ import { LANGUAGE_STORAGE_KEY } from '../constants';
 import { getTextDirection, MESSAGES } from '../i18n';
 import type { AppLanguage, LanguagePreference } from '../i18n';
 import {
-  isLanguagePreference,
   persistAppLanguage,
   resolveEffectiveLanguage,
+  resolveLanguageStorageValue,
 } from '../i18n/languageLogic';
 
 function getBrowserLocale(): string | undefined {
@@ -30,8 +30,11 @@ export function useLanguage() {
     const loadLanguage = async (): Promise<void> => {
       try {
         const stored = await chrome.storage.sync.get(LANGUAGE_STORAGE_KEY);
-        const value: unknown = stored[LANGUAGE_STORAGE_KEY];
-        if (active && isLanguagePreference(value)) setPreference(value);
+        if (active) {
+          setPreference(
+            resolveLanguageStorageValue(stored[LANGUAGE_STORAGE_KEY]),
+          );
+        }
       } catch {
         // Browser language remains the safe fallback when sync storage is unavailable.
       }
@@ -42,10 +45,10 @@ export function useLanguage() {
       changes: Record<string, chrome.storage.StorageChange>,
       areaName: string,
     ): void => {
-      const value: unknown = changes[LANGUAGE_STORAGE_KEY]?.newValue;
-      if (areaName === 'sync' && isLanguagePreference(value)) {
-        setPreference(value);
-      }
+      if (areaName !== 'sync') return;
+      const change = changes[LANGUAGE_STORAGE_KEY];
+      if (change === undefined) return;
+      setPreference(resolveLanguageStorageValue(change.newValue));
     };
     chrome.storage.onChanged.addListener(handleStorageChange);
     return () => {

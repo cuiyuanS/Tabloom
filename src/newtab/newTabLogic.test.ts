@@ -5,6 +5,7 @@ import {
   filterSavedTabs,
   getGroupIdentity,
   groupDashboardTabs,
+  shouldReloadNewTabSnapshot,
 } from './newTabLogic';
 import type { DashboardTab, SavedTab } from './types';
 
@@ -92,5 +93,19 @@ describe('new tab dashboard logic', () => {
 
     expect(filterSavedTabs(saved, true, 'release')).toHaveLength(1);
     expect(filterSavedTabs(saved, true, 'other')).toHaveLength(0);
+  });
+
+  it('reloads only for settings and saved-tab storage changes', () => {
+    expect(shouldReloadNewTabSnapshot(['settings'])).toBe(true);
+    expect(
+      shouldReloadNewTabSnapshot(['smartTabGroups.savedTabs.v2.saved-id']),
+    ).toBe(true);
+    expect(
+      shouldReloadNewTabSnapshot(['smartTabGroups.savedTabs.v1']),
+    ).toBe(true);
+    expect(
+      shouldReloadNewTabSnapshot(['smartTabGroups.uiLanguage']),
+    ).toBe(false);
+    expect(shouldReloadNewTabSnapshot(['unrelated'])).toBe(false);
   });
 });

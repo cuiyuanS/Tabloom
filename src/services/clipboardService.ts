@@ -164,12 +164,17 @@ export async function toggleClipboardPin(
         .sort((left, right) => left.createdAt - right.createdAt);
       if (pinned.length > MAX_PINNED_CLIPBOARD_RECORDS) {
         // Never evict the record the user just pinned, even if it happens to be
-        // the oldest pin; drop the oldest *other* pin instead.
+        // the oldest pin; drop the oldest *other* pin instead. Copy the row so
+        // we never mutate objects still referenced by the prior history array.
         const evicted = pinned.find((record) => record.id !== id) ?? pinned[0];
         if (evicted) {
-          for (const record of next) {
-            if (record.id === evicted.id) record.isPinned = false;
-          }
+          return saveClipboardHistory(
+            next.map((record) =>
+              record.id === evicted.id
+                ? { ...record, isPinned: false }
+                : record,
+            ),
+          );
         }
       }
     }

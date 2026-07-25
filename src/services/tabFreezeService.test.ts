@@ -11,6 +11,7 @@ import {
   isTabEligibleForAutoFreeze,
   normalizeTabActivityTimestamps,
   reconcileActiveTabsByWindow,
+  shouldReconcileAutoFreezeAlarm,
   type TabActivityTimestamps,
   type TabFreezeDependencies,
 } from './tabFreezeService';
@@ -157,6 +158,27 @@ describe('automatic tab freezing', () => {
       activeTabs: { '1': 11, '2': 20 },
       deactivatedTabIds: [10],
     });
+  });
+
+  it('reconciles the alarm when auto-freeze changes or settings are removed', () => {
+    expect(
+      shouldReconcileAutoFreezeAlarm('sync', {
+        oldValue: { autoFreezeTabs: true },
+        newValue: undefined,
+      }),
+    ).toBe(true);
+    expect(
+      shouldReconcileAutoFreezeAlarm('sync', {
+        oldValue: { autoFreezeTabs: false, themeMode: 'light' },
+        newValue: { autoFreezeTabs: false, themeMode: 'dark' },
+      }),
+    ).toBe(false);
+    expect(
+      shouldReconcileAutoFreezeAlarm('local', {
+        oldValue: { autoFreezeTabs: false },
+        newValue: { autoFreezeTabs: true },
+      }),
+    ).toBe(false);
   });
 });
 

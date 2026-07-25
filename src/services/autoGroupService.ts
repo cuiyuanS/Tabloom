@@ -1,7 +1,10 @@
 import type { ExtensionSettings } from '../types';
 import { getStableGroupColor } from '../utils/color';
 import { extractHostname } from '../utils/domain';
-import { getManagedGroupTitle } from '../utils/managedGroup';
+import {
+  getManagedGroupTitle,
+  isManagedGroupTitle,
+} from '../utils/managedGroup';
 import { createDefaultClassifier } from './groupService';
 import { getSettings } from './storageService';
 
@@ -63,7 +66,9 @@ export async function autoGroupWindow(
     const groups = await dependencies.queryWindowGroups(windowId);
     await Promise.all(
       groups
-        .filter((group) => group.collapsed)
+        .filter(
+          (group) => group.collapsed && isManagedGroupTitle(group.title),
+        )
         .map((group) => dependencies.updateGroup(group.id, { collapsed: false })),
     );
   }

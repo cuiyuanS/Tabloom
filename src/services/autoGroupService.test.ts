@@ -185,15 +185,41 @@ describe('automatic tab grouping', () => {
     );
   });
 
-  it('expands restored groups before scanning a new window', async () => {
+  it('expands restored Tabloom groups before scanning a new window', async () => {
     const dependencies = createDependencies({
-      groups: [createGroup({ id: 7, windowId: 9, collapsed: true })],
+      groups: [
+        createGroup({
+          id: 7,
+          windowId: 9,
+          collapsed: true,
+          title: getManagedGroupTitle('Google'),
+        }),
+      ],
     });
 
     await autoGroupWindow(9, dependencies);
 
     expect(dependencies.queryWindowGroups).toHaveBeenCalledWith(9);
     expect(dependencies.updateGroup).toHaveBeenCalledWith(7, {
+      collapsed: false,
+    });
+  });
+
+  it('does not expand a user-created group while scanning a new window', async () => {
+    const dependencies = createDependencies({
+      groups: [
+        createGroup({
+          id: 7,
+          windowId: 9,
+          collapsed: true,
+          title: 'My research',
+        }),
+      ],
+    });
+
+    await autoGroupWindow(9, dependencies);
+
+    expect(dependencies.updateGroup).not.toHaveBeenCalledWith(7, {
       collapsed: false,
     });
   });

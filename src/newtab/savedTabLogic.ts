@@ -5,6 +5,7 @@ export const SAVED_TAB_LIMIT = 50;
 export const SAVED_TAB_ID_LIMIT = 128;
 export const SAVED_TAB_TITLE_LIMIT = 500;
 export const SAVED_TAB_URL_LIMIT = 2048;
+export const LEGACY_SAVED_TAB_STORAGE_KEY = 'smartTabGroups.savedTabs.v1';
 export const SAVED_TAB_RECORD_PREFIX = 'smartTabGroups.savedTabs.v2.';
 
 function isObject(value: unknown): value is Record<string, unknown> {

@@ -101,14 +101,11 @@ export function App(): React.JSX.Element {
       changes: Record<string, chrome.storage.StorageChange>,
       areaName: string,
     ): void => {
-      if (
-        areaName !== 'sync' ||
-        changes[STORAGE_KEYS.settings]?.newValue === undefined
-      )
-        return;
-      const external = normalizeSettings(
-        changes[STORAGE_KEYS.settings]?.newValue,
-      );
+      const settingsChange = changes[STORAGE_KEYS.settings];
+      // Also react when the settings item is removed (sync clear / another
+      // device), so the form resets to defaults instead of keeping stale draft.
+      if (areaName !== 'sync' || settingsChange === undefined) return;
+      const external = normalizeSettings(settingsChange.newValue);
       const base = savedSettingsRef.current;
       const current = draftRef.current;
       if (base === null || current === null) return;

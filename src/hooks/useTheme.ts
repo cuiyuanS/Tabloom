@@ -23,16 +23,9 @@ export function useTheme(): void {
     const loadTheme = async (): Promise<void> => {
       try {
         const stored = await chrome.storage.sync.get(STORAGE_KEYS.settings);
-        const settings = stored[STORAGE_KEYS.settings] as
-          Partial<ExtensionSettings> | undefined;
-        themeMode = isThemeMode(settings?.themeMode)
-          ? settings.themeMode
-          : DEFAULT_SETTINGS.themeMode;
-        applyTheme(
-          isAccentTheme(settings?.accentTheme)
-            ? settings.accentTheme
-            : DEFAULT_SETTINGS.accentTheme,
-        );
+        const storedTheme = resolveStoredTheme(stored[STORAGE_KEYS.settings]);
+        themeMode = storedTheme.themeMode;
+        applyTheme(storedTheme.accentTheme);
       } catch {
         applyTheme(DEFAULT_SETTINGS.accentTheme);
       }
@@ -51,17 +44,11 @@ export function useTheme(): void {
     ): void => {
       try {
         if (areaName !== 'sync') return;
-        const next = changes[STORAGE_KEYS.settings]?.newValue as
-          Partial<ExtensionSettings> | undefined;
-        if (next === undefined) return;
-        themeMode = isThemeMode(next.themeMode)
-          ? next.themeMode
-          : DEFAULT_SETTINGS.themeMode;
-        applyTheme(
-          isAccentTheme(next.accentTheme)
-            ? next.accentTheme
-            : DEFAULT_SETTINGS.accentTheme,
-        );
+        const change = changes[STORAGE_KEYS.settings];
+        if (change === undefined) return;
+        const storedTheme = resolveStoredTheme(change.newValue);
+        themeMode = storedTheme.themeMode;
+        applyTheme(storedTheme.accentTheme);
       } catch {
         // Ignore storage events raised after the extension context is invalid
         // (e.g. during a reload or update).
@@ -84,6 +71,25 @@ export function resolveThemeMode(
   prefersDark: boolean,
 ): Exclude<ThemeMode, 'auto'> {
   return mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+}
+
+/** Normalizes synchronized theme fields, including a removed settings item. */
+export function resolveStoredTheme(value: unknown): {
+  themeMode: ThemeMode;
+  accentTheme: AccentTheme;
+} {
+  const settings =
+    typeof value === 'object' && value !== null
+      ? (value as Partial<ExtensionSettings>)
+      : undefined;
+  return {
+    themeMode: isThemeMode(settings?.themeMode)
+      ? settings.themeMode
+      : DEFAULT_SETTINGS.themeMode,
+    accentTheme: isAccentTheme(settings?.accentTheme)
+      ? settings.accentTheme
+      : DEFAULT_SETTINGS.accentTheme,
+  };
 }
 
 function isThemeMode(value: unknown): value is ThemeMode {

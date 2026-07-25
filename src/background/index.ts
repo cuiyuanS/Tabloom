@@ -11,10 +11,10 @@ import {
   reconcileActiveTabsByWindow,
   recordTabActivity,
   removeTabActivity,
+  shouldReconcileAutoFreezeAlarm,
   writeActiveTabsByWindow,
 } from '../services/tabFreezeService';
 import { STORAGE_KEYS } from '../constants';
-import type { ExtensionSettings } from '../types';
 import { getErrorMessage } from '../utils/error';
 import {
   handleExtensionRequest,
@@ -169,10 +169,12 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 // Keep the freeze alarm in sync with the preference without waiting for the
 // next restart: clear it when auto-freeze is turned off, recreate when on.
 chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName !== 'sync') return;
-  const nextSettings = changes[STORAGE_KEYS.settings]?.newValue as
-    Partial<ExtensionSettings> | undefined;
-  if (nextSettings !== undefined && 'autoFreezeTabs' in nextSettings) {
+  if (
+    shouldReconcileAutoFreezeAlarm(
+      areaName,
+      changes[STORAGE_KEYS.settings],
+    )
+  ) {
     void ensureAutoFreezeAlarm();
   }
 });

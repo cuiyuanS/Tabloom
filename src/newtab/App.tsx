@@ -48,7 +48,7 @@ import {
   updateClipboardHistoryNote,
 } from '../popup/runtimeClient';
 import type { ClipboardRecord } from '../types';
-import { filterSavedTabs } from './newTabLogic';
+import { filterSavedTabs, shouldReloadNewTabSnapshot } from './newTabLogic';
 import { createQuickLink, hasDuplicateQuickLink } from './quickLinkLogic';
 import { restoreClipboardRecordLocally } from '../popup/clipboardHistoryLogic';
 import type {
@@ -188,7 +188,9 @@ export function App(): React.JSX.Element {
     ): void => {
       if (areaName !== 'sync') return;
       const settingsChange = changes[STORAGE_KEYS.settings];
-      if (settingsChange?.newValue !== undefined) {
+      // Include removed settings (newValue undefined) so clipboard/quick links
+      // return to defaults instead of keeping a stale in-memory snapshot.
+      if (settingsChange !== undefined) {
         const settings = normalizeSettings(settingsChange.newValue);
         setClipboardEnabled(settings.clipboardEnabled);
         setSnapshot((current) => ({
@@ -196,7 +198,9 @@ export function App(): React.JSX.Element {
           quickLinks: settings.quickLinks,
         }));
       }
-      void load(false);
+      if (shouldReloadNewTabSnapshot(Object.keys(changes))) {
+        void load(false);
+      }
     };
     chrome.storage.onChanged.addListener(handleSettingsChange);
     return () => chrome.storage.onChanged.removeListener(handleSettingsChange);

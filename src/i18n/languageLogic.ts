@@ -41,6 +41,13 @@ export function resolveEffectiveLanguage(
   return preference === 'system' ? resolveLanguage(browserLocale) : preference;
 }
 
+/** Normalizes a synchronized language value, including a removed override. */
+export function resolveLanguageStorageValue(
+  value: unknown,
+): LanguagePreference {
+  return isLanguagePreference(value) ? value : 'system';
+}
+
 /** Persists a language before exposing it as the active interface state. */
 export async function persistAppLanguage<T extends LanguagePreference>(
   value: T,

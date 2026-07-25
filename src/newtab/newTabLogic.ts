@@ -1,6 +1,11 @@
 import { getDomain } from 'tldts';
 
+import { STORAGE_KEYS } from '../constants';
 import type { DashboardGroup, DashboardTab, SavedTab } from './types';
+import {
+  isSavedTabStorageKey,
+  LEGACY_SAVED_TAB_STORAGE_KEY,
+} from './savedTabLogic';
 
 const DISPLAY_NAMES: Readonly<Record<string, string>> = {
   'bilibili.com': 'Bilibili',
@@ -152,6 +157,18 @@ export function filterSavedTabs(
         tab.url.toLowerCase().includes(normalizedQuery),
     )
     .sort((left, right) => right.savedAt.localeCompare(left.savedAt));
+}
+
+/** Returns whether synchronized changes affect the dashboard data snapshot. */
+export function shouldReloadNewTabSnapshot(
+  changedKeys: readonly string[],
+): boolean {
+  return changedKeys.some(
+    (key) =>
+      key === STORAGE_KEYS.settings ||
+      key === LEGACY_SAVED_TAB_STORAGE_KEY ||
+      isSavedTabStorageKey(key),
+  );
 }
 
 function countExactUrls(tabs: readonly DashboardTab[]): Map<string, number> {

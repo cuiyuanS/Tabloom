@@ -210,6 +210,24 @@ export async function freezeInactiveTabs(
   return discardedCount;
 }
 
+/** Detects synchronized auto-freeze changes, including settings deletion. */
+export function shouldReconcileAutoFreezeAlarm(
+  areaName: string,
+  change: chrome.storage.StorageChange | undefined,
+): boolean {
+  if (areaName !== 'sync' || change === undefined) return false;
+  return (
+    readAutoFreezeSetting(change.oldValue) !==
+    readAutoFreezeSetting(change.newValue)
+  );
+}
+
+function readAutoFreezeSetting(value: unknown): boolean | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const setting = (value as { autoFreezeTabs?: unknown }).autoFreezeTabs;
+  return typeof setting === 'boolean' ? setting : undefined;
+}
+
 /** Ensures the service worker receives a periodic wake-up for freeze checks. */
 export async function ensureAutoFreezeAlarm(): Promise<void> {
   const settings = await getSettings();

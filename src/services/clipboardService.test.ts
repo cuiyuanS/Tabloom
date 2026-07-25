@@ -191,21 +191,24 @@ describe('clipboard service', () => {
   });
 
   it('evicts the oldest pinned record when pinning a sixth item', async () => {
-    storage[STORAGE_KEYS.clipboardHistory] = Array.from(
-      { length: 6 },
-      (_, index) =>
-        record({
-          id: String(index),
-          createdAt: index + 1,
-          isPinned: index < 5,
-        }),
+    const prior = Array.from({ length: 6 }, (_, index) =>
+      record({
+        id: String(index),
+        createdAt: index + 1,
+        isPinned: index < 5,
+      }),
     );
+    storage[STORAGE_KEYS.clipboardHistory] = prior;
+    const oldestPinned = prior[0];
 
     const history = await toggleClipboardPin('5');
 
     expect(history.filter(({ isPinned }) => isPinned)).toHaveLength(5);
     expect(history.find(({ id }) => id === '0')?.isPinned).toBe(false);
     expect(history.find(({ id }) => id === '5')?.isPinned).toBe(true);
+    // Eviction must copy the row; mutating the prior history object would
+    // corrupt any caller still holding the pre-toggle snapshot.
+    expect(oldestPinned?.isPinned).toBe(true);
   });
 
   it('updates and clears a note without changing highlight anchors', async () => {

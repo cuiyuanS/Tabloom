@@ -8,9 +8,9 @@ import type { HighlightColor } from '../types';
 import { getMessages, toChromeLocale } from '../i18n';
 import type { LanguagePreference } from '../i18n';
 import {
-  isLanguagePreference,
   resolveContentLanguageSnapshot,
   resolveEffectiveLanguage,
+  resolveLanguageStorageValue,
 } from '../i18n/languageLogic';
 import {
   addClipboardHistoryRecord,
@@ -594,10 +594,8 @@ function handleSettingChange(
   }
   if (changes[LANGUAGE_STORAGE_KEY]) {
     const nextLanguage = changes[LANGUAGE_STORAGE_KEY].newValue as unknown;
-    if (isLanguagePreference(nextLanguage)) {
-      languageRevision += 1;
-      contentLanguage = nextLanguage;
-    }
+    languageRevision += 1;
+    contentLanguage = resolveLanguageStorageValue(nextLanguage);
   }
   } catch {
     // Extension context may have been invalidated during this handler.
