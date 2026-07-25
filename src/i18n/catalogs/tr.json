@@ -247,9 +247,6 @@
     "languageLabel": "Arayüz dili",
     "languageDescription": "Chrome’u izle veya Tabloom için bir dil seç."
   },
-  "_meta": {
-    "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
-  },
   "selectionClipboard": {
     "title": "Tabloom Seçim Panosu: vurgulamak, kopyalamak ve kaydetmek için bir renk seçin",
     "chooseColor": "Vurgu rengi seç",
@@ -274,8 +271,11 @@
     "pinned": "(Sabitlenmiş)",
     "note": "Not",
     "source": "Kaynak",
+    "sourcePrefix": "Kaynak: ",
     "color": "Renk",
-    "savedAt": "Kaydedildi",
-    "sourcePrefix": "Kaynak: "
+    "savedAt": "Kaydedildi"
+  },
+  "_meta": {
+    "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
   }
 }

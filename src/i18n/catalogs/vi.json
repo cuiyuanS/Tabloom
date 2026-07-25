@@ -247,9 +247,6 @@
     "languageLabel": "Ngôn ngữ giao diện",
     "languageDescription": "Theo Chrome hoặc chọn ngôn ngữ cho Tabloom."
   },
-  "_meta": {
-    "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
-  },
   "selectionClipboard": {
     "title": "Bảng nháp chọn Tabloom: chọn một màu để tô sáng, sao chép và lưu",
     "chooseColor": "Chọn màu tô sáng",
@@ -274,8 +271,11 @@
     "pinned": "(Đã ghim)",
     "note": "Ghi chú",
     "source": "Nguồn",
+    "sourcePrefix": "Nguồn: ",
     "color": "Màu",
-    "savedAt": "Đã lưu",
-    "sourcePrefix": "Nguồn: "
+    "savedAt": "Đã lưu"
+  },
+  "_meta": {
+    "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
   }
 }

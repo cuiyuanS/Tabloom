@@ -247,9 +247,6 @@
     "languageLabel": "Bahasa antarmuka",
     "languageDescription": "Ikuti Chrome atau pilih bahasa untuk Tabloom."
   },
-  "_meta": {
-    "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
-  },
   "selectionClipboard": {
     "title": "Papan Klip Seleksi Tabloom: pilih warna untuk menyoroti, menyalin, dan menyimpan",
     "chooseColor": "Pilih warna sorotan",
@@ -274,8 +271,11 @@
     "pinned": "(Disemat)",
     "note": "Catatan",
     "source": "Sumber",
+    "sourcePrefix": "Sumber: ",
     "color": "Warna",
-    "savedAt": "Disimpan",
-    "sourcePrefix": "Sumber: "
+    "savedAt": "Disimpan"
+  },
+  "_meta": {
+    "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
   }
 }

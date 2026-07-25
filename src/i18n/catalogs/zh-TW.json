@@ -247,9 +247,6 @@
     "languageLabel": "介面語言",
     "languageDescription": "跟隨 Chrome 或為 Tabloom 選擇語言。"
   },
-  "_meta": {
-    "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
-  },
   "selectionClipboard": {
     "title": "Tabloom 劃詞剪貼簿：選擇顏色以醒目提示、複製並儲存",
     "chooseColor": "選擇醒目提示顏色",
@@ -274,8 +271,11 @@
     "pinned": "（置頂）",
     "note": "備註",
     "source": "來源",
+    "sourcePrefix": "來源：",
     "color": "顏色",
-    "savedAt": "儲存時間",
-    "sourcePrefix": "來源："
+    "savedAt": "儲存時間"
+  },
+  "_meta": {
+    "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
   }
 }

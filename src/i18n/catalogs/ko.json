@@ -247,9 +247,6 @@
     "languageLabel": "인터페이스 언어",
     "languageDescription": "Chrome을 따르거나 Tabloom의 언어를 선택하세요."
   },
-  "_meta": {
-    "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
-  },
   "selectionClipboard": {
     "title": "Tabloom 선택 클립보드: 강조, 복사, 저장할 색상 선택",
     "chooseColor": "강조 색상 선택",
@@ -274,8 +271,11 @@
     "pinned": "(고정됨)",
     "note": "메모",
     "source": "출처",
+    "sourcePrefix": "출처: ",
     "color": "색상",
-    "savedAt": "저장됨",
-    "sourcePrefix": "출처: "
+    "savedAt": "저장됨"
+  },
+  "_meta": {
+    "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
   }
 }

@@ -247,9 +247,6 @@
     "languageLabel": "Lingua dell’interfaccia",
     "languageDescription": "Segui Chrome o scegli una lingua per Tabloom."
   },
-  "_meta": {
-    "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
-  },
   "selectionClipboard": {
     "title": "Appunti di selezione di Tabloom: scegli un colore per evidenziare, copiare e salvare",
     "chooseColor": "Scegli il colore di evidenziazione",
@@ -274,8 +271,11 @@
     "pinned": "(Fissato)",
     "note": "Nota",
     "source": "Origine",
+    "sourcePrefix": "Origine: ",
     "color": "Colore",
-    "savedAt": "Salvato",
-    "sourcePrefix": "Origine: "
+    "savedAt": "Salvato"
+  },
+  "_meta": {
+    "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
   }
 }

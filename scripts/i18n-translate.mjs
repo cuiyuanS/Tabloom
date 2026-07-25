@@ -11,6 +11,7 @@ import {
   ENGLISH_EXPORT,
   EXPORT_TRANSLATIONS,
 } from './i18n-export-translations.mjs';
+import { UI_SEED_TRANSLATIONS } from './i18n-ui-seed-translations.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CATALOG_DIR = path.join(ROOT, 'src/i18n/catalogs');
@@ -63,7 +64,7 @@ function buildCatalog(flatMap, language) {
 // Translations keyed by language code -> { "dotted.key": "translated value" }.
 // Any key omitted here silently falls back to the English catalog, so partial
 // coverage is safe and the validate step still passes key/placeholder parity.
-const translations = {
+const baseTranslations = {
   es: {
     languageControl: 'Idioma',
     followBrowser: 'Seguir el navegador',
@@ -3665,6 +3666,12 @@ const translations = {
     'options.languageDescription': '跟隨 Chrome 或為 Tabloom 選擇語言。',
   },
 };
+
+// The 26 catalogs that previously fell back to English for the main-UI
+// subtrees get their translations from the dedicated seed file (mirrors the
+// SELECTION_TRANSLATIONS / EXPORT_TRANSLATIONS pattern). Spread after the
+// hand-authored real translations so the latter always win on overlap.
+const translations = { ...UI_SEED_TRANSLATIONS, ...baseTranslations };
 
 for (const [lang, map] of Object.entries(translations)) {
   const catalog = buildCatalog(map, lang);
