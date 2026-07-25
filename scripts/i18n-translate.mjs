@@ -2,12 +2,17 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { sourceHash } from './i18n-shared.mjs';
+import {
+  ENGLISH_SELECTION,
+  SELECTION_TRANSLATIONS,
+} from './i18n-selection-translations.mjs';
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CATALOG_DIR = path.join(ROOT, 'src/i18n/catalogs');
 
-const SOURCE_HASH = '0defc0de3e309507bba52a0e4f15d1d4725a43277a4a2ffc6785d52d341cbbe9';
-
 const english = JSON.parse(await readFile(path.join(CATALOG_DIR, 'en.json'), 'utf8'));
+const SOURCE_HASH = sourceHash(english);
 
 function setDeep(target, dotted, value) {
   const parts = dotted.split('.');
@@ -20,10 +25,30 @@ function setDeep(target, dotted, value) {
   cur[parts[parts.length - 1]] = value;
 }
 
-function buildCatalog(flatMap) {
+function deepMerge(target, patch) {
+  if (typeof patch !== 'object' || patch === null || Array.isArray(patch)) {
+    return patch;
+  }
+  const out = typeof target === 'object' && target !== null ? { ...target } : {};
+  for (const key of Object.keys(patch)) {
+    const next = patch[key];
+    out[key] =
+      typeof next === 'object' && next !== null && !Array.isArray(next) &&
+      typeof out[key] === 'object' && out[key] !== null
+        ? deepMerge(out[key], next)
+        : next;
+  }
+  return out;
+}
+
+function buildCatalog(flatMap, language) {
   const merged = JSON.parse(JSON.stringify(english));
   delete merged._meta;
   for (const [k, v] of Object.entries(flatMap)) setDeep(merged, k, v);
+  // Preserve the selectionClipboard subtree so regenerating these catalogs
+  // does not drop the separately-authored translations.
+  const selection = SELECTION_TRANSLATIONS[language] ?? ENGLISH_SELECTION;
+  merged.selectionClipboard = deepMerge(merged.selectionClipboard ?? {}, selection);
   merged._meta = { sourceHash: SOURCE_HASH };
   return merged;
 }
@@ -3635,7 +3660,7 @@ const translations = {
 };
 
 for (const [lang, map] of Object.entries(translations)) {
-  const catalog = buildCatalog(map);
+  const catalog = buildCatalog(map, lang);
   await writeFile(
     path.join(CATALOG_DIR, `${lang}.json`),
     `${JSON.stringify(catalog, null, 2)}\n`,

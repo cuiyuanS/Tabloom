@@ -248,6 +248,24 @@
     "languageDescription": "Segui Chrome o scegli una lingua per Tabloom."
   },
   "_meta": {
-    "sourceHash": "0defc0de3e309507bba52a0e4f15d1d4725a43277a4a2ffc6785d52d341cbbe9"
+    "sourceHash": "d477ae6026d33a9683e8ddb883bfada0e419011713e7cf62a1d989c9ccfdf724"
+  },
+  "selectionClipboard": {
+    "title": "Appunti di selezione di Tabloom: scegli un colore per evidenziare, copiare e salvare",
+    "chooseColor": "Scegli il colore di evidenziazione",
+    "pageChanged": "La pagina è cambiata. Seleziona di nuovo il testo.",
+    "selectionTooLong": "La selezione è troppo lunga (massimo 5.000 caratteri)",
+    "highlightedCopiedSaved": "✓ Evidenziato, copiato e salvato",
+    "copiedSavedNoHighlight": "✓ Copiato e salvato (evidenziazione pagina non disponibile)",
+    "copiedSaveFailed": "Copiato, ma la cronologia non può essere salvata",
+    "highlightedSavedCopyFailed": "Evidenziato e salvato, ma la copia non è riuscita",
+    "incomplete": "Impossibile completare la selezione",
+    "colorNames": {
+      "yellow": "Giallo",
+      "green": "Verde",
+      "blue": "Blu",
+      "pink": "Rosa",
+      "purple": "Viola"
+    }
   }
 }

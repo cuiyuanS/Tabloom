@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "sourceHash": "0defc0de3e309507bba52a0e4f15d1d4725a43277a4a2ffc6785d52d341cbbe9"
+    "sourceHash": "d477ae6026d33a9683e8ddb883bfada0e419011713e7cf62a1d989c9ccfdf724"
   },
   "languageControl": "ভাষা",
   "followBrowser": "ব্রাউজার অনুসরণ করুন",
@@ -249,5 +249,23 @@
     "ruleCount": "{count}টি নিয়ম",
     "languageLabel": "ইন্টারফেসের ভাষা",
     "languageDescription": "Chrome অনুসরণ করুন অথবা Tabloom-এর জন্য একটি ভাষা বাছুন।"
+  },
+  "selectionClipboard": {
+    "title": "Tabloom নির্বাচন ক্লিপবোর্ড: হাইলাইট, কপি এবং সংরক্ষণ করতে একটি রঙ বেছে নিন",
+    "chooseColor": "হাইলাইট রঙ বেছে নিন",
+    "pageChanged": "পৃষ্ঠাটি পরিবর্তিত হয়েছে। অনুগ্রহ করে আবার পাঠ্য নির্বাচন করুন।",
+    "selectionTooLong": "নির্বাচনটি খুব লম্বা (সর্বোচ্চ ৫,০০০ অক্ষর)",
+    "highlightedCopiedSaved": "✓ হাইলাইট, কপি এবং সংরক্ষিত হয়েছে",
+    "copiedSavedNoHighlight": "✓ কপি এবং সংরক্ষিত হয়েছে (পৃষ্ঠা হাইলাইট অনুপলব্ধ)",
+    "copiedSaveFailed": "কপি করা হয়েছে, কিন্তু ইতিহাস সংরক্ষণ করা যায়নি",
+    "highlightedSavedCopyFailed": "হাইলাইট এবং সংরক্ষিত হয়েছে, কিন্তু কপি ব্যর্থ হয়েছে",
+    "incomplete": "নির্বাচন সম্পূর্ণ করা যায়নি",
+    "colorNames": {
+      "yellow": "হলুদ",
+      "green": "সবুজ",
+      "blue": "নীল",
+      "pink": "গোলাপি",
+      "purple": "বেগুনি"
+    }
   }
 }

@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "sourceHash": "0defc0de3e309507bba52a0e4f15d1d4725a43277a4a2ffc6785d52d341cbbe9"
+    "sourceHash": "d477ae6026d33a9683e8ddb883bfada0e419011713e7cf62a1d989c9ccfdf724"
   },
   "languageControl": "语言",
   "followBrowser": "跟随浏览器",
@@ -249,5 +249,23 @@
     "ruleCount": "{count} 条规则",
     "languageLabel": "界面语言",
     "languageDescription": "跟随 Chrome 或选择页序的界面语言。"
+  },
+  "selectionClipboard": {
+    "title": "Tabloom 划词剪贴板：选择颜色以高亮、复制并保存",
+    "chooseColor": "选择高亮颜色",
+    "pageChanged": "页面内容已变化，请重新选择文字",
+    "selectionTooLong": "选区太长（最多 5000 字）",
+    "highlightedCopiedSaved": "✓ 已高亮、复制并保存",
+    "copiedSavedNoHighlight": "✓ 已复制并保存（页面高亮不可用）",
+    "copiedSaveFailed": "已复制，但历史保存失败",
+    "highlightedSavedCopyFailed": "已高亮并保存，但复制失败",
+    "incomplete": "操作未完成，请重试",
+    "colorNames": {
+      "yellow": "黄色",
+      "green": "绿色",
+      "blue": "蓝色",
+      "pink": "粉色",
+      "purple": "紫色"
+    }
   }
 }

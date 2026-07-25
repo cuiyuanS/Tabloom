@@ -248,6 +248,24 @@
     "languageDescription": "Theo Chrome hoặc chọn ngôn ngữ cho Tabloom."
   },
   "_meta": {
-    "sourceHash": "0defc0de3e309507bba52a0e4f15d1d4725a43277a4a2ffc6785d52d341cbbe9"
+    "sourceHash": "d477ae6026d33a9683e8ddb883bfada0e419011713e7cf62a1d989c9ccfdf724"
+  },
+  "selectionClipboard": {
+    "title": "Bảng nháp chọn Tabloom: chọn một màu để tô sáng, sao chép và lưu",
+    "chooseColor": "Chọn màu tô sáng",
+    "pageChanged": "Trang đã thay đổi. Vui lòng chọn lại văn bản.",
+    "selectionTooLong": "Vùng chọn quá dài (tối đa 5.000 ký tự)",
+    "highlightedCopiedSaved": "✓ Đã tô sáng, sao chép và lưu",
+    "copiedSavedNoHighlight": "✓ Đã sao chép và lưu (không thể tô sáng trang)",
+    "copiedSaveFailed": "Đã sao chép nhưng không thể lưu lịch sử",
+    "highlightedSavedCopyFailed": "Đã tô sáng và lưu nhưng sao chép thất bại",
+    "incomplete": "Không thể hoàn tất vùng chọn",
+    "colorNames": {
+      "yellow": "Vàng",
+      "green": "Xanh lục",
+      "blue": "Xanh dương",
+      "pink": "Hồng",
+      "purple": "Tím"
+    }
   }
 }

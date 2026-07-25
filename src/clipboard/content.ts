@@ -5,9 +5,12 @@ import {
   STORAGE_KEYS,
 } from '../constants';
 import type { HighlightColor } from '../types';
+import { getMessages, toChromeLocale } from '../i18n';
+import type { LanguagePreference } from '../i18n';
 import {
   isAppLanguage,
   resolveContentLanguageSnapshot,
+  resolveEffectiveLanguage,
 } from '../i18n/languageLogic';
 import {
   addClipboardHistoryRecord,
@@ -17,7 +20,6 @@ import {
   clampPalettePosition,
   createClipboardSelectionInput,
   createHighlightAnchor,
-  getContentLanguageIsChinese,
   normalizeSelectedText,
   rangeIsConnected,
   rangeTouchesEditable,
@@ -72,8 +74,12 @@ const PALETTE_STYLE = `
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 `;
 
-function getLanguageIsChinese(): boolean {
-  return getContentLanguageIsChinese(() => contentLanguage, navigator.language);
+function getSelectionMessages() {
+  const language = resolveEffectiveLanguage(
+    contentLanguage as LanguagePreference,
+    navigator.language,
+  );
+  return getMessages(language).selectionClipboard;
 }
 
 function removeHost(): void {
@@ -103,7 +109,9 @@ function createHost(): { root: ShadowRoot; panel: HTMLDivElement } {
   const nextHost = document.createElement('div');
   nextHost.id = ROOT_ID;
   nextHost.dataset.tabloomOwner = OWNER_TOKEN;
-  nextHost.dataset.tabloomLanguage = getLanguageIsChinese() ? 'zh-CN' : 'en';
+  nextHost.dataset.tabloomLanguage = toChromeLocale(
+    resolveEffectiveLanguage(contentLanguage as LanguagePreference, navigator.language),
+  );
   const root = nextHost.attachShadow({ mode: 'closed' });
   const style = document.createElement('style');
   style.textContent = PALETTE_STYLE;
@@ -362,11 +370,7 @@ async function completeSelection(color: HighlightColor): Promise<void> {
     !rangeIsConnected(range) ||
     normalizeSelectedText(range.toString()) !== text
   ) {
-    renderResult(
-      getLanguageIsChinese()
-        ? '页面内容已变化，请重新选择文字'
-        : 'The page changed. Please select the text again.',
-    );
+    renderResult(getSelectionMessages().pageChanged);
     return;
   }
   const highlightAnchor = createHighlightAnchor(range, document);
@@ -397,27 +401,17 @@ async function completeSelection(color: HighlightColor): Promise<void> {
   }
   const highlighted = saved && marks.length > 0;
 
-  const chinese = getLanguageIsChinese();
+  const m = getSelectionMessages();
   const message =
     highlighted && copied && saved
-      ? chinese
-        ? '✓ 已高亮、复制并保存'
-        : '✓ Highlighted, copied, and saved'
+      ? m.highlightedCopiedSaved
       : copied && saved
-        ? chinese
-          ? '✓ 已复制并保存（页面高亮不可用）'
-          : '✓ Copied and saved (page highlight unavailable)'
+        ? m.copiedSavedNoHighlight
         : copied
-          ? chinese
-            ? '已复制，但历史保存失败'
-            : 'Copied, but history could not be saved'
+          ? m.copiedSaveFailed
           : highlighted && saved
-            ? chinese
-              ? '已高亮并保存，但复制失败'
-              : 'Highlighted and saved, but copy failed'
-            : chinese
-              ? '操作未完成，请重试'
-              : 'Could not complete the selection';
+            ? m.highlightedSavedCopyFailed
+            : m.incomplete;
   renderResult(message);
 }
 
@@ -426,16 +420,12 @@ function showPalette(range: Range, text: string, rect: DOMRect): void {
   activeRange = range.cloneRange();
   activeText = text;
   nextPanel.setAttribute('role', 'toolbar');
-  nextPanel.setAttribute(
-    'aria-label',
-    getLanguageIsChinese() ? '选择高亮颜色' : 'Choose highlight color',
-  );
+  const m = getSelectionMessages();
+  nextPanel.setAttribute('aria-label', m.chooseColor);
 
   const label = document.createElement('span');
   label.className = 'palette-label';
-  label.textContent = getLanguageIsChinese()
-    ? 'Tabloom 划词剪切板：选择颜色以高亮、复制并保存'
-    : 'Tabloom Selection Clipboard: choose a color to highlight, copy, and save';
+  label.textContent = m.title;
   const colors = document.createElement('div');
   colors.className = 'palette-colors';
   nextPanel.append(label, colors);
@@ -446,9 +436,7 @@ function showPalette(range: Range, text: string, rect: DOMRect): void {
     button.title = paletteColor.id;
     button.setAttribute(
       'aria-label',
-      getLanguageIsChinese()
-        ? `${paletteColor.id}色`
-        : `${paletteColor.id} highlight`,
+      `${m.colorNames[paletteColor.id] ?? paletteColor.id} highlight`,
     );
     button.style.backgroundColor = paletteColor.value;
     button.addEventListener('click', () => {
@@ -472,11 +460,7 @@ function handleSelection(event: MouseEvent): void {
   const text = normalizeSelectedText(selection.toString());
   if (!text) {
     if (selection.toString().trim().length > 0) {
-      renderNotice(
-        getLanguageIsChinese()
-          ? '选区太长（最多 5000 字）'
-          : 'Selection is too long (maximum 5,000 characters)',
-      );
+      renderNotice(getSelectionMessages().selectionTooLong);
     }
     return;
   }

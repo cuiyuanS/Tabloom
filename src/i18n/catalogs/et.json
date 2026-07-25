@@ -248,6 +248,24 @@
     "languageDescription": "Follow Chrome or choose a language for Tabloom."
   },
   "_meta": {
-    "sourceHash": "0defc0de3e309507bba52a0e4f15d1d4725a43277a4a2ffc6785d52d341cbbe9"
+    "sourceHash": "d477ae6026d33a9683e8ddb883bfada0e419011713e7cf62a1d989c9ccfdf724"
+  },
+  "selectionClipboard": {
+    "title": "Tabloom Selection Clipboard: choose a color to highlight, copy, and save",
+    "chooseColor": "Choose highlight color",
+    "pageChanged": "The page changed. Please select the text again.",
+    "selectionTooLong": "Selection is too long (maximum 5,000 characters)",
+    "highlightedCopiedSaved": "✓ Highlighted, copied, and saved",
+    "copiedSavedNoHighlight": "✓ Copied and saved (page highlight unavailable)",
+    "copiedSaveFailed": "Copied, but history could not be saved",
+    "highlightedSavedCopyFailed": "Highlighted and saved, but copy failed",
+    "incomplete": "Could not complete the selection",
+    "colorNames": {
+      "yellow": "Yellow",
+      "green": "Green",
+      "blue": "Blue",
+      "pink": "Pink",
+      "purple": "Purple"
+    }
   }
 }

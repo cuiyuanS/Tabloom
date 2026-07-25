@@ -248,6 +248,24 @@
     "languageDescription": "Sigue Chrome o elige un idioma para Tabloom."
   },
   "_meta": {
-    "sourceHash": "0defc0de3e309507bba52a0e4f15d1d4725a43277a4a2ffc6785d52d341cbbe9"
+    "sourceHash": "d477ae6026d33a9683e8ddb883bfada0e419011713e7cf62a1d989c9ccfdf724"
+  },
+  "selectionClipboard": {
+    "title": "Portapapeles de selección de Tabloom: elige un color para resaltar, copiar y guardar",
+    "chooseColor": "Elegir color de resaltado",
+    "pageChanged": "La página ha cambiado. Selecciona el texto de nuevo.",
+    "selectionTooLong": "La selección es demasiado larga (máximo 5.000 caracteres)",
+    "highlightedCopiedSaved": "✓ Resaltado, copiado y guardado",
+    "copiedSavedNoHighlight": "✓ Copiado y guardado (resaltado de página no disponible)",
+    "copiedSaveFailed": "Copiado, pero no se pudo guardar en el historial",
+    "highlightedSavedCopyFailed": "Resaltado y guardado, pero no se pudo copiar",
+    "incomplete": "No se pudo completar la selección",
+    "colorNames": {
+      "yellow": "Amarillo",
+      "green": "Verde",
+      "blue": "Azul",
+      "pink": "Rosa",
+      "purple": "Morado"
+    }
   }
 }

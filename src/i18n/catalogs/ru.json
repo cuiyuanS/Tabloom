@@ -248,6 +248,24 @@
     "languageDescription": "Следуйте Chrome или выберите язык для Tabloom."
   },
   "_meta": {
-    "sourceHash": "0defc0de3e309507bba52a0e4f15d1d4725a43277a4a2ffc6785d52d341cbbe9"
+    "sourceHash": "d477ae6026d33a9683e8ddb883bfada0e419011713e7cf62a1d989c9ccfdf724"
+  },
+  "selectionClipboard": {
+    "title": "Буфер выделения Tabloom: выберите цвет, чтобы выделить, скопировать и сохранить",
+    "chooseColor": "Выбрать цвет выделения",
+    "pageChanged": "Страница изменилась. Пожалуйста, выделите текст снова.",
+    "selectionTooLong": "Выделение слишком длинное (максимум 5 000 символов)",
+    "highlightedCopiedSaved": "✓ Выделено, скопировано и сохранено",
+    "copiedSavedNoHighlight": "✓ Скопировано и сохранено (выделение страницы недоступно)",
+    "copiedSaveFailed": "Скопировано, но историю не удалось сохранить",
+    "highlightedSavedCopyFailed": "Выделено и сохранено, но не удалось скопировать",
+    "incomplete": "Не удалось завершить выделение",
+    "colorNames": {
+      "yellow": "Жёлтый",
+      "green": "Зелёный",
+      "blue": "Синий",
+      "pink": "Розовый",
+      "purple": "Фиолетовый"
+    }
   }
 }

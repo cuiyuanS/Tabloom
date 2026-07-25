@@ -269,10 +269,30 @@ export interface OptionsMessages {
   languageDescription: string;
 }
 
+export interface SelectionClipboardMessages {
+  title: string;
+  chooseColor: string;
+  pageChanged: string;
+  selectionTooLong: string;
+  highlightedCopiedSaved: string;
+  copiedSavedNoHighlight: string;
+  copiedSaveFailed: string;
+  highlightedSavedCopyFailed: string;
+  incomplete: string;
+  colorNames: {
+    yellow: string;
+    green: string;
+    blue: string;
+    pink: string;
+    purple: string;
+  };
+}
+
 export interface Messages {
   languageControl: string;
   followBrowser: string;
   languageSearch: string;
+  selectionClipboard: SelectionClipboardMessages;
   popup: PopupMessages;
   newTab: NewTabMessages;
   options: OptionsMessages;

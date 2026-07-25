@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "sourceHash": "0defc0de3e309507bba52a0e4f15d1d4725a43277a4a2ffc6785d52d341cbbe9"
+    "sourceHash": "d477ae6026d33a9683e8ddb883bfada0e419011713e7cf62a1d989c9ccfdf724"
   },
   "languageControl": "Jazyk",
   "followBrowser": "Podle prohlížeče",
@@ -249,5 +249,23 @@
     "ruleCount": "{count} pravidel",
     "languageLabel": "Jazyk rozhraní",
     "languageDescription": "Použít jazyk Chrome nebo zvolit jazyk pro Tabloom."
+  },
+  "selectionClipboard": {
+    "title": "Schránka výběru Tabloom: vyberte barvu pro zvýraznění, zkopírování a uložení",
+    "chooseColor": "Vybrat barvu zvýraznění",
+    "pageChanged": "Stránka se změnila. Vyberte text znovu.",
+    "selectionTooLong": "Výběr je příliš dlouhý (maximum 5 000 znaků)",
+    "highlightedCopiedSaved": "✓ Zvýrazněno, zkopírováno a uloženo",
+    "copiedSavedNoHighlight": "✓ Zkopírováno a uloženo (zvýraznění stránky není k dispozici)",
+    "copiedSaveFailed": "Zkopírováno, ale historii se nepodařilo uložit",
+    "highlightedSavedCopyFailed": "Zvýrazněno a uloženo, ale kopírování selhalo",
+    "incomplete": "Výběr nelze dokončit",
+    "colorNames": {
+      "yellow": "Žlutá",
+      "green": "Zelená",
+      "blue": "Modrá",
+      "pink": "Růžová",
+      "purple": "Fialová"
+    }
   }
 }

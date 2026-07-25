@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "sourceHash": "0defc0de3e309507bba52a0e4f15d1d4725a43277a4a2ffc6785d52d341cbbe9"
+    "sourceHash": "d477ae6026d33a9683e8ddb883bfada0e419011713e7cf62a1d989c9ccfdf724"
   },
   "languageControl": "Език",
   "followBrowser": "Следване на браузъра",
@@ -249,5 +249,23 @@
     "ruleCount": "{count} правила",
     "languageLabel": "Език на интерфейса",
     "languageDescription": "Следвайте Chrome или изберете език за Tabloom."
+  },
+  "selectionClipboard": {
+    "title": "Клипборд за селекция на Tabloom: изберете цвят, за да оцветите, копирате и запазите",
+    "chooseColor": "Изберете цвят за оцветяване",
+    "pageChanged": "Страницата се промени. Моля, изберете текста отново.",
+    "selectionTooLong": "Селекцията е твърде дълга (максимум 5 000 знака)",
+    "highlightedCopiedSaved": "✓ Оцветено, копирано и запазено",
+    "copiedSavedNoHighlight": "✓ Копирано и запазено (оцветяването на страницата не е налично)",
+    "copiedSaveFailed": "Копирано, но историята не можа да бъде запазена",
+    "highlightedSavedCopyFailed": "Оцветено и запазено, но копирането не успя",
+    "incomplete": "Селекцията не може да бъде завършена",
+    "colorNames": {
+      "yellow": "Жълт",
+      "green": "Зелен",
+      "blue": "Син",
+      "pink": "Розов",
+      "purple": "Виолетов"
+    }
   }
 }

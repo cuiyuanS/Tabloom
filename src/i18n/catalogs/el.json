@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "sourceHash": "0defc0de3e309507bba52a0e4f15d1d4725a43277a4a2ffc6785d52d341cbbe9"
+    "sourceHash": "d477ae6026d33a9683e8ddb883bfada0e419011713e7cf62a1d989c9ccfdf724"
   },
   "languageControl": "Γλώσσα",
   "followBrowser": "Ακολούθηση προγράμματος περιήγησης",
@@ -249,5 +249,23 @@
     "ruleCount": "{count} κανόνες",
     "languageLabel": "Γλώσσα διεπαφής",
     "languageDescription": "Ακολουθήστε το Chrome ή επιλέξτε γλώσσα για το Tabloom."
+  },
+  "selectionClipboard": {
+    "title": "Πρόχειρο επιλογής Tabloom: επιλέξτε χρώμα για να επισημάνετε, αντιγράψετε και αποθηκεύσετε",
+    "chooseColor": "Επιλογή χρώματος επισήμανσης",
+    "pageChanged": "Η σελίδα άλλαξε. Επιλέξτε το κείμενο ξανά.",
+    "selectionTooLong": "Η επιλογή είναι πολύ μεγάλη (μέγιστο 5.000 χαρακτήρες)",
+    "highlightedCopiedSaved": "✓ Επισημάνθηκε, αντιγράφηκε και αποθηκεύτηκε",
+    "copiedSavedNoHighlight": "✓ Αντιγράφηκε και αποθηκεύτηκε (η επισήμανση σελίδας δεν είναι διαθέσιμη)",
+    "copiedSaveFailed": "Αντιγράφηκε, αλλά δεν ήταν δυνατή η αποθήκευση του ιστορικού",
+    "highlightedSavedCopyFailed": "Επισημάνθηκε και αποθηκεύτηκε, αλλά η αντιγραφή απέτυχε",
+    "incomplete": "Δεν ήταν δυνατή η ολοκλήρωση της επιλογής",
+    "colorNames": {
+      "yellow": "Κίτρινο",
+      "green": "Πράσινο",
+      "blue": "Μπλε",
+      "pink": "Ροζ",
+      "purple": "Μοβ"
+    }
   }
 }

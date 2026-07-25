@@ -248,6 +248,24 @@
     "languageDescription": "Ikuti Chrome atau pilih bahasa untuk Tabloom."
   },
   "_meta": {
-    "sourceHash": "0defc0de3e309507bba52a0e4f15d1d4725a43277a4a2ffc6785d52d341cbbe9"
+    "sourceHash": "d477ae6026d33a9683e8ddb883bfada0e419011713e7cf62a1d989c9ccfdf724"
+  },
+  "selectionClipboard": {
+    "title": "Papan Klip Seleksi Tabloom: pilih warna untuk menyoroti, menyalin, dan menyimpan",
+    "chooseColor": "Pilih warna sorotan",
+    "pageChanged": "Halaman telah berubah. Pilih teks lagi.",
+    "selectionTooLong": "Seleksi terlalu panjang (maksimum 5.000 karakter)",
+    "highlightedCopiedSaved": "✓ Disorot, disalin, dan disimpan",
+    "copiedSavedNoHighlight": "✓ Disalin dan disimpan (sorotan halaman tidak tersedia)",
+    "copiedSaveFailed": "Disalin, tetapi riwayat tidak dapat disimpan",
+    "highlightedSavedCopyFailed": "Disorot dan disimpan, tetapi penyalinan gagal",
+    "incomplete": "Seleksi tidak dapat diselesaikan",
+    "colorNames": {
+      "yellow": "Kuning",
+      "green": "Hijau",
+      "blue": "Biru",
+      "pink": "Merah muda",
+      "purple": "Ungu"
+    }
   }
 }

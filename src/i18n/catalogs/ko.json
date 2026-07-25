@@ -248,6 +248,24 @@
     "languageDescription": "Chrome을 따르거나 Tabloom의 언어를 선택하세요."
   },
   "_meta": {
-    "sourceHash": "0defc0de3e309507bba52a0e4f15d1d4725a43277a4a2ffc6785d52d341cbbe9"
+    "sourceHash": "d477ae6026d33a9683e8ddb883bfada0e419011713e7cf62a1d989c9ccfdf724"
+  },
+  "selectionClipboard": {
+    "title": "Tabloom 선택 클립보드: 강조, 복사, 저장할 색상 선택",
+    "chooseColor": "강조 색상 선택",
+    "pageChanged": "페이지가 변경되었습니다. 텍스트를 다시 선택해 주세요.",
+    "selectionTooLong": "선택 항목이 너무 깁니다(최대 5,000자)",
+    "highlightedCopiedSaved": "✓ 강조 표시되고 복사 및 저장됨",
+    "copiedSavedNoHighlight": "✓ 복사 및 저장됨(페이지 강조 표시 사용 불가)",
+    "copiedSaveFailed": "복사했지만 기록을 저장하지 못했습니다",
+    "highlightedSavedCopyFailed": "강조 표시하고 저장했지만 복사에 실패했습니다",
+    "incomplete": "선택을 완료할 수 없습니다",
+    "colorNames": {
+      "yellow": "노랑",
+      "green": "초록",
+      "blue": "파랑",
+      "pink": "분홍",
+      "purple": "보라"
+    }
   }
 }

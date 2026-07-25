@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "sourceHash": "0defc0de3e309507bba52a0e4f15d1d4725a43277a4a2ffc6785d52d341cbbe9"
+    "sourceHash": "d477ae6026d33a9683e8ddb883bfada0e419011713e7cf62a1d989c9ccfdf724"
   },
   "languageControl": "Sprog",
   "followBrowser": "Følg browseren",
@@ -249,5 +249,23 @@
     "ruleCount": "{count} regler",
     "languageLabel": "Grænsefladesprog",
     "languageDescription": "Følg Chrome, eller vælg et sprog til Tabloom."
+  },
+  "selectionClipboard": {
+    "title": "Tabloom udvalsudklipsholder: vælg en farve for at fremhæve, kopiere og gemme",
+    "chooseColor": "Vælg fremhævningsfarve",
+    "pageChanged": "Siden er ændret. Vælg teksten igen.",
+    "selectionTooLong": "Markeringen er for lang (maksimalt 5.000 tegn)",
+    "highlightedCopiedSaved": "✓ Fremhævet, kopieret og gemt",
+    "copiedSavedNoHighlight": "✓ Kopieret og gemt (sides fremhævning ikke tilgængelig)",
+    "copiedSaveFailed": "Kopieret, men historikken kunne ikke gemmes",
+    "highlightedSavedCopyFailed": "Fremhævet og gemt, men kopiering mislykkedes",
+    "incomplete": "Markeringen kunne ikke fuldføres",
+    "colorNames": {
+      "yellow": "Gul",
+      "green": "Grøn",
+      "blue": "Blå",
+      "pink": "Lyserød",
+      "purple": "Lilla"
+    }
   }
 }

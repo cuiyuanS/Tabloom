@@ -246,5 +246,23 @@
     "ruleCount": "{count} rules",
     "languageLabel": "Interface language",
     "languageDescription": "Follow Chrome or choose a language for Tabloom."
+  },
+  "selectionClipboard": {
+    "title": "Tabloom Selection Clipboard: choose a color to highlight, copy, and save",
+    "chooseColor": "Choose highlight color",
+    "pageChanged": "The page changed. Please select the text again.",
+    "selectionTooLong": "Selection is too long (maximum 5,000 characters)",
+    "highlightedCopiedSaved": "✓ Highlighted, copied, and saved",
+    "copiedSavedNoHighlight": "✓ Copied and saved (page highlight unavailable)",
+    "copiedSaveFailed": "Copied, but history could not be saved",
+    "highlightedSavedCopyFailed": "Highlighted and saved, but copy failed",
+    "incomplete": "Could not complete the selection",
+    "colorNames": {
+      "yellow": "Yellow",
+      "green": "Green",
+      "blue": "Blue",
+      "pink": "Pink",
+      "purple": "Purple"
+    }
   }
 }

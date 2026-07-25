@@ -248,6 +248,24 @@
     "languageDescription": "Chrome’u izle veya Tabloom için bir dil seç."
   },
   "_meta": {
-    "sourceHash": "0defc0de3e309507bba52a0e4f15d1d4725a43277a4a2ffc6785d52d341cbbe9"
+    "sourceHash": "d477ae6026d33a9683e8ddb883bfada0e419011713e7cf62a1d989c9ccfdf724"
+  },
+  "selectionClipboard": {
+    "title": "Tabloom Seçim Panosu: vurgulamak, kopyalamak ve kaydetmek için bir renk seçin",
+    "chooseColor": "Vurgu rengi seç",
+    "pageChanged": "Sayfa değişti. Lütfen metni tekrar seçin.",
+    "selectionTooLong": "Seçim çok uzun (en fazla 5.000 karakter)",
+    "highlightedCopiedSaved": "✓ Vurgulandı, kopyalandı ve kaydedildi",
+    "copiedSavedNoHighlight": "✓ Kopyalandı ve kaydedildi (sayfa vurgusu kullanılamıyor)",
+    "copiedSaveFailed": "Kopyalandı, ancak geçmiş kaydedilemedi",
+    "highlightedSavedCopyFailed": "Vurgulandı ve kaydedildi, ancak kopyalama başarısız oldu",
+    "incomplete": "Seçim tamamlanamadı",
+    "colorNames": {
+      "yellow": "Sarı",
+      "green": "Yeşil",
+      "blue": "Mavi",
+      "pink": "Pembe",
+      "purple": "Mor"
+    }
   }
 }
