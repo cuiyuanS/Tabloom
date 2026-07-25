@@ -110,6 +110,10 @@ export function App(): React.JSX.Element {
   const copyRef = useRef(copy);
   copyRef.current = copy;
   const [snapshot, setSnapshot] = useState<NewTabSnapshot>(INITIAL_SNAPSHOT);
+  const activeSavedCount = useMemo(
+    () => snapshot.savedTabs.filter((tab) => !tab.completed).length,
+    [snapshot.savedTabs],
+  );
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -562,7 +566,7 @@ export function App(): React.JSX.Element {
           </div>
           <div>
             <dt>{copy.saved}</dt>
-            <dd>{snapshot.savedTabs.filter((tab) => !tab.completed).length}</dd>
+            <dd>{activeSavedCount}</dd>
           </div>
         </dl>
         <div className="rail-actions">

@@ -6,11 +6,13 @@ import {
   STORAGE_SCHEMA_VERSION,
   SYNC_ITEM_BYTE_BUDGET,
 } from '../constants';
+import type { ExtensionSettings } from '../types';
 import {
   addQuickLink,
   getSettings,
   migrateSettings,
   normalizeSettings,
+  updateSettings,
 } from './storageService';
 
 describe('settings normalization', () => {
@@ -127,5 +129,72 @@ describe('settings normalization', () => {
       }),
     ).rejects.toThrow('storage limit');
     expect(set).not.toHaveBeenCalled();
+  });
+});
+
+describe('updateSettings preserves untouched collections', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('does not wipe quickLinks when a patch sets it to undefined', async () => {
+    const storedQuickLinks = [
+      { id: 'docs', title: 'Docs', url: 'https://example.com/docs' },
+      { id: 'mail', title: 'Mail', url: 'https://example.com/mail' },
+    ];
+    const stored: Record<string, unknown> = {
+      [STORAGE_KEYS.settings]: {
+        ...DEFAULT_SETTINGS,
+        quickLinks: storedQuickLinks,
+      },
+      [STORAGE_KEYS.schemaVersion]: STORAGE_SCHEMA_VERSION,
+    };
+    const set = vi.fn<(arg: Record<string, unknown>) => void>();
+    vi.stubGlobal('chrome', {
+      storage: {
+        sync: {
+          get: vi.fn(() => ({ ...stored })),
+          set,
+        },
+      },
+    });
+
+    const patch: Partial<ExtensionSettings> = {
+      themeMode: 'dark',
+      quickLinks: undefined,
+    };
+    const result = await updateSettings(patch);
+
+    expect(result.quickLinks).toEqual(storedQuickLinks);
+    expect(set).toHaveBeenCalledOnce();
+    const written = (set.mock.calls[0] ?? [])[0];
+    expect(
+      (written?.[STORAGE_KEYS.settings] as ExtensionSettings | undefined)
+        ?.quickLinks,
+    ).toEqual(storedQuickLinks);
+  });
+
+  it('keeps quickLinks when the patch omits the key entirely', async () => {
+    const storedQuickLinks = [
+      { id: 'docs', title: 'Docs', url: 'https://example.com/docs' },
+    ];
+    const stored: Record<string, unknown> = {
+      [STORAGE_KEYS.settings]: {
+        ...DEFAULT_SETTINGS,
+        quickLinks: storedQuickLinks,
+      },
+      [STORAGE_KEYS.schemaVersion]: STORAGE_SCHEMA_VERSION,
+    };
+    const set = vi.fn();
+    vi.stubGlobal('chrome', {
+      storage: {
+        sync: {
+          get: vi.fn(() => ({ ...stored })),
+          set,
+        },
+      },
+    });
+
+    const result = await updateSettings({ accentTheme: 'violet' });
+
+    expect(result.quickLinks).toEqual(storedQuickLinks);
   });
 });

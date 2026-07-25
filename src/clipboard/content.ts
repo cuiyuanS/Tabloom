@@ -495,6 +495,7 @@ function handleSettingChange(
   changes: Record<string, chrome.storage.StorageChange>,
   areaName: string,
 ): void {
+  if (!isExtensionContextValid()) return;
   if (
     areaName === 'local' &&
     changes[STORAGE_KEYS.clipboardHistory] !== undefined
