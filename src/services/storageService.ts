@@ -121,7 +121,14 @@ export function normalizeSettings(value: unknown): ExtensionSettings {
             : [];
         })
         .slice(0, MAX_QUICK_LINKS)
-    : DEFAULT_SETTINGS.quickLinks.map((link) => ({ ...link }));
+    // Only seed the Google/Baidu defaults when the field is entirely absent
+    // (fresh install). An explicitly present but invalid value (e.g. null from a
+    // corrupted or cross-device sync) must not be silently resurrected into the
+    // defaults, which would overwrite a user's real links. This matches the
+    // behaviour of the other collections, which fall back to an empty array.
+    : settings.quickLinks === undefined
+      ? DEFAULT_SETTINGS.quickLinks.map((link) => ({ ...link }))
+      : [];
   return trimSettingsToSyncBudget({
     collapseGroups: booleanOrDefault(
       settings.collapseGroups,

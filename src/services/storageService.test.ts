@@ -54,6 +54,22 @@ describe('settings normalization', () => {
     ]);
   });
 
+  it('seeds default quick links only when the field is absent', () => {
+    // Fresh install: no quickLinks key at all -> ship Google/Baidu defaults.
+    const fresh = normalizeSettings({});
+    expect(fresh.quickLinks).toEqual(
+      DEFAULT_SETTINGS.quickLinks.map((link) => ({ ...link })),
+    );
+
+    // Corrupted or cross-device sync value: explicitly null/non-array must not
+    // be silently resurrected into the defaults (would overwrite real links).
+    const fromNull = normalizeSettings({ quickLinks: null });
+    expect(fromNull.quickLinks).toEqual([]);
+
+    const fromScalar = normalizeSettings({ quickLinks: 'broken' });
+    expect(fromScalar.quickLinks).toEqual([]);
+  });
+
   it('keeps multi-byte synchronized settings within the item budget', () => {
     const settings = normalizeSettings({
       customRules: Array.from({ length: 100 }, (_, index) => ({
