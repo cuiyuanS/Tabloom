@@ -69,16 +69,39 @@ function trimSettingsToSyncBudget(
     trimmed.ignoredDomains,
   ] as Array<unknown[]>;
 
-  while (getSerializedByteLength(trimmed) > SYNC_ITEM_BYTE_BUDGET) {
-    const candidate = collections
-      .filter((collection) => collection.length > 0)
-      .sort((left, right) => {
-        const leftSize = getSerializedByteLength(left.at(-1));
-        const rightSize = getSerializedByteLength(right.at(-1));
-        return rightSize - leftSize;
-      })[0];
-    if (!candidate) break;
-    candidate.pop();
+  let currentByteLength = getSerializedByteLength(trimmed);
+
+  while (currentByteLength > SYNC_ITEM_BYTE_BUDGET) {
+    const sizes = collections.map(
+      (collection) =>
+        collection.length > 0
+          ? getSerializedByteLength(collection.at(-1))
+          : -1,
+    );
+    let bestIndex = -1;
+    let bestSize = -1;
+    for (let index = 0; index < sizes.length; index += 1) {
+      const size = sizes[index];
+      if (size !== undefined && size > bestSize) {
+        bestSize = size;
+        bestIndex = index;
+      }
+    }
+    if (bestIndex < 0) {
+      console.warn(
+        'trimSettingsToSyncBudget: settings still exceed the sync budget after emptying all collections.',
+        `byteLength=${currentByteLength}`,
+      );
+      break;
+    }
+    const collection = collections[bestIndex];
+    if (!collection) break;
+    const removed = collection.pop();
+    currentByteLength = getSerializedByteLength(trimmed);
+    console.warn(
+      'trimSettingsToSyncBudget: removed one entry to stay within the sync item budget.',
+      { removed, byteLength: currentByteLength },
+    );
   }
   return trimmed;
 }

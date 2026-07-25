@@ -342,6 +342,10 @@ async function copyText(text: string): Promise<boolean> {
     // Fall through to the browser's user-activation copy command.
   }
 
+  console.warn(
+    'clipboard.writeText unavailable — falling back to deprecated document.execCommand("copy").',
+  );
+
   const textarea = document.createElement('textarea');
   textarea.value = text;
   // Keep the element in the layout (so .select()/execCommand work) but hide it
@@ -509,11 +513,12 @@ function handleSettingChange(
   changes: Record<string, chrome.storage.StorageChange>,
   areaName: string,
 ): void {
-  if (disposed || !isExtensionContextValid()) return;
-  if (
-    areaName === 'local' &&
-    changes[STORAGE_KEYS.clipboardHistory] !== undefined
-  ) {
+  try {
+    if (disposed || !isExtensionContextValid()) return;
+    if (
+      areaName === 'local' &&
+      changes[STORAGE_KEYS.clipboardHistory] !== undefined
+    ) {
     historyRevision += 1;
     cancelRestoreAttempts();
     const nextValue: unknown = changes[STORAGE_KEYS.clipboardHistory]
@@ -585,6 +590,9 @@ function handleSettingChange(
       languageRevision += 1;
       contentLanguage = nextLanguage;
     }
+  }
+  } catch {
+    // Extension context may have been invalidated during this handler.
   }
 }
 

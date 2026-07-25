@@ -182,7 +182,10 @@ chrome.runtime.onInstalled.addListener((details) => {
   void migrateExtensionSettings();
   initializeAutoGrouping();
   initializeAutoFreeze();
-  if (details.reason === chrome.runtime.OnInstalledReason.INSTALL) {
+  if (
+    details.reason === chrome.runtime.OnInstalledReason.INSTALL ||
+    details.reason === chrome.runtime.OnInstalledReason.UPDATE
+  ) {
     void injectClipboardIntoOpenTabs(clipboardContentScript);
   }
 });

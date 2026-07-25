@@ -1021,10 +1021,8 @@ interface DonationModalProps {
 type DonationMethod = 'wechat' | 'alipay';
 
 const DONATION_QR: Readonly<Record<DonationMethod, string>> = {
-  // The supplied filenames are reversed relative to the payment branding in
-  // the images, so map each method to the code users can actually scan.
-  wechat: 'alipay.jpg',
-  alipay: 'wechat.jpg',
+  wechat: 'wechat.jpg',
+  alipay: 'alipay.jpg',
 };
 
 function DonationModal({
@@ -1414,8 +1412,20 @@ function SavedPanel({
   );
 }
 
+const dateFormatterCache = new Map<string, Intl.DateTimeFormat>();
+
+function getDateFormatter(language: AppLanguage, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = `${language}:${JSON.stringify(options)}`;
+  let formatter = dateFormatterCache.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(language, options);
+    dateFormatterCache.set(key, formatter);
+  }
+  return formatter;
+}
+
 function formatSavedDate(value: string, language: AppLanguage): string {
-  return new Intl.DateTimeFormat(language, {
+  return getDateFormatter(language, {
     month: 'short',
     day: 'numeric',
   }).format(new Date(value));

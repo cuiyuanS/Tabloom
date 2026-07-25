@@ -115,7 +115,7 @@ describe('automatic tab freezing', () => {
       activity: { '1': OLD, '2': OLD },
     });
     vi.mocked(dependencies.discardTab)
-      .mockResolvedValueOnce(null as unknown as chrome.tabs.Tab)
+      .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(createTab({ id: 2, discarded: true }));
 
     await expect(freezeInactiveTabs(dependencies)).resolves.toBe(1);

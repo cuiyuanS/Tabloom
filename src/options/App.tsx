@@ -31,6 +31,7 @@ import {
   normalizeDomainInput,
 } from './ruleLogic';
 import {
+  OPTIONS_SETTING_KEYS,
   createSettingsPatch,
   mergeSettingsPreservingDirtyFields,
 } from './settingsDraftLogic';
@@ -133,13 +134,17 @@ export function App(): React.JSX.Element {
     if (dirty) setNotice(null);
   }, [dirty]);
 
+  const draftDirty = dirty;
+  const dirtyRef = useRef(draftDirty);
+  dirtyRef.current = draftDirty;
+
   const save = useCallback(async (): Promise<void> => {
     const requestDraft = draftRef.current;
     const savedNow = savedSettingsRef.current;
     if (
       requestDraft === null ||
       savedNow === null ||
-      !dirty ||
+      !dirtyRef.current ||
       saveInFlight.current
     ) {
       return;
@@ -170,10 +175,15 @@ export function App(): React.JSX.Element {
     } finally {
       saveInFlight.current = false;
     }
-  }, [dirty, setDraft]);
+  }, [setDraft]);
 
   useEffect(() => {
     if (!dirty) return undefined;
+    if (retryAttempt >= MAX_SAVE_RETRIES) {
+      // Exhausted automatic retries; the user must resolve the error manually or
+      // modify the draft to reset retryAttempt and trigger a new save attempt.
+      return undefined;
+    }
     const delay = retryAttempt === 0 ? 250 : 500 * 2 ** (retryAttempt - 1);
     const timer = window.setTimeout(() => void save(), delay);
     return () => window.clearTimeout(timer);
@@ -720,17 +730,7 @@ function removeDomain(
 }
 
 function serializeRules(settings: ExtensionSettings): string {
-  return JSON.stringify({
-    ignoredDomains: settings.ignoredDomains,
-    blockedDomains: settings.blockedDomains,
-    customRules: settings.customRules,
-    themeMode: settings.themeMode,
-    accentTheme: settings.accentTheme,
-    clipboardEnabled: settings.clipboardEnabled,
-    collapseGroups: settings.collapseGroups,
-    autoGroupNewTabs: settings.autoGroupNewTabs,
-    autoFreezeTabs: settings.autoFreezeTabs,
-  });
+  return JSON.stringify(settings, [...OPTIONS_SETTING_KEYS]);
 }
 
 function OptionsSettingToggle({

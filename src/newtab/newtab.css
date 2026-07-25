@@ -22,6 +22,8 @@
   --amber: #aa7420;
   --coffee: #8b5a3c;
   --coffee-soft: #f2e5dc;
+  --accent-blue: #287f9d;
+  --accent-amber: #9b6c17;
   --shadow: 0 12px 30px rgba(25, 44, 37, 0.08);
 }
 
@@ -369,12 +371,12 @@ button:disabled {
   background: var(--coral-soft);
 }
 .quick-link.accent-2 > span {
-  color: #287f9d;
-  background: color-mix(in srgb, #287f9d 14%, var(--surface));
+  color: var(--accent-blue);
+  background: color-mix(in srgb, var(--accent-blue) 14%, var(--surface));
 }
 .quick-link.accent-3 > span {
-  color: #9b6c17;
-  background: color-mix(in srgb, #b0802b 16%, var(--surface));
+  color: var(--accent-amber);
+  background: color-mix(in srgb, var(--accent-amber) 16%, var(--surface));
 }
 .quick-link strong {
   overflow: hidden;
@@ -468,10 +470,10 @@ button:disabled {
   background: var(--coral);
 }
 .domain-card.accent-2::before {
-  background: #287f9d;
+  background: var(--accent-blue);
 }
 .domain-card.accent-3::before {
-  background: #b0802b;
+  background: var(--accent-amber);
 }
 .domain-card-header {
   display: flex;
@@ -1712,6 +1714,8 @@ button:disabled {
   --coral-soft: #472925;
   --coffee: #d39a73;
   --coffee-soft: #39291f;
+  --accent-blue: #63b5d1;
+  --accent-amber: #d4a959;
   --shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
 }
 

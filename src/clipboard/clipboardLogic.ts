@@ -192,6 +192,10 @@ export function normalizeClipboardRecords(value: unknown): ClipboardRecord[] {
       byteLength + separatorBytes + recordBytes >
       CLIPBOARD_LOCAL_BYTE_BUDGET
     ) {
+      console.warn(
+        'normalizeClipboardRecords: skipped oversized record exceeding byte budget.',
+        { recordId: record.id, recordBytes, totalBytes: byteLength },
+      );
       continue;
     }
     selected.push(record);
@@ -201,7 +205,8 @@ export function normalizeClipboardRecords(value: unknown): ClipboardRecord[] {
   return selected.sort((left, right) => right.createdAt - left.createdAt);
 }
 
-/** Groups clipboard records by local calendar day, newest first. */
+/** Groups clipboard records by local calendar day, newest first.
+ *  Callers should pass records already normalized by {@link normalizeClipboardRecords}. */
 export function groupClipboardRecords(
   records: readonly ClipboardRecord[],
   now = Date.now(),
@@ -214,7 +219,7 @@ export function groupClipboardRecords(
   const yesterdayKey = getLocalDateKey(yesterday.getTime());
   const groups = new Map<string, ClipboardRecord[]>();
 
-  for (const record of normalizeClipboardRecords([...records])) {
+  for (const record of records) {
     const key = getLocalDateKey(record.createdAt);
     const group = groups.get(key) ?? [];
     group.push(record);

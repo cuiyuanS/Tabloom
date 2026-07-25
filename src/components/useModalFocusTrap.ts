@@ -45,7 +45,15 @@ export function useModalFocusTrap(
   useEffect(() => {
     const backdrop = backdropRef.current;
     const dialog = dialogRef.current;
-    if (backdrop === null || dialog === null) return undefined;
+    if (backdrop === null || dialog === null) {
+      if (backdrop === null) {
+        console.warn('useModalFocusTrap: backdrop ref is null — focus trapping disabled.');
+      }
+      if (dialog === null) {
+        console.warn('useModalFocusTrap: dialog ref is null — focus trapping disabled.');
+      }
+      return undefined;
+    }
 
     const previousFocus = document.activeElement;
     const previousOverflow = document.body.style.overflow;

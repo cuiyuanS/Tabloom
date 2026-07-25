@@ -111,5 +111,5 @@ async function isManagedGroup(
 }
 
 function isSharedGroup(group: chrome.tabGroups.TabGroup): boolean {
-  return 'shared' in group && group.shared === true;
+  return (group as { shared?: boolean }).shared === true;
 }

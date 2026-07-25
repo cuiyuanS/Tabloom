@@ -85,9 +85,9 @@ export function usePopupController(copy: PopupMessages, language: AppLanguage) {
         groupCount: popupState.groupCount,
       });
     } catch {
-      showNotice('error', copy.readWindowError);
+      showNotice('error', copyRef.current.readWindowError);
     }
-  }, [copy.readWindowError, setStats, showNotice]);
+  }, [setStats, showNotice]);
 
   const refreshClipboardHistory = useCallback(async () => {
     setClipboardLoading(true);
@@ -164,29 +164,33 @@ export function usePopupController(copy: PopupMessages, language: AppLanguage) {
       showNotice(
         'success',
         result.groupCount > 0
-          ? copy.grouped(result.groupedTabCount, result.groupCount)
-          : copy.noMatchingTabs,
+          ? copyRef.current.grouped(result.groupedTabCount, result.groupCount)
+          : copyRef.current.noMatchingTabs,
       );
     } catch {
-      showNotice('error', copy.groupError);
+      showNotice('error', copyRef.current.groupError);
     } finally {
       setGrouping(false);
       await refreshStats();
     }
-  }, [copy, refreshStats, setGrouping, setStats, showNotice]);
+  }, [refreshStats, setGrouping, setStats, showNotice]);
+
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
 
   const updateSetting = useCallback(
     async <Key extends keyof PopupSettings>(
       key: Key,
       value: PopupSettings[Key],
     ): Promise<void> => {
-      const previous = settings[key];
+      const currentSettings = settingsRef.current;
+      const previous = currentSettings[key];
       patchSetting(key, value);
       try {
         await updateExtensionSettings({ [key]: value });
       } catch {
         patchSetting(key, previous);
-        showNotice('error', copy.saveSettingError);
+        showNotice('error', copyRef.current.saveSettingError);
         return;
       }
 
@@ -200,38 +204,39 @@ export function usePopupController(copy: PopupMessages, language: AppLanguage) {
       }
     },
     [
-      copy.saveSettingError,
       groupTabs,
       patchSetting,
       refreshClipboardHistory,
       setPanelView,
       setClipboardView,
-      settings,
       showNotice,
     ],
   );
 
+  const clipboardRecordsRef = useRef(clipboardRecords);
+  clipboardRecordsRef.current = clipboardRecords;
+
   const deleteClipboardRecord = useCallback(
     async (recordId: string): Promise<void> => {
-      const record = clipboardRecords.find(({ id }) => id === recordId);
+      const currentRecords = clipboardRecordsRef.current;
+      const record = currentRecords.find(({ id }) => id === recordId);
       if (!record) return;
-      const previousRecords = clipboardRecords;
-      setClipboardRecords(previousRecords.filter(({ id }) => id !== recordId));
+      setClipboardRecords(currentRecords.filter(({ id }) => id !== recordId));
       setPendingUndo(record);
       try {
         await deleteClipboardHistoryRecord(recordId);
         await refreshClipboardHistory();
-        showNotice('success', copy.clipboard.deleted, {
-          label: copy.clipboard.undo,
+        showNotice('success', copyRef.current.clipboard.deleted, {
+          label: copyRef.current.clipboard.undo,
           onAction: () => {
             void (async () => {
               try {
                 await restoreClipboardHistoryRecord(record);
                 await refreshClipboardHistory();
                 setPendingUndo(null);
-                showNotice('success', copy.clipboard.restored);
+                showNotice('success', copyRef.current.clipboard.restored);
               } catch {
-                showNotice('error', copy.clipboard.historyLoadError);
+                showNotice('error', copyRef.current.clipboard.historyLoadError);
               }
             })();
           },
@@ -248,13 +253,10 @@ export function usePopupController(copy: PopupMessages, language: AppLanguage) {
           );
         }
         setPendingUndo(null);
-        showNotice('error', copy.saveSettingError);
+        showNotice('error', copyRef.current.saveSettingError);
       }
     },
     [
-      clipboardRecords,
-      copy.clipboard,
-      copy.saveSettingError,
       refreshClipboardHistory,
       setClipboardRecords,
       setPendingUndo,
@@ -267,22 +269,22 @@ export function usePopupController(copy: PopupMessages, language: AppLanguage) {
       try {
         await openClipboardHistorySource(url);
       } catch {
-        showNotice('error', copy.clipboard.openError);
+        showNotice('error', copyRef.current.clipboard.openError);
       }
     },
-    [copy.clipboard.openError, showNotice],
+    [showNotice],
   );
 
   const copyClipboardRecord = useCallback(
     async (record: (typeof clipboardRecords)[number]): Promise<void> => {
       try {
         await copyClipboardText(record.text);
-        showNotice('success', copy.clipboard.copied);
+        showNotice('success', copyRef.current.clipboard.copied);
       } catch {
-        showNotice('error', copy.clipboard.copyFailed);
+        showNotice('error', copyRef.current.clipboard.copyFailed);
       }
     },
-    [copy.clipboard, showNotice],
+    [showNotice],
   );
 
   const copyClipboardRecordWithSource = useCallback(
@@ -291,37 +293,37 @@ export function usePopupController(copy: PopupMessages, language: AppLanguage) {
         await copyClipboardText(
           formatClipboardRecordWithSource(record, language),
         );
-        showNotice('success', copy.clipboard.sourceCopied);
+        showNotice('success', copyRef.current.clipboard.sourceCopied);
       } catch {
-        showNotice('error', copy.clipboard.copyFailed);
+        showNotice('error', copyRef.current.clipboard.copyFailed);
       }
     },
-    [copy.clipboard, language, showNotice],
+    [language, showNotice],
   );
 
   const saveClipboardNote = useCallback(
     async (recordId: string, note: string): Promise<void> => {
       try {
         setClipboardRecords(await updateClipboardHistoryNote(recordId, note));
-        showNotice('success', copy.clipboard.noteSaved);
+        showNotice('success', copyRef.current.clipboard.noteSaved);
       } catch {
-        showNotice('error', copy.clipboard.noteError);
+        showNotice('error', copyRef.current.clipboard.noteError);
         throw new Error('Unable to save clipboard note.');
       }
     },
-    [copy.clipboard, setClipboardRecords, showNotice],
+    [setClipboardRecords, showNotice],
   );
 
   const exportClipboard = useCallback(
     (format: ClipboardExportFormat): void => {
       try {
         downloadClipboardExport(clipboardRecords, format, language);
-        showNotice('success', copy.clipboard.exportSuccess);
+        showNotice('success', copyRef.current.clipboard.exportSuccess);
       } catch {
-        showNotice('error', copy.clipboard.exportError);
+        showNotice('error', copyRef.current.clipboard.exportError);
       }
     },
-    [clipboardRecords, copy.clipboard, language, showNotice],
+    [clipboardRecords, language, showNotice],
   );
 
   const toggleClipboardPinRecord = useCallback(
@@ -334,15 +336,15 @@ export function usePopupController(copy: PopupMessages, language: AppLanguage) {
           showNotice(
             'success',
             record.isPinned
-              ? copy.clipboard.pinnedTitle
-              : copy.clipboard.unpinRecord('selection'),
+              ? copyRef.current.clipboard.pinnedTitle
+              : copyRef.current.clipboard.unpinRecord('selection'),
           );
         }
       } catch {
-        showNotice('error', copy.clipboard.historyLoadError);
+        showNotice('error', copyRef.current.clipboard.historyLoadError);
       }
     },
-    [copy.clipboard, setClipboardRecords, showNotice],
+    [setClipboardRecords, showNotice],
   );
 
   return {

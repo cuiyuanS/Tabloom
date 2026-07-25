@@ -22,12 +22,21 @@ const scriptRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '..',
 );
-const releaseVersion = '0.1.3';
+const manifestPath = path.join(scriptRoot, 'public', 'manifest.json');
+const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+if (typeof manifest.version !== 'string' || manifest.version.length === 0) {
+  throw new Error(`manifest.json at ${manifestPath} must contain a nonempty version string.`);
+}
+const releaseVersion = manifest.version;
 const productionPublicRoot =
-  process.env.TABLOOM_PUBLIC_ROOT ?? '/Users/cui/work/Tabloom';
+  process.env.TABLOOM_PUBLIC_ROOT ?? path.join(scriptRoot, '..', 'Tabloom');
 const productionZipPath =
   process.env.TABLOOM_ZIP_PATH ??
-  '/Users/cui/work/Tabloom/release/tabloom-0.1.3-chrome-web-store.zip';
+  path.join(
+    productionPublicRoot,
+    'release',
+    `tabloom-${releaseVersion}-chrome-web-store.zip`,
+  );
 const webStoreUrl =
   'https://chromewebstore.google.com/detail/ljhcfhoahkhngdmgpgpldaacdgimifbh?utm_source=item-share-cb';
 const storeAssets = [

@@ -76,7 +76,7 @@ export function reconcileActiveTabsByWindow(
 export interface TabFreezeDependencies {
   getSettings: () => Promise<ExtensionSettings>;
   queryTabs: () => Promise<chrome.tabs.Tab[]>;
-  discardTab: (tabId: number) => Promise<chrome.tabs.Tab | undefined>;
+  discardTab: (tabId: number) => Promise<chrome.tabs.Tab | null>;
   readActivity: () => Promise<TabActivityTimestamps>;
   writeActivity: (activity: TabActivityTimestamps) => Promise<void>;
   now: () => number;
