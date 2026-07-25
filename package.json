@@ -9,6 +9,7 @@
     "build:watch": "npm run generate:icons && vite build --mode development --watch",
     "typecheck": "tsc -b --pretty false",
     "lint": "eslint . --max-warnings 0",
+    "pretest": "npm run build",
     "test": "vitest run",
     "test:scripts": "node --test scripts/i18n-shared.node-test.mjs",
     "test:watch": "vitest",
