@@ -8,7 +8,7 @@ import type { HighlightColor } from '../types';
 import { getMessages, toChromeLocale } from '../i18n';
 import type { LanguagePreference } from '../i18n';
 import {
-  isAppLanguage,
+  isLanguagePreference,
   resolveContentLanguageSnapshot,
   resolveEffectiveLanguage,
 } from '../i18n/languageLogic';
@@ -561,7 +561,7 @@ function handleSettingChange(
   }
   if (changes[LANGUAGE_STORAGE_KEY]) {
     const nextLanguage = changes[LANGUAGE_STORAGE_KEY].newValue as unknown;
-    if (isAppLanguage(nextLanguage)) {
+    if (isLanguagePreference(nextLanguage)) {
       languageRevision += 1;
       contentLanguage = nextLanguage;
     }
