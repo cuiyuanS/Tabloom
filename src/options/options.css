@@ -123,31 +123,25 @@ button:disabled {
 }
 
 .language-switcher {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  padding: 2px;
+  display: flex;
+  height: 32px;
+  max-width: 210px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 7px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 5px;
   background: var(--surface);
 }
-
-.language-switcher button {
-  min-width: 31px;
-  height: 27px;
-  padding: 0 6px;
+.language-switcher svg { width: 14px; flex: 0 0 auto; color: var(--muted); }
+.language-switcher select {
+  min-width: 0;
+  max-width: 175px;
   border: 0;
-  border-radius: 4px;
   color: var(--muted);
   background: transparent;
   cursor: pointer;
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.language-switcher button.active {
-  color: var(--ink);
-  background: var(--raised);
-  box-shadow: 0 1px 4px rgba(20, 25, 23, 0.12);
+  font-size: 11px;
 }
 
 .options-content {
@@ -285,6 +279,22 @@ button:disabled {
 .appearance-editor {
   display: grid;
   gap: 20px;
+}
+
+.appearance-language p {
+  margin: -3px 0 10px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.appearance-language .language-switcher {
+  max-width: 100%;
+}
+
+.appearance-language .language-switcher select {
+  width: 100%;
+  max-width: none;
 }
 
 .clipboard-options-section {

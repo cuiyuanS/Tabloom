@@ -98,6 +98,7 @@ export function getContentLanguageIsChinese(
   } catch {
     // Existing tabs keep stale content scripts after an extension reload.
   }
+  if (language === 'system') language = browserLanguage;
   return language.toLowerCase().startsWith('zh');
 }
 

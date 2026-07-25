@@ -106,7 +106,7 @@ interface SavedPanelProps {
 /** Renders the cross-window tab command center. */
 export function App(): React.JSX.Element {
   useTheme();
-  const { language, messages, setLanguage } = useLanguage();
+  const { language, preference, messages, setLanguage } = useLanguage();
   const copy = messages.newTab;
   const [snapshot, setSnapshot] = useState<NewTabSnapshot>(INITIAL_SNAPSHOT);
   const [loading, setLoading] = useState(true);
@@ -459,14 +459,11 @@ export function App(): React.JSX.Element {
     [copy.actionError, load],
   );
 
-  const date = new Intl.DateTimeFormat(
-    language === 'zh-CN' ? 'zh-CN' : 'en-US',
-    {
+  const date = new Intl.DateTimeFormat(language, {
       weekday: 'short',
       month: 'short',
       day: 'numeric',
-    },
-  ).format(new Date());
+  }).format(new Date());
 
   return (
     <main className="command-center">
@@ -503,7 +500,8 @@ export function App(): React.JSX.Element {
           <span>{date}</span>
           <LanguageSwitcher
             label={messages.languageControl}
-            language={language}
+            followBrowserLabel={messages.followBrowser}
+            preference={preference}
             onChange={(value) => void setLanguage(value)}
           />
           <a
@@ -1414,7 +1412,7 @@ function SavedPanel({
 }
 
 function formatSavedDate(value: string, language: AppLanguage): string {
-  return new Intl.DateTimeFormat(language === 'zh-CN' ? 'zh-CN' : 'en-US', {
+  return new Intl.DateTimeFormat(language, {
     month: 'short',
     day: 'numeric',
   }).format(new Date(value));

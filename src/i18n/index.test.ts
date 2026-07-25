@@ -1,8 +1,46 @@
 import { describe, expect, it } from 'vitest';
+import englishManifest from '../../public/_locales/en/messages.json';
+import { CATALOGS } from './generated/catalogManifest';
+import { APP_LOCALES } from './locales';
 
-import { getLocalizedGroupTitle, MESSAGES, resolveLanguage } from './index';
+import {
+  getCachedMessageLanguagesForTest,
+  getLocalizedGroupTitle,
+  getMessages,
+  MESSAGES,
+  resetMessageCacheForTest,
+  resolveLanguage,
+} from './index';
 
 describe('interface localization', () => {
+  it('loads a static catalog for every Chrome locale', () => {
+    expect(Object.keys(CATALOGS)).toEqual(
+      APP_LOCALES.map(({ language }) => language),
+    );
+
+    for (const { language } of APP_LOCALES) {
+      expect(MESSAGES[language].newTab.closeTab('Docs')).toContain('Docs');
+      expect(MESSAGES[language].popup.grouped(2, 1)).toContain('2');
+      expect(MESSAGES[language].popup.grouped(2, 1)).toContain('1');
+    }
+  });
+
+  it('uses the current multilingual manifest description', () => {
+    expect(englishManifest.extensionDescription.message).toBe(
+      'Organize tabs by domain, manage every Chrome window, and capture selected text from a multilingual new-tab dashboard.',
+    );
+  });
+
+  it('instantiates compatibility messages only when a locale is accessed', () => {
+    resetMessageCacheForTest();
+    expect(getCachedMessageLanguagesForTest()).toEqual([]);
+
+    expect(MESSAGES.en.newTab.appName).toBe('Tabloom');
+
+    expect(getCachedMessageLanguagesForTest()).toEqual(['en']);
+    expect(getCachedMessageLanguagesForTest()).not.toContain('fr');
+  });
+
   it('uses the Tabloom and 页序 product names', () => {
     expect(MESSAGES.en.newTab.appName).toBe('Tabloom');
     expect(MESSAGES.en.popup.appName).toBe('Tabloom');
@@ -10,13 +48,20 @@ describe('interface localization', () => {
     expect(MESSAGES['zh-CN'].popup.appName).toBe('页序');
   });
 
-  it('maps Chinese locale variants to Simplified Chinese', () => {
+  it('gets English and Chinese messages through the catalog adapter', () => {
+    expect(getMessages('en').newTab.appName).toBe('Tabloom');
+    expect(getMessages('zh-CN').newTab.appName).toBe('页序');
+    expect(getMessages('en').newTab.closeTab('Docs')).toBe('Close Docs');
+    expect(getMessages('zh-CN').options.ruleCount(2)).toBe('2 条规则');
+  });
+
+  it('maps Chinese locale variants to their supported script locale', () => {
     expect(resolveLanguage('zh-CN')).toBe('zh-CN');
-    expect(resolveLanguage('zh-TW')).toBe('zh-CN');
+    expect(resolveLanguage('zh-TW')).toBe('zh-TW');
   });
 
   it('falls back to English for unsupported languages', () => {
-    expect(resolveLanguage('fr-FR')).toBe('en');
+    expect(resolveLanguage('eo-EO')).toBe('en');
     expect(resolveLanguage(undefined)).toBe('en');
   });
 

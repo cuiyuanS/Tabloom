@@ -22,9 +22,9 @@ English is the canonical source catalog. All messages, including dynamic message
 
 Generated locale catalogs are static repository files and ship inside the extension. Runtime UI rendering never calls a translation service and never sends browsing, clipboard, note, or other user data over the network.
 
-An `i18n:translate` development script uses Google Translate's automated translation endpoint to translate the English source catalog for all non-English locales. It protects product names, technical terms, URLs, and placeholders; caches completed translations; retries bounded transient failures; and supports resuming an interrupted run. It writes generated catalogs only after validation succeeds. Normal builds do not call the translation service.
+Every non-English catalog is translated in advance by a language model and committed as JSON. No online translation API is used during development, build, installation, or runtime. A deterministic generator only rebuilds the TypeScript import manifest from the static files.
 
-Each generated catalog records the source-catalog hash. The validation command fails when generated output is stale, a key is absent or extra, a value is empty, or placeholder names differ from English. Generated JSON remains editable so a translation can later be corrected manually. Regeneration preserves explicit overrides rather than overwriting them.
+Each translated catalog records the source-catalog hash. The validation command fails when output is stale, a key is absent or extra, a value is empty, or placeholder names differ from English. The committed JSON remains editable so translations can be reviewed and corrected directly.
 
 The existing `_locales/en/messages.json` and `_locales/zh_CN/messages.json` metadata are expanded to all supported locales. Manifest-localized values cover the extension name, short description, and toolbar title. Chrome Web Store detailed descriptions, screenshots, and dashboard fields require separate store-dashboard work and are outside this implementation.
 
@@ -40,15 +40,15 @@ The content-script language snapshot remains revision-safe. It receives the effe
 
 ## Interaction Design
 
-The fixed `中 / EN` segmented control is replaced with an accessible language menu.
+The fixed `中 / EN` segmented control is replaced with an accessible language selector.
 
-On the new-tab dashboard, the compact trigger contains a Languages icon and a stable-width current-language label. The menu opens without resizing the header, provides a search field, and lists Follow browser first, followed by all supported languages. Each concrete option displays its native name and English name so users can recover after choosing an unfamiliar language.
+On the new-tab dashboard, the compact selector contains a Languages icon and lists Follow browser first, followed by all supported languages. Each concrete option displays its native name and English name so users can recover after choosing an unfamiliar language.
 
 The Options page adds a full language field to the appearance section and retains a compact header entry. Both controls edit the same preference. The toolbar popup upgrades its existing language control to the same compact menu so it does not remain limited to Chinese and English.
 
-The menu supports keyboard navigation, Escape dismissal, visible focus, selected-state indication, scrolling, and long-name truncation. Narrow layouts keep stable control dimensions and do not compress adjacent search, title, or action controls. RTL changes content direction while keeping familiar icon meaning and operational control ordering coherent.
+The native selector provides keyboard navigation, focus, selected-state indication, and platform scrolling. Narrow layouts keep stable control dimensions and do not compress adjacent search, title, or action controls. RTL changes content direction while keeping familiar icon meaning and operational control ordering coherent.
 
-All language names are stored in the locale registry rather than translated through the active catalog. Follow browser and search text are catalog messages. The system option also shows the currently resolved language.
+All language names are stored in the locale registry rather than translated through the active catalog. Follow browser is a catalog message.
 
 ## Failure Handling
 

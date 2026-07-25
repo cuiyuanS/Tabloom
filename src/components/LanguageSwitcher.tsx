@@ -1,37 +1,39 @@
-import type { AppLanguage } from '../i18n';
+import { Globe2 } from 'lucide-react';
+
+import { APP_LOCALES } from '../i18n';
+import type { LanguagePreference } from '../i18n';
 
 interface LanguageSwitcherProps {
   label: string;
-  language: AppLanguage;
-  onChange: (language: AppLanguage) => void;
+  followBrowserLabel: string;
+  preference: LanguagePreference;
+  onChange: (language: LanguagePreference) => void;
 }
 
-/** Renders a compact, accessible Chinese-English segmented control. */
+/** Renders the shared browser-language and explicit-language selector. */
 export function LanguageSwitcher({
   label,
-  language,
+  followBrowserLabel,
+  preference,
   onChange,
 }: LanguageSwitcherProps) {
   return (
-    <div className="language-switcher" role="group" aria-label={label}>
-      <button
-        type="button"
-        lang="zh-CN"
-        className={language === 'zh-CN' ? 'active' : ''}
-        aria-pressed={language === 'zh-CN'}
-        onClick={() => onChange('zh-CN')}
+    <label className="language-switcher" title={label}>
+      <Globe2 aria-hidden="true" />
+      <select
+        value={preference}
+        aria-label={label}
+        onChange={(event) =>
+          onChange(event.target.value as LanguagePreference)
+        }
       >
-        中
-      </button>
-      <button
-        type="button"
-        lang="en"
-        className={language === 'en' ? 'active' : ''}
-        aria-pressed={language === 'en'}
-        onClick={() => onChange('en')}
-      >
-        EN
-      </button>
-    </div>
+        <option value="system">{followBrowserLabel}</option>
+        {APP_LOCALES.map((locale) => (
+          <option key={locale.language} value={locale.language}>
+            {locale.nativeName} - {locale.englishName}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }

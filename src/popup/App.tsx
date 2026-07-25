@@ -18,7 +18,7 @@ import {
 /** Main popup interface for organizing the active Chrome window. */
 export function App() {
   useTheme();
-  const { language, messages, setLanguage } = useLanguage();
+  const { language, preference, messages, setLanguage } = useLanguage();
   const copy = messages.popup;
   const {
     stats,
@@ -57,7 +57,8 @@ export function App() {
         <div className="header-controls">
           <LanguageSwitcher
             label={messages.languageControl}
-            language={language}
+            followBrowserLabel={messages.followBrowser}
+            preference={preference}
             onChange={(value) => void setLanguage(value)}
           />
           <button

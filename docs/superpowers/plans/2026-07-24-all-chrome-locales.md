@@ -4,9 +4,9 @@
 
 **Goal:** Ship a fully offline Tabloom interface for all 55 Chrome Web Store locales, defaulting to the browser language and allowing a synchronized manual language or Follow browser selection.
 
-**Architecture:** A locale registry normalizes Chrome locale codes into BCP 47 application tags. English is the serializable source catalog; generated JSON catalogs are validated and adapted back into the existing typed `Messages` API. One preference hook separates the stored `system | AppLanguage` preference from the effective language, and one accessible searchable menu is reused by the new-tab page, Options page, and popup.
+**Architecture:** A locale registry normalizes Chrome locale codes into BCP 47 application tags. English is the serializable source catalog; language-model-translated static JSON catalogs are validated and adapted back into the existing typed `Messages` API. One preference hook separates the stored `system | AppLanguage` preference from the effective language, and one accessible selector is reused by the new-tab page, Options page, and popup.
 
-**Tech Stack:** React 18, TypeScript 5.7, Vite 6, Chrome Extensions i18n/storage APIs, Vitest, Playwright, Node.js translation/validation scripts, Google Translate automated endpoint.
+**Tech Stack:** React 18, TypeScript 5.7, Vite 6, Chrome Extensions i18n/storage APIs, Vitest, Playwright, and deterministic Node.js generation/validation scripts.
 
 ---
 
@@ -20,11 +20,10 @@
 - Create `src/i18n/generated/catalogManifest.ts`: generated eager imports and source hashes.
 - Split `src/i18n/index.ts`: retain public types/exports and special group localization while moving registry/catalog mechanics to focused modules.
 - Create `scripts/i18n-shared.mjs`: catalog flattening, placeholder, hashing, locale-code, and protected-token utilities shared by scripts/tests.
-- Create `scripts/translate-locales.mjs`: resumable development-only Google Translate generation.
+- Create `scripts/generate-locale-manifest.mjs`: deterministic imports for committed static catalogs.
 - Create `scripts/validate-locales.mjs`: deterministic offline catalog and `_locales` validation.
 - Create `scripts/i18n-shared.test.mjs`: Node tests for validation and protected-token behavior.
-- Replace `src/components/LanguageSwitcher.tsx` with a searchable language menu while preserving its public component name.
-- Create `src/components/languageMenuLogic.ts` and test: pure filtering/navigation helpers.
+- Replace `src/components/LanguageSwitcher.tsx` with a native all-language selector while preserving its public component name.
 - Modify the three page apps, language hook/logic, formatting/export helpers, CSS, manifest locale files, package scripts, and QA documentation.
 
 ### Task 1: Locale Registry And Preference Semantics
@@ -317,12 +316,12 @@ git add src/i18n tsconfig.app.json
 git commit -m "refactor: serialize interface message catalogs"
 ```
 
-### Task 3: Translation And Locale Validation Tooling
+### Task 3: Static Locale Generation And Validation Tooling
 
 **Files:**
 - Create: `scripts/i18n-shared.mjs`
 - Create: `scripts/i18n-shared.test.mjs`
-- Create: `scripts/translate-locales.mjs`
+- Create: `scripts/generate-locale-manifest.mjs`
 - Create: `scripts/validate-locales.mjs`
 - Modify: `package.json`
 - Modify: `package-lock.json`
@@ -370,19 +369,9 @@ Expected: FAIL because `i18n-shared.mjs` does not exist.
 
 Implement recursive flatten/unflatten with dotted keys, sorted-key SHA-256 hashing, placeholder extraction, parity validation, and reversible masking. Protected values must include `{placeholder}` tokens, `Tabloom`, `GitHub`, `Chrome`, `Markdown`, `JSON`, `http(s)` URLs, and email-like strings. Tokens use stable markers such as `__TABLOOM_TOKEN_0__` and validation rejects a missing or duplicated marker.
 
-- [ ] **Step 4: Implement the resumable translation command**
+- [ ] **Step 4: Implement the static manifest generator**
 
-`translate-locales.mjs` must:
-
-1. Import `APP_LOCALES` directly from `src/i18n/locales.ts` through the development-only `tsx` loader, keeping the TypeScript registry as the single source of truth.
-2. Read `en.json`, compute its hash, and skip English.
-3. Load any existing locale catalog plus manual override.
-4. Translate only missing or stale keys using `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=<target>&dt=t&q=<text>`. Group protected strings into batches no larger than 3,500 URL-encoded characters and separate them with validated protected segment markers.
-5. Limit concurrency to two requests, retry HTTP 429/5xx three times with 500/1000/2000 ms delays, and checkpoint into `.i18n-cache/<locale>.json` after each successful batch.
-6. Restore protected tokens, validate all placeholders and keys, add `_meta.sourceHash`, and atomically rename a temporary output file to `src/i18n/catalogs/<locale>.json`.
-7. Regenerate `catalogManifest.ts` with explicit imports sorted by registry order.
-
-Support `--locale fr` and `--all`. A failed locale exits nonzero without modifying its last valid catalog.
+`generate-locale-manifest.mjs` imports `APP_LOCALES` through the development-only `tsx` loader, discovers committed catalogs, and regenerates `catalogManifest.ts` with explicit imports in registry order. It performs no network access and does not translate text.
 
 - [ ] **Step 5: Implement offline validation**
 
@@ -392,7 +381,7 @@ Add scripts:
 
 ```json
 {
-  "i18n:translate": "node --import tsx scripts/translate-locales.mjs --all",
+  "i18n:generate": "node --import tsx scripts/generate-locale-manifest.mjs",
   "i18n:validate": "node --import tsx scripts/validate-locales.mjs",
   "test:scripts": "node --test scripts/*.test.mjs"
 }
@@ -411,7 +400,7 @@ Run: `npm run i18n:validate`
 Expected at this stage: FAIL with a clear list of the 52 missing non-English/non-Chinese catalogs and corresponding manifest directories. This proves the validator detects the incomplete package.
 
 ```bash
-git add scripts/i18n-shared.mjs scripts/i18n-shared.test.mjs scripts/translate-locales.mjs scripts/validate-locales.mjs package.json package-lock.json
+git add scripts/i18n-shared.mjs scripts/i18n-shared.test.mjs scripts/generate-locale-manifest.mjs scripts/validate-locales.mjs package.json package-lock.json
 git commit -m "build: add locale generation and validation"
 ```
 
@@ -445,11 +434,11 @@ Run: `npx vitest run src/i18n/index.test.ts && npm run i18n:validate`
 
 Expected: FAIL because non-English catalogs and `_locales` directories are missing.
 
-- [ ] **Step 3: Generate and cache automatic translations**
+- [ ] **Step 3: Add pretranslated static catalogs**
 
-Run: `npm run i18n:translate`
+Translate every catalog directly with the language model, commit the resulting JSON, then run `npm run i18n:generate`.
 
-Expected: all 54 non-English catalogs complete, validated, and listed in `catalogManifest.ts`. Preserve the reviewed Simplified Chinese catalog through its override file; generate Traditional Chinese independently.
+Expected: all 54 non-English catalogs complete, validated, and listed in `catalogManifest.ts`. Preserve the reviewed Simplified Chinese catalog and translate Traditional Chinese independently.
 
 For manifest metadata, translate this updated English description rather than the obsolete bilingual wording:
 
@@ -613,7 +602,7 @@ Pass `languageProps` into `AppearanceSection`; do not add language to `Extension
 
 - [ ] **Step 5: Regenerate only stale catalog keys and validate**
 
-Run: `npm run i18n:translate && npm run i18n:validate`
+Run: `npm run i18n:generate && npm run i18n:validate`
 
 Expected: PASS; all locales contain `followBrowser`, `languageSearch`, `options.languageLabel`, and `options.languageDescription`.
 
@@ -677,7 +666,7 @@ Special brand groups keep language-specific overrides only where they are actual
 
 - [ ] **Step 5: Regenerate catalogs and verify GREEN**
 
-Run: `npm run i18n:translate && npm run i18n:validate && npx vitest run src/clipboard src/newtab src/popup`
+Run: `npm run i18n:generate && npm run i18n:validate && npx vitest run src/clipboard src/newtab src/popup`
 
 Expected: PASS.
 
