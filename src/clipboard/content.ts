@@ -344,7 +344,21 @@ async function copyText(text: string): Promise<boolean> {
 
   const textarea = document.createElement('textarea');
   textarea.value = text;
+  // Keep the element in the layout (so .select()/execCommand work) but hide it
+  // from assistive technology and take it out of the tab order. opacity:0 alone
+  // still leaves it in the accessibility tree and focusable by screen readers.
+  textarea.setAttribute('aria-hidden', 'true');
+  textarea.tabIndex = -1;
   textarea.style.position = 'fixed';
+  textarea.style.top = '0';
+  textarea.style.left = '0';
+  textarea.style.width = '1px';
+  textarea.style.height = '1px';
+  textarea.style.padding = '0';
+  textarea.style.border = 'none';
+  textarea.style.outline = 'none';
+  textarea.style.boxShadow = 'none';
+  textarea.style.background = 'transparent';
   textarea.style.opacity = '0';
   document.body.append(textarea);
   textarea.focus();
