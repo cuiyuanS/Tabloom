@@ -136,6 +136,7 @@
     "supportAuthor": "개발자에게 카푸치노 사주기",
     "donationTitle": "개발자에게 카푸치노 사주기",
     "donationDescription": "작은 후원이 이 프로젝트를 정성껏 키워갑니다.",
+    "donationEyebrow": "Cappuccino Fund",
     "wechatPay": "WeChat Pay",
     "alipay": "Alipay",
     "scanToSupport": "휴대폰으로 스캔하여 개발자 후원",
@@ -276,6 +277,6 @@
     "savedAt": "저장됨"
   },
   "_meta": {
-    "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
+    "sourceHash": "fa0622979885018a49c9372d3e78e3e6f1a4c585cc3ab19d510245fc790e485e"
   }
 }

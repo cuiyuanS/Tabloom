@@ -191,7 +191,8 @@
       "exportSuccess": "Clipboard export downloaded",
       "exportError": "Unable to export clipboard history.",
       "loadError": "Unable to load clipboard history."
-    }
+    },
+    "donationEyebrow": "Cappuccino Fund"
   },
   "options": {
     "eyebrow": "Rules and exceptions",

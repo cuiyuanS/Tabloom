@@ -156,6 +156,7 @@ export interface NewTabMessages {
   supportAuthor: string;
   donationTitle: string;
   donationDescription: string;
+  donationEyebrow: string;
   wechatPay: string;
   alipay: string;
   scanToSupport: string;

@@ -1071,7 +1071,7 @@ function DonationModal({
             <Coffee />
           </span>
           <div>
-            <span className="eyebrow">CAPPUCCINO FUND</span>
+            <span className="eyebrow">{copy.donationEyebrow}</span>
             <h2 id="donation-title">{copy.donationTitle}</h2>
             <p id="donation-description">{copy.donationDescription}</p>
           </div>

@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
+    "sourceHash": "fa0622979885018a49c9372d3e78e3e6f1a4c585cc3ab19d510245fc790e485e"
   },
   "languageControl": "Γλώσσα",
   "followBrowser": "Ακολούθηση προγράμματος περιήγησης",
@@ -139,6 +139,7 @@
     "supportAuthor": "Κεράστε τον δημιουργό έναν καπουτσίνο",
     "donationTitle": "Κεράστε τον δημιουργό έναν καπουτσίνο",
     "donationDescription": "Μια μικρή συνεισφορά βοηθά αυτό το έργο να παραμένει προσεγμένο και να εξελίσσεται.",
+    "donationEyebrow": "Cappuccino Fund",
     "wechatPay": "WeChat Pay",
     "alipay": "Alipay",
     "scanToSupport": "Σαρώστε με το τηλέφωνό σας για να υποστηρίξετε τον δημιουργό",

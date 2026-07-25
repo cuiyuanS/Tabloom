@@ -136,6 +136,7 @@
     "supportAuthor": "Kupi autoru cappuccino",
     "donationTitle": "Kupi autoru cappuccino",
     "donationDescription": "Mali savjet zadržava ovaj projekt dotjeranim i u rastu.",
+    "donationEyebrow": "Cappuccino Fund",
     "wechatPay": "WeChat Pay",
     "alipay": "Alipay",
     "scanToSupport": "Skeniraj telefonom da podržiš autora",
@@ -276,6 +277,6 @@
     "savedAt": "Spremljeno"
   },
   "_meta": {
-    "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
+    "sourceHash": "fa0622979885018a49c9372d3e78e3e6f1a4c585cc3ab19d510245fc790e485e"
   }
 }

@@ -136,6 +136,7 @@
     "supportAuthor": "రచయితకు ఒక కాపుచీనో కొనిపించు",
     "donationTitle": "రచయితకు ఒక కాపుచీనో కొనిపించు",
     "donationDescription": "చిన్న టిప్ ఈ ప్రాజెక్ట్‌ను మెరుగుపరచి అభివృద్ధి చేస్తుంది.",
+    "donationEyebrow": "Cappuccino Fund",
     "wechatPay": "WeChat Pay",
     "alipay": "Alipay",
     "scanToSupport": "రచయితకు మద్దతు ఇవ్వడానికి మీ ఫోన్‌తో స్కాన్ చేయండి",
@@ -276,6 +277,6 @@
     "savedAt": "సేవ్ చేయబడింది"
   },
   "_meta": {
-    "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
+    "sourceHash": "fa0622979885018a49c9372d3e78e3e6f1a4c585cc3ab19d510245fc790e485e"
   }
 }

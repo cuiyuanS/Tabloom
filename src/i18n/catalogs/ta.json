@@ -136,6 +136,7 @@
     "supportAuthor": "ஆசிரியருக்கு ஒரு கப்புச்சினோ வாங்கிக் கொடு",
     "donationTitle": "ஆசிரியருக்கு ஒரு கப்புச்சினோ வாங்கிக் கொடு",
     "donationDescription": "ஒரு சிறிய டிப் இந்தத் திட்டத்தை மெருகேற்றி வளரச் செய்கிறது.",
+    "donationEyebrow": "Cappuccino Fund",
     "wechatPay": "WeChat Pay",
     "alipay": "Alipay",
     "scanToSupport": "ஆசிரியருக்கு ஆதரவளிக்க உங்கள் தொலைபேசியுடன் ஸ்கேன் செய்யவும்",
@@ -276,6 +277,6 @@
     "savedAt": "சேமிக்கப்பட்டது"
   },
   "_meta": {
-    "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
+    "sourceHash": "fa0622979885018a49c9372d3e78e3e6f1a4c585cc3ab19d510245fc790e485e"
   }
 }
