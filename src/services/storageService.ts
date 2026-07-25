@@ -212,11 +212,11 @@ export async function updateSettings(
 ): Promise<ExtensionSettings> {
   try {
     const current = await getSettings();
-    // Drop keys explicitly set to undefined so a partial patch (e.g. a message
-    // payload that round-tripped through JSON) cannot silently wipe collections
-    // like quickLinks that the caller never intended to touch.
+    // Drop keys explicitly set to undefined or null so a partial patch (e.g. a
+    // message payload that round-tripped through JSON) cannot silently wipe
+    // collections like quickLinks that the caller never intended to touch.
     const cleanPatch = Object.fromEntries(
-      Object.entries(patch).filter(([, value]) => value !== undefined),
+      Object.entries(patch).filter(([, value]) => value != null),
     ) as Partial<ExtensionSettings>;
     const settings = normalizeSettings({ ...current, ...cleanPatch });
     await chrome.storage.sync.set({

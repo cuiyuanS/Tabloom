@@ -464,11 +464,15 @@ export function App(): React.JSX.Element {
     [copy.actionError, load],
   );
 
-  const date = new Intl.DateTimeFormat(language, {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
-  }).format(new Date());
+  const date = useMemo(
+    () =>
+      new Intl.DateTimeFormat(language, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+      }).format(new Date()),
+    [language],
+  );
 
   return (
     <main className="command-center">

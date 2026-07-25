@@ -37,19 +37,40 @@ function sourceLabel(record: ClipboardRecord): string {
   }
 }
 
+const timeFormatters = new Map<AppLanguage, Intl.DateTimeFormat>();
+const dateFormatters = new Map<AppLanguage, Intl.DateTimeFormat>();
+
+function getTimeFormatter(language: AppLanguage): Intl.DateTimeFormat {
+  let formatter = timeFormatters.get(language);
+  if (formatter === undefined) {
+    formatter = new Intl.DateTimeFormat(language, {
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+    timeFormatters.set(language, formatter);
+  }
+  return formatter;
+}
+
+function getDateFormatter(language: AppLanguage): Intl.DateTimeFormat {
+  let formatter = dateFormatters.get(language);
+  if (formatter === undefined) {
+    formatter = new Intl.DateTimeFormat(language, {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+    dateFormatters.set(language, formatter);
+  }
+  return formatter;
+}
+
 function formatTime(timestamp: number, language: AppLanguage): string {
-  return new Intl.DateTimeFormat(language, {
-    hour: 'numeric',
-    minute: '2-digit',
-  }).format(timestamp);
+  return getTimeFormatter(language).format(timestamp);
 }
 
 function formatDate(timestamp: number, language: AppLanguage): string {
-  return new Intl.DateTimeFormat(language, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  }).format(timestamp);
+  return getDateFormatter(language).format(timestamp);
 }
 
 function ClipboardRecordCard({

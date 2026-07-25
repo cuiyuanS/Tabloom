@@ -49,18 +49,23 @@ export function useTheme(): void {
       changes: Record<string, chrome.storage.StorageChange>,
       areaName: string,
     ): void => {
-      if (areaName !== 'sync') return;
-      const next = changes[STORAGE_KEYS.settings]?.newValue as
-        Partial<ExtensionSettings> | undefined;
-      if (next === undefined) return;
-      themeMode = isThemeMode(next.themeMode)
-        ? next.themeMode
-        : DEFAULT_SETTINGS.themeMode;
-      applyTheme(
-        isAccentTheme(next.accentTheme)
-          ? next.accentTheme
-          : DEFAULT_SETTINGS.accentTheme,
-      );
+      try {
+        if (areaName !== 'sync') return;
+        const next = changes[STORAGE_KEYS.settings]?.newValue as
+          Partial<ExtensionSettings> | undefined;
+        if (next === undefined) return;
+        themeMode = isThemeMode(next.themeMode)
+          ? next.themeMode
+          : DEFAULT_SETTINGS.themeMode;
+        applyTheme(
+          isAccentTheme(next.accentTheme)
+            ? next.accentTheme
+            : DEFAULT_SETTINGS.accentTheme,
+        );
+      } catch {
+        // Ignore storage events raised after the extension context is invalid
+        // (e.g. during a reload or update).
+      }
     };
     void loadTheme();
     mediaQuery.addEventListener('change', handleSchemeChange);
