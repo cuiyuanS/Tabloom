@@ -44,6 +44,19 @@ const storeAssets = [
     headline: 'Your browser, finally in order.',
     support: 'Group tabs. Capture highlights. Pick up where you left off.',
   },
+  {
+    name: '04-small-promo-tile-440x280',
+    headline: 'Tabs organized. Ideas captured.',
+    width: 440,
+    height: 280,
+  },
+  {
+    name: '05-marquee-promo-tile-1400x560',
+    headline: 'Turn tab overload into a clear workspace.',
+    support: 'Group tabs. Capture highlights. Return to what matters.',
+    width: 1400,
+    height: 560,
+  },
 ];
 const maximumEntries = 10_000;
 const maximumArchiveBytes = 64 * 1024 * 1024;
@@ -558,8 +571,8 @@ async function validateSourceArtifacts(sourceRoot) {
       throw new Error(`Store image ${filename} must not be empty.`);
     }
     await validatePng(imagePath, {
-      width: 1280,
-      height: 800,
+      width: asset.width ?? 1280,
+      height: asset.height ?? 800,
       label: `Store image ${filename}`,
     });
     const compositionPath = await requireRegularFileWithin(
@@ -568,7 +581,9 @@ async function validateSourceArtifacts(sourceRoot) {
       `Composition ${asset.name}`,
     );
     const composition = await readFile(compositionPath, 'utf8');
-    for (const requiredText of [asset.headline, asset.support]) {
+    for (const requiredText of [asset.headline, asset.support].filter(
+      (text) => typeof text === 'string' && text.length > 0,
+    )) {
       if (!composition.includes(requiredText)) {
         throw new Error(
           `Composition ${asset.name} is missing exact approved text: ${requiredText}`,
@@ -1055,8 +1070,8 @@ async function validatePublicRepository(
       `Public store image ${asset.name}`,
     );
     await validatePng(imagePath, {
-      width: 1280,
-      height: 800,
+      width: asset.width ?? 1280,
+      height: asset.height ?? 800,
       label: `Public store image ${asset.name}.png`,
     });
   }

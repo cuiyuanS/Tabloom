@@ -57,12 +57,16 @@ async function createFixture() {
       'store-assets/01-command-center.png',
       'store-assets/02-tabs-and-highlights.png',
       'store-assets/03-complete-workflow.png',
+      'store-assets/04-small-promo-tile-440x280.png',
+      'store-assets/05-marquee-promo-tile-1400x560.png',
     ].join('\n'),
   );
   for (const asset of [
     '01-command-center.png',
     '02-tabs-and-highlights.png',
     '03-complete-workflow.png',
+    '04-small-promo-tile-440x280.png',
+    '05-marquee-promo-tile-1400x560.png',
   ]) {
     await cp(
       path.join(sourceRoot, 'docs/chrome-web-store/assets', asset),
