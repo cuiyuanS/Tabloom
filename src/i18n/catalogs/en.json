@@ -264,5 +264,15 @@
       "pink": "Pink",
       "purple": "Purple"
     }
+  },
+  "clipboardExport": {
+    "title": "Tabloom Clipboard Export",
+    "exportedAt": "Exported",
+    "pinned": "(Pinned)",
+    "note": "Note",
+    "source": "Source",
+    "sourcePrefix": "Source: ",
+    "color": "Color",
+    "savedAt": "Saved"
   }
 }

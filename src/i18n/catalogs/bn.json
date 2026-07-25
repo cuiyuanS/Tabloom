@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "sourceHash": "d477ae6026d33a9683e8ddb883bfada0e419011713e7cf62a1d989c9ccfdf724"
+    "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
   },
   "languageControl": "ভাষা",
   "followBrowser": "ব্রাউজার অনুসরণ করুন",
@@ -267,5 +267,15 @@
       "pink": "গোলাপি",
       "purple": "বেগুনি"
     }
+  },
+  "clipboardExport": {
+    "title": "Tabloom ক্লিপবোর্ড এক্সপোর্ট",
+    "exportedAt": "এক্সপোর্ট করা হয়েছে",
+    "pinned": "(পিন করা)",
+    "note": "নোট",
+    "source": "উৎস",
+    "color": "রঙ",
+    "savedAt": "সংরক্ষিত",
+    "sourcePrefix": "উৎস: "
   }
 }

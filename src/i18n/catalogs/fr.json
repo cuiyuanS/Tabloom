@@ -248,7 +248,7 @@
     "languageDescription": "Suivez Chrome ou choisissez une langue pour Tabloom."
   },
   "_meta": {
-    "sourceHash": "d477ae6026d33a9683e8ddb883bfada0e419011713e7cf62a1d989c9ccfdf724"
+    "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
   },
   "selectionClipboard": {
     "title": "Presse-papiers de sélection Tabloom : choisissez une couleur pour surligner, copier et enregistrer",
@@ -267,5 +267,15 @@
       "pink": "Rose",
       "purple": "Violet"
     }
+  },
+  "clipboardExport": {
+    "title": "Exportation du presse-papiers de Tabloom",
+    "exportedAt": "Exporté",
+    "pinned": "(Épinglé)",
+    "note": "Note",
+    "source": "Source",
+    "color": "Couleur",
+    "savedAt": "Enregistré",
+    "sourcePrefix": "Source : "
   }
 }

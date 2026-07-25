@@ -248,7 +248,7 @@
     "languageDescription": "Chrome に従うか、Tabloom の言語を選択します。"
   },
   "_meta": {
-    "sourceHash": "d477ae6026d33a9683e8ddb883bfada0e419011713e7cf62a1d989c9ccfdf724"
+    "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
   },
   "selectionClipboard": {
     "title": "Tabloom 選択クリップボード: ハイライト、コピー、保存する色を選択",
@@ -267,5 +267,15 @@
       "pink": "ピンク",
       "purple": "紫"
     }
+  },
+  "clipboardExport": {
+    "title": "Tabloom クリップボードのエクスポート",
+    "exportedAt": "エクスポート日時",
+    "pinned": "(ピン留め)",
+    "note": "メモ",
+    "source": "ソース",
+    "color": "色",
+    "savedAt": "保存日時",
+    "sourcePrefix": "ソース: "
   }
 }

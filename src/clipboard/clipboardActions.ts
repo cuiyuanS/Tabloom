@@ -1,4 +1,4 @@
-import type { AppLanguage } from '../i18n';
+import { getMessages, type AppLanguage } from '../i18n';
 import type { ClipboardRecord } from '../types';
 
 export type ClipboardExportFormat = 'markdown' | 'json';
@@ -26,7 +26,7 @@ export function formatClipboardRecordWithSource(
   record: ClipboardRecord,
   language: AppLanguage,
 ): string {
-  const label = language === 'zh-CN' ? '来源：' : 'Source: ';
+  const label = getMessages(language).clipboardExport.sourcePrefix;
   return `${record.text}\n\n${label}${sourceLabel(record)}\n${record.url}`;
 }
 
@@ -46,16 +46,14 @@ export function serializeClipboardMarkdown(
   language: AppLanguage,
   exportedAt = Date.now(),
 ): string {
-  const chinese = language === 'zh-CN';
+  const m = getMessages(language).clipboardExport;
   const lines = [
-    `# ${chinese ? 'Tabloom 剪切板导出' : 'Tabloom Clipboard Export'}`,
+    `# ${m.title}`,
     '',
-    `${chinese ? '导出时间' : 'Exported'}: ${new Date(exportedAt).toISOString()}`,
+    `${m.exportedAt}: ${new Date(exportedAt).toISOString()}`,
   ];
   sortClipboardRecordsForExport(records).forEach((record, index) => {
-    const pinned = record.isPinned
-      ? ` ${chinese ? '（置顶）' : '(Pinned)'}`
-      : '';
+    const pinned = record.isPinned ? ` ${m.pinned}` : '';
     lines.push(
       '',
       `## ${index + 1}. ${escapeMarkdown(sourceLabel(record))}${pinned}`,
@@ -65,16 +63,16 @@ export function serializeClipboardMarkdown(
     if (record.note) {
       lines.push(
         '',
-        `**${chinese ? '备注' : 'Note'}:** ${escapeMarkdown(record.note)}`,
+        `**${m.note}:** ${escapeMarkdown(record.note)}`,
       );
     }
     lines.push(
       '',
-      `**${chinese ? '来源' : 'Source'}:** ${escapeMarkdown(sourceLabel(record))}`,
+      `**${m.source}:** ${escapeMarkdown(sourceLabel(record))}`,
       `<${record.url.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}>`,
       '',
-      `**${chinese ? '颜色' : 'Color'}:** ${record.color}`,
-      `**${chinese ? '保存时间' : 'Saved'}:** ${new Date(record.createdAt).toISOString()}`,
+      `**${m.color}:** ${record.color}`,
+      `**${m.savedAt}:** ${new Date(record.createdAt).toISOString()}`,
     );
   });
   return `${lines.join('\n')}\n`;

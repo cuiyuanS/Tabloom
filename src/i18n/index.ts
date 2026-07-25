@@ -288,11 +288,23 @@ export interface SelectionClipboardMessages {
   };
 }
 
+export interface ClipboardExportMessages {
+  title: string;
+  exportedAt: string;
+  pinned: string;
+  note: string;
+  source: string;
+  sourcePrefix: string;
+  color: string;
+  savedAt: string;
+}
+
 export interface Messages {
   languageControl: string;
   followBrowser: string;
   languageSearch: string;
   selectionClipboard: SelectionClipboardMessages;
+  clipboardExport: ClipboardExportMessages;
   popup: PopupMessages;
   newTab: NewTabMessages;
   options: OptionsMessages;

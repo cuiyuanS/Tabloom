@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "sourceHash": "d477ae6026d33a9683e8ddb883bfada0e419011713e7cf62a1d989c9ccfdf724"
+    "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
   },
   "languageControl": "Idioma",
   "followBrowser": "Segueix el navegador",
@@ -267,5 +267,15 @@
       "pink": "Rosa",
       "purple": "Morat"
     }
+  },
+  "clipboardExport": {
+    "title": "Exportació del porta-retalls del Tabloom",
+    "exportedAt": "Exportat",
+    "pinned": "(Fixat)",
+    "note": "Nota",
+    "source": "Origen",
+    "color": "Color",
+    "savedAt": "Desat",
+    "sourcePrefix": "Origen: "
   }
 }

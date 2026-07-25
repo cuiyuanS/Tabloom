@@ -7,6 +7,10 @@ import {
   ENGLISH_SELECTION,
   SELECTION_TRANSLATIONS,
 } from './i18n-selection-translations.mjs';
+import {
+  ENGLISH_EXPORT,
+  EXPORT_TRANSLATIONS,
+} from './i18n-export-translations.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CATALOG_DIR = path.join(ROOT, 'src/i18n/catalogs');
@@ -49,6 +53,9 @@ function buildCatalog(flatMap, language) {
   // does not drop the separately-authored translations.
   const selection = SELECTION_TRANSLATIONS[language] ?? ENGLISH_SELECTION;
   merged.selectionClipboard = deepMerge(merged.selectionClipboard ?? {}, selection);
+  // Same for the clipboardExport subtree.
+  const exportBlock = EXPORT_TRANSLATIONS[language] ?? ENGLISH_EXPORT;
+  merged.clipboardExport = deepMerge(merged.clipboardExport ?? {}, exportBlock);
   merged._meta = { sourceHash: SOURCE_HASH };
   return merged;
 }
