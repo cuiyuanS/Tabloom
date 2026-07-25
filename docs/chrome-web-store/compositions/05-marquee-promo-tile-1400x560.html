@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1400, initial-scale=1" />
+    <title>Tabloom - Marquee promotional tile</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 1400px;
+        height: 560px;
+        margin: 0;
+        overflow: hidden;
+      }
+
+      body {
+        color: #15201d;
+        background: #e7efec;
+        font-family: Arial, Helvetica, sans-serif;
+        letter-spacing: 0;
+      }
+
+      main {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        padding: 60px 0 0 62px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        color: #087f70;
+        font-size: 16px;
+        font-weight: 800;
+      }
+
+      .mark {
+        display: grid;
+        width: 27px;
+        gap: 3px;
+      }
+
+      .mark span {
+        display: block;
+        width: 21px;
+        height: 5px;
+        border-radius: 2px;
+        background: #087f70;
+      }
+
+      .mark span:nth-child(2) {
+        margin-left: 3px;
+        opacity: 0.7;
+      }
+
+      .mark span:nth-child(3) {
+        margin-left: 6px;
+        opacity: 0.42;
+      }
+
+      .copy {
+        position: relative;
+        z-index: 2;
+        width: 420px;
+        margin-top: 70px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 52px;
+        font-weight: 750;
+        line-height: 1.04;
+        letter-spacing: 0;
+      }
+
+      p {
+        width: 390px;
+        margin: 25px 0 0;
+        color: #4b5d57;
+        font-size: 20px;
+        line-height: 1.45;
+        letter-spacing: 0;
+      }
+
+      .accent-line {
+        width: 64px;
+        height: 5px;
+        margin-top: 32px;
+        background: #087f70;
+      }
+
+      .product-shot {
+        position: absolute;
+        top: 48px;
+        right: -7px;
+        width: 900px;
+        height: 478px;
+        margin: 0;
+        overflow: hidden;
+        border: 1px solid #b9c8c3;
+        border-radius: 8px;
+        background: #f2f5f3;
+        box-shadow: 0 24px 56px rgba(23, 48, 40, 0.18);
+      }
+
+      .product-shot img {
+        display: block;
+        width: 900px;
+        height: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="brand">
+        <span class="mark" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </span>
+        <span>TABLOOM</span>
+      </div>
+      <section class="copy">
+        <h1>Turn tab overload into a clear workspace.</h1>
+        <p>Group tabs. Capture highlights. Return to what matters.</p>
+        <div class="accent-line" aria-hidden="true"></div>
+      </section>
+      <figure class="product-shot">
+        <img
+          src="../captures/command-center.png"
+          alt="Tabloom command center with grouped tabs and clipboard"
+        />
+      </figure>
+    </main>
+  </body>
+</html>
