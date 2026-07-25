@@ -57,7 +57,6 @@ export function App(): React.JSX.Element {
   const setDraft = useCallback<
     React.Dispatch<React.SetStateAction<ExtensionSettings | null>>
   >((nextDraft) => {
-    setRetryAttempt(0);
     setDraftState((current) => {
       const next =
         typeof nextDraft === 'function' ? nextDraft(current) : nextDraft;

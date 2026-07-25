@@ -212,6 +212,13 @@ export async function freezeInactiveTabs(
 
 /** Ensures the service worker receives a periodic wake-up for freeze checks. */
 export async function ensureAutoFreezeAlarm(): Promise<void> {
+  const settings = await getSettings();
+  if (!settings.autoFreezeTabs) {
+    // The preference is off: don't wake the service worker on a timer that only
+    // triggers freezeInactiveTabs, which early-returns when disabled.
+    await chrome.alarms.clear(AUTO_FREEZE_ALARM);
+    return;
+  }
   const existing = await chrome.alarms.get(AUTO_FREEZE_ALARM);
   if (existing !== undefined) return;
   await chrome.alarms.create(AUTO_FREEZE_ALARM, {

@@ -1,8 +1,11 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { DEFAULT_SETTINGS } from '../constants';
+import { DEFAULT_SETTINGS, STORAGE_KEYS } from '../constants';
 import {
+  AUTO_FREEZE_ALARM,
+  AUTO_FREEZE_CHECK_MINUTES,
   AUTO_FREEZE_INACTIVE_MS,
+  ensureAutoFreezeAlarm,
   freezeInactiveTabs,
   initializeTabActivity,
   isTabEligibleForAutoFreeze,
@@ -198,3 +201,76 @@ function createTab(overrides: Partial<chrome.tabs.Tab> = {}): chrome.tabs.Tab {
     ...overrides,
   } as chrome.tabs.Tab;
 }
+
+describe('ensureAutoFreezeAlarm', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('clears the alarm when autoFreezeTabs is disabled', async () => {
+    const clear = vi.fn(() => Promise.resolve(true));
+    const create = vi.fn();
+    const get = vi.fn(() =>
+      Promise.resolve({ name: AUTO_FREEZE_ALARM, periodInMinutes: 5 }),
+    );
+    vi.stubGlobal('chrome', {
+      alarms: { get, clear, create },
+      storage: {
+        sync: {
+          get: vi.fn(() =>
+            Promise.resolve({ [STORAGE_KEYS.settings]: { autoFreezeTabs: false } }),
+          ),
+        },
+      },
+    });
+
+    await ensureAutoFreezeAlarm();
+
+    expect(clear).toHaveBeenCalledWith(AUTO_FREEZE_ALARM);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('creates the alarm when autoFreezeTabs is enabled and missing', async () => {
+    const clear = vi.fn(() => Promise.resolve(true));
+    const create = vi.fn();
+    const get = vi.fn(() => Promise.resolve(undefined));
+    vi.stubGlobal('chrome', {
+      alarms: { get, clear, create },
+      storage: {
+        sync: {
+          get: vi.fn(() =>
+            Promise.resolve({ [STORAGE_KEYS.settings]: { autoFreezeTabs: true } }),
+          ),
+        },
+      },
+    });
+
+    await ensureAutoFreezeAlarm();
+
+    expect(clear).not.toHaveBeenCalled();
+    expect(create).toHaveBeenCalledWith(AUTO_FREEZE_ALARM, {
+      periodInMinutes: AUTO_FREEZE_CHECK_MINUTES,
+    });
+  });
+
+  it('leaves an existing alarm untouched when autoFreezeTabs is enabled', async () => {
+    const clear = vi.fn(() => Promise.resolve(true));
+    const create = vi.fn();
+    const get = vi.fn(() =>
+      Promise.resolve({ name: AUTO_FREEZE_ALARM, periodInMinutes: 5 }),
+    );
+    vi.stubGlobal('chrome', {
+      alarms: { get, clear, create },
+      storage: {
+        sync: {
+          get: vi.fn(() =>
+            Promise.resolve({ [STORAGE_KEYS.settings]: { autoFreezeTabs: true } }),
+          ),
+        },
+      },
+    });
+
+    await ensureAutoFreezeAlarm();
+
+    expect(clear).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+  });
+});
