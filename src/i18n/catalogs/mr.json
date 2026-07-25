@@ -258,7 +258,7 @@
     "copiedSaveFailed": "कॉपी केले, परंतु इतिहास जतन करता आला नाही",
     "highlightedSavedCopyFailed": "हायलाइट आणि जतन केले, परंतु कॉपी अयशस्वी झाली",
     "incomplete": "निवड पूर्ण करता आली नाही",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "जतन केलेली क्लिप आता संग्रहित नसल्याने पृष्ठावरील एक हायलाइट काढून टाकले गेले.",
     "colorNames": {
       "yellow": "पिवळा",
       "green": "हिरवा",

@@ -258,7 +258,7 @@
     "copiedSaveFailed": "కాపీ చేయబడింది, కానీ చరిత్రను సేవ్ చేయలేకపోయాం",
     "highlightedSavedCopyFailed": "హైలైట్ చేసి సేవ్ చేయబడింది, కానీ కాపీ విఫలమైంది",
     "incomplete": "ఎంపికను పూర్తి చేయలేకపోయాం",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "సేవ్ చేసిన క్లిప్ ఇక నిల్వ చేయబడనందున పేజీలోని ఒక హైలైట్ తీసివేయబడింది.",
     "colorNames": {
       "yellow": "పసుపు",
       "green": "ఆకుపచ్చ",

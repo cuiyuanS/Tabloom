@@ -261,7 +261,7 @@
     "copiedSaveFailed": "Копирано, но историята не можа да бъде запазена",
     "highlightedSavedCopyFailed": "Оцветено и запазено, но копирането не успя",
     "incomplete": "Селекцията не може да бъде завършена",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "Оцветяване на страницата беше премахнато, защото запазеният откъс вече не се съхранява.",
     "colorNames": {
       "yellow": "Жълт",
       "green": "Зелен",

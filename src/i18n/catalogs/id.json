@@ -258,7 +258,7 @@
     "copiedSaveFailed": "Disalin, tetapi riwayat tidak dapat disimpan",
     "highlightedSavedCopyFailed": "Disorot dan disimpan, tetapi penyalinan gagal",
     "incomplete": "Seleksi tidak dapat diselesaikan",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "Sorotan halaman dihapus karena klip yang tersimpan tidak lagi disimpan.",
     "colorNames": {
       "yellow": "Kuning",
       "green": "Hijau",

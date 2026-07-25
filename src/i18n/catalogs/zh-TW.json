@@ -258,7 +258,7 @@
     "copiedSaveFailed": "已複製，但無法儲存歷史紀錄",
     "highlightedSavedCopyFailed": "已醒目提示並儲存，但複製失敗",
     "incomplete": "無法完成選取",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "已儲存的摘錄已不再保留，頁面上的對應醒目提示已移除。",
     "colorNames": {
       "yellow": "黃色",
       "green": "綠色",

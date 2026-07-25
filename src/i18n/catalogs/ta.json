@@ -258,7 +258,7 @@
     "copiedSaveFailed": "நகலெடுக்கப்பட்டது, ஆனால் வரலாற்றைச் சேமிக்க முடியவில்லை",
     "highlightedSavedCopyFailed": "சிறப்பம்சப்படுத்தப்பட்டு சேமிக்கப்பட்டது, ஆனால் நகலெடுப்பது தோல்வியடைந்தது",
     "incomplete": "தேர்வை முடிக்க முடியவில்லை",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "சேமிக்கப்பட்ட பகுதி இனி சேமிக்கப்படாததால் பக்கத்தின் ஒரு சிறப்பம்சம் அகற்றப்பட்டது.",
     "colorNames": {
       "yellow": "மஞ்சள்",
       "green": "பச்சை",

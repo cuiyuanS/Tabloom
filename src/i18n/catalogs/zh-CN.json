@@ -261,7 +261,7 @@
     "copiedSaveFailed": "已复制，但历史保存失败",
     "highlightedSavedCopyFailed": "已高亮并保存，但复制失败",
     "incomplete": "操作未完成，请重试",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "保存的摘录已不再存储，页面上的对应高亮已被移除。",
     "colorNames": {
       "yellow": "黄色",
       "green": "绿色",

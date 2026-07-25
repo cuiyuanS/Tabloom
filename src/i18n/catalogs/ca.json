@@ -261,7 +261,7 @@
     "copiedSaveFailed": "Copiat, però no s'ha pogut desar l'historial",
     "highlightedSavedCopyFailed": "Ressaltat i desat, però la còpia ha fallat",
     "incomplete": "No s'ha pogut completar la selecció",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "S'ha eliminat un ressaltat de la pàgina perquè el fragment desat ja no s'emmagatzema.",
     "colorNames": {
       "yellow": "Groc",
       "green": "Verd",

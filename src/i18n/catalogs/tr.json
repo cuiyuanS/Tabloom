@@ -258,7 +258,7 @@
     "copiedSaveFailed": "Kopyalandı, ancak geçmiş kaydedilemedi",
     "highlightedSavedCopyFailed": "Vurgulandı ve kaydedildi, ancak kopyalama başarısız oldu",
     "incomplete": "Seçim tamamlanamadı",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "Kaydedilen kırpıntı artık saklanmadığı için sayfadaki bir vurgu kaldırıldı.",
     "colorNames": {
       "yellow": "Sarı",
       "green": "Yeşil",

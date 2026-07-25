@@ -261,7 +261,7 @@
     "copiedSaveFailed": "Kopieret, men historikken kunne ikke gemmes",
     "highlightedSavedCopyFailed": "Fremhævet og gemt, men kopiering mislykkedes",
     "incomplete": "Markeringen kunne ikke fuldføres",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "En fremhævning på siden blev fjernet, fordi det gemte klip ikke længere opbevares.",
     "colorNames": {
       "yellow": "Gul",
       "green": "Grøn",

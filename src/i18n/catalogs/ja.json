@@ -258,7 +258,7 @@
     "copiedSaveFailed": "コピーしましたが、履歴を保存できませんでした",
     "highlightedSavedCopyFailed": "ハイライトして保存しましたが、コピーに失敗しました",
     "incomplete": "選択を完了できませんでした",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "保存されたクリップが保持されなくなったため、ページのハイライトを削除しました。",
     "colorNames": {
       "yellow": "黄",
       "green": "緑",

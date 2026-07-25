@@ -258,7 +258,7 @@
     "copiedSaveFailed": "ಪ್ರತಿ ಮಾಡಲಾಗಿದೆ, ಆದರೆ ಇತಿಹಾಸವನ್ನು ಉಳಿಸಲಾಗಲಿಲ್ಲ",
     "highlightedSavedCopyFailed": "ಹೈಲೈಟ್ ಮಾಡಿ ಉಳಿಸಲಾಗಿದೆ, ಆದರೆ ಪ್ರತಿ ವಿಫಲವಾಗಿದೆ",
     "incomplete": "ಆಯ್ಕೆಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಲಾಗಲಿಲ್ಲ",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "ಉಳಿಸಿದ ಕ್ಲಿಪ್ ಇನ್ನು ಮುಂದೆ ಸಂಗ್ರಹವಾಗದ ಕಾರಣ ಪುಟದ ಹೈಲೈಟ್ ತೆಗೆದುಹಾಕಲಾಗಿದೆ.",
     "colorNames": {
       "yellow": "ಹಳದಿ",
       "green": "ಹಸಿರು",

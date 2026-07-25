@@ -258,7 +258,7 @@
     "copiedSaveFailed": "Kopeeritud, kuid ajalugu ei õnnestunud salvestada",
     "highlightedSavedCopyFailed": "Esile tõstetud ja salvestatud, kuid kopeerimine ebaõnnestus",
     "incomplete": "Valikut ei õnnestunud lõpetada",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "Lehe esiletõst eemaldati, sest salvestatud lõiku enam ei hoita.",
     "colorNames": {
       "yellow": "Kollane",
       "green": "Roheline",

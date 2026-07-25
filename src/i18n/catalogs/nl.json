@@ -258,7 +258,7 @@
     "copiedSaveFailed": "Gekopieerd, maar de geschiedenis kon niet worden opgeslagen",
     "highlightedSavedCopyFailed": "Gemarkeerd en opgeslagen, maar kopiëren mislukt",
     "incomplete": "De selectie kon niet worden voltooid",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "Een paginamarkering is verwijderd omdat het opgeslagen fragment niet langer wordt bewaard.",
     "colorNames": {
       "yellow": "Geel",
       "green": "Groen",

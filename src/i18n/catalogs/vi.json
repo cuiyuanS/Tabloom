@@ -258,7 +258,7 @@
     "copiedSaveFailed": "Đã sao chép nhưng không thể lưu lịch sử",
     "highlightedSavedCopyFailed": "Đã tô sáng và lưu nhưng sao chép thất bại",
     "incomplete": "Không thể hoàn tất vùng chọn",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "Một phần tô sáng trên trang đã bị xóa vì đoạn đã lưu không còn được lưu trữ.",
     "colorNames": {
       "yellow": "Vàng",
       "green": "Xanh lục",

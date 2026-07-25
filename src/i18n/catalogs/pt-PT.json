@@ -258,7 +258,7 @@
     "copiedSaveFailed": "Copiado, mas o histórico não pôde ser guardado",
     "highlightedSavedCopyFailed": "Realçado e guardado, mas a cópia falhou",
     "incomplete": "Não foi possível concluir a seleção",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "Um realce da página foi removido porque o recorte guardado já não está armazenado.",
     "colorNames": {
       "yellow": "Amarelo",
       "green": "Verde",

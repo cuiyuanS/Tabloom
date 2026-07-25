@@ -258,7 +258,7 @@
     "copiedSaveFailed": "کپی شد، اما تاریخچه ذخیره نشد",
     "highlightedSavedCopyFailed": "برجسته و ذخیره شد، اما کپی ناموفق بود",
     "incomplete": "انتخاب کامل نشد",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "یک برجسته‌سازی صفحه حذف شد زیرا بریدهٔ ذخیره‌شده دیگر نگهداری نمی‌شود.",
     "colorNames": {
       "yellow": "زرد",
       "green": "سبز",

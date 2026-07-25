@@ -258,7 +258,7 @@
     "copiedSaveFailed": "Copiat, dar istoricul nu a putut fi salvat",
     "highlightedSavedCopyFailed": "Evidențiat și salvat, dar copierea a eșuat",
     "incomplete": "Selecția nu a putut fi finalizată",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "O evidențiere de pe pagină a fost eliminată deoarece decupajul salvat nu mai este stocat.",
     "colorNames": {
       "yellow": "Galben",
       "green": "Verde",

@@ -258,7 +258,7 @@
     "copiedSaveFailed": "복사했지만 기록을 저장하지 못했습니다",
     "highlightedSavedCopyFailed": "강조 표시하고 저장했지만 복사에 실패했습니다",
     "incomplete": "선택을 완료할 수 없습니다",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "저장된 클립이 더 이상 보관되지 않아 페이지 하이라이트가 제거되었습니다.",
     "colorNames": {
       "yellow": "노랑",
       "green": "초록",

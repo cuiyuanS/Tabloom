@@ -258,7 +258,7 @@
     "copiedSaveFailed": "Скопировано, но историю не удалось сохранить",
     "highlightedSavedCopyFailed": "Выделено и сохранено, но не удалось скопировать",
     "incomplete": "Не удалось завершить выделение",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "Выделение на странице удалено, так как сохранённый фрагмент больше не хранится.",
     "colorNames": {
       "yellow": "Жёлтый",
       "green": "Зелёный",

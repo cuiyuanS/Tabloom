@@ -14,6 +14,8 @@ export const ENGLISH_SELECTION = {
   copiedSaveFailed: 'Copied, but history could not be saved',
   highlightedSavedCopyFailed: 'Highlighted and saved, but copy failed',
   incomplete: 'Could not complete the selection',
+  highlightPruned:
+    'A page highlight was removed because its saved clip is no longer stored.',
   colorNames: {
     yellow: 'Yellow',
     green: 'Green',
@@ -40,6 +42,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Resaltado y guardado, pero no se pudo copiar',
     incomplete: 'No se pudo completar la selección',
+    highlightPruned:
+      'Se eliminó un resaltado de la página porque el recorte guardado ya no está almacenado.',
     colorNames: {
       yellow: 'Amarillo',
       green: 'Verde',
@@ -62,6 +66,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Resaltado y guardado, pero no se pudo copiar',
     incomplete: 'No se pudo completar la selección',
+    highlightPruned:
+      'Se quitó un resaltado de la página porque el recorte guardado ya no está almacenado.',
     colorNames: {
       yellow: 'Amarillo',
       green: 'Verde',
@@ -85,6 +91,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Surligné et enregistré, mais la copie a échoué',
     incomplete: 'Impossible de terminer la sélection',
+    highlightPruned:
+      'Un surlignage de la page a été supprimé car l\'extrait enregistré n\'est plus conservé.',
     colorNames: {
       yellow: 'Jaune',
       green: 'Vert',
@@ -106,6 +114,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Destacado e salvo, mas a cópia falhou',
     incomplete: 'Não foi possível concluir a seleção',
+    highlightPruned:
+      'Um destaque da página foi removido porque o recorte salvo não está mais armazenado.',
     colorNames: {
       yellow: 'Amarelo',
       green: 'Verde',
@@ -128,6 +138,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Realçado e guardado, mas a cópia falhou',
     incomplete: 'Não foi possível concluir a seleção',
+    highlightPruned:
+      'Um realce da página foi removido porque o recorte guardado já não está armazenado.',
     colorNames: {
       yellow: 'Amarelo',
       green: 'Verde',
@@ -150,6 +162,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Evidenziato e salvato, ma la copia non è riuscita',
     incomplete: 'Impossibile completare la selezione',
+    highlightPruned:
+      'Un\'evidenziazione della pagina è stata rimossa perché il ritaglio salvato non è più archiviato.',
     colorNames: {
       yellow: 'Giallo',
       green: 'Verde',
@@ -173,6 +187,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Выделено и сохранено, но не удалось скопировать',
     incomplete: 'Не удалось завершить выделение',
+    highlightPruned:
+      'Выделение на странице удалено, так как сохранённый фрагмент больше не хранится.',
     colorNames: {
       yellow: 'Жёлтый',
       green: 'Зелёный',
@@ -196,6 +212,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Gemarkeerd en opgeslagen, maar kopiëren mislukt',
     incomplete: 'De selectie kon niet worden voltooid',
+    highlightPruned:
+      'Een paginamarkering is verwijderd omdat het opgeslagen fragment niet langer wordt bewaard.',
     colorNames: {
       yellow: 'Geel',
       green: 'Groen',
@@ -218,6 +236,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Wyróżniono i zapisano, ale kopiowanie nie powiodło się',
     incomplete: 'Nie można ukończyć zaznaczania',
+    highlightPruned:
+      'Wyróżnienie na stronie zostało usunięte, ponieważ zapisany fragment nie jest już przechowywany.',
     colorNames: {
       yellow: 'Żółty',
       green: 'Zielony',
@@ -240,6 +260,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Vurgulandı ve kaydedildi, ancak kopyalama başarısız oldu',
     incomplete: 'Seçim tamamlanamadı',
+    highlightPruned:
+      'Kaydedilen kırpıntı artık saklanmadığı için sayfadaki bir vurgu kaldırıldı.',
     colorNames: {
       yellow: 'Sarı',
       green: 'Yeşil',
@@ -260,6 +282,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'ハイライトして保存しましたが、コピーに失敗しました',
     incomplete: '選択を完了できませんでした',
+    highlightPruned:
+      '保存されたクリップが保持されなくなったため、ページのハイライトを削除しました。',
     colorNames: {
       yellow: '黄',
       green: '緑',
@@ -280,6 +304,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       '강조 표시하고 저장했지만 복사에 실패했습니다',
     incomplete: '선택을 완료할 수 없습니다',
+    highlightPruned:
+      '저장된 클립이 더 이상 보관되지 않아 페이지 하이라이트가 제거되었습니다.',
     colorNames: {
       yellow: '노랑',
       green: '초록',
@@ -302,6 +328,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Disorot dan disimpan, tetapi penyalinan gagal',
     incomplete: 'Seleksi tidak dapat diselesaikan',
+    highlightPruned:
+      'Sorotan halaman dihapus karena klip yang tersimpan tidak lagi disimpan.',
     colorNames: {
       yellow: 'Kuning',
       green: 'Hijau',
@@ -324,6 +352,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Đã tô sáng và lưu nhưng sao chép thất bại',
     incomplete: 'Không thể hoàn tất vùng chọn',
+    highlightPruned:
+      'Một phần tô sáng trên trang đã bị xóa vì đoạn đã lưu không còn được lưu trữ.',
     colorNames: {
       yellow: 'Vàng',
       green: 'Xanh lục',
@@ -342,6 +372,8 @@ export const SELECTION_TRANSLATIONS = {
     copiedSaveFailed: '已複製，但無法儲存歷史紀錄',
     highlightedSavedCopyFailed: '已醒目提示並儲存，但複製失敗',
     incomplete: '無法完成選取',
+    highlightPruned:
+      '已儲存的摘錄已不再保留，頁面上的對應醒目提示已移除。',
     colorNames: {
       yellow: '黃色',
       green: '綠色',
@@ -365,6 +397,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Hervorgehoben und gespeichert, aber Kopieren fehlgeschlagen',
     incomplete: 'Die Auswahl konnte nicht abgeschlossen werden',
+    highlightPruned:
+      'Eine Hervorhebung auf der Seite wurde entfernt, da der gespeicherte Ausschnitt nicht mehr vorhanden ist.',
     colorNames: {
       yellow: 'Gelb',
       green: 'Grün',
@@ -383,6 +417,8 @@ export const SELECTION_TRANSLATIONS = {
     copiedSaveFailed: '已复制，但历史保存失败',
     highlightedSavedCopyFailed: '已高亮并保存，但复制失败',
     incomplete: '操作未完成，请重试',
+    highlightPruned:
+      '保存的摘录已不再存储，页面上的对应高亮已被移除。',
     colorNames: {
       yellow: '黄色',
       green: '绿色',
@@ -405,6 +441,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Επισημάνθηκε και αποθηκεύτηκε, αλλά η αντιγραφή απέτυχε',
     incomplete: 'Δεν ήταν δυνατή η ολοκλήρωση της επιλογής',
+    highlightPruned:
+      'Μια επισήμανση της σελίδας αφαιρέθηκε επειδή το αποθηκευμένο απόσπασμα δεν φυλάσσεται πλέον.',
     colorNames: {
       yellow: 'Κίτρινο',
       green: 'Πράσινο',
@@ -427,6 +465,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Zvýrazněno a uloženo, ale kopírování selhalo',
     incomplete: 'Výběr nelze dokončit',
+    highlightPruned:
+      'Zvýraznění na stránce bylo odebráno, protože uložený výstřižek už není uchováván.',
     colorNames: {
       yellow: 'Žlutá',
       green: 'Zelená',
@@ -449,6 +489,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Fremhævet og gemt, men kopiering mislykkedes',
     incomplete: 'Markeringen kunne ikke fuldføres',
+    highlightPruned:
+      'En fremhævning på siden blev fjernet, fordi det gemte klip ikke længere opbevares.',
     colorNames: {
       yellow: 'Gul',
       green: 'Grøn',
@@ -471,6 +513,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Ressaltat i desat, però la còpia ha fallat',
     incomplete: 'No s\'ha pogut completar la selecció',
+    highlightPruned:
+      'S\'ha eliminat un ressaltat de la pàgina perquè el fragment desat ja no s\'emmagatzema.',
     colorNames: {
       yellow: 'Groc',
       green: 'Verd',
@@ -490,6 +534,8 @@ export const SELECTION_TRANSLATIONS = {
     copiedSaveFailed: 'تم النسخ، ولكن تعذّر حفظ السجل',
     highlightedSavedCopyFailed: 'تم التظليل والحفظ، ولكن فشل النسخ',
     incomplete: 'تعذّر إكمال التحديد',
+    highlightPruned:
+      'تمت إزالة تظليل من الصفحة لأن المقتطف المحفوظ لم يعد مخزّنًا.',
     colorNames: {
       yellow: 'أصفر',
       green: 'أخضر',
@@ -512,6 +558,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Оцветено и запазено, но копирането не успя',
     incomplete: 'Селекцията не може да бъде завършена',
+    highlightPruned:
+      'Оцветяване на страницата беше премахнато, защото запазеният откъс вече не се съхранява.',
     colorNames: {
       yellow: 'Жълт',
       green: 'Зелен',
@@ -534,6 +582,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'হাইলাইট এবং সংরক্ষিত হয়েছে, কিন্তু কপি ব্যর্থ হয়েছে',
     incomplete: 'নির্বাচন সম্পূর্ণ করা যায়নি',
+    highlightPruned:
+      'সংরক্ষিত ক্লিপ আর সংরক্ষিত না থাকায় পৃষ্ঠার একটি হাইলাইট সরানো হয়েছে।',
     colorNames: {
       yellow: 'হলুদ',
       green: 'সবুজ',
@@ -553,6 +603,8 @@ export const SELECTION_TRANSLATIONS = {
     copiedSaveFailed: 'ተቀዳው ነገር ግን ታሪኩ ሊቀመጥ አልቻለም',
     highlightedSavedCopyFailed: 'ተፈጥሯል እና ተቀመጠ፣ ነገር ግን ማቅዳት አልተሳካም',
     incomplete: 'ምርጫውን ማጠናከር አልተቻለም',
+    highlightPruned:
+      'የተቀመጠው ቅጂ ከእንግዲህ ስለማይከማች የገጽ ማፋፀም ተወግዷል።',
     colorNames: {
       yellow: 'ማማዝ',
       green: 'አረንጓዴ',
@@ -574,6 +626,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Esile tõstetud ja salvestatud, kuid kopeerimine ebaõnnestus',
     incomplete: 'Valikut ei õnnestunud lõpetada',
+    highlightPruned:
+      'Lehe esiletõst eemaldati, sest salvestatud lõiku enam ei hoita.',
     colorNames: { yellow: 'Kollane', green: 'Roheline', blue: 'Sinine', pink: 'Roosa', purple: 'Lilla' },
   },
   fa: {
@@ -587,6 +641,8 @@ export const SELECTION_TRANSLATIONS = {
     copiedSaveFailed: 'کپی شد، اما تاریخچه ذخیره نشد',
     highlightedSavedCopyFailed: 'برجسته و ذخیره شد، اما کپی ناموفق بود',
     incomplete: 'انتخاب کامل نشد',
+    highlightPruned:
+      'یک برجسته‌سازی صفحه حذف شد زیرا بریدهٔ ذخیره‌شده دیگر نگهداری نمی‌شود.',
     colorNames: { yellow: 'زرد', green: 'سبز', blue: 'آبی', pink: 'صورتی', purple: 'بنفش' },
   },
   fi: {
@@ -602,6 +658,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Korostettu ja tallennettu, mutta kopiointi epäonnistui',
     incomplete: 'Valintaa ei voitu viimeistellä',
+    highlightPruned:
+      'Sivun korostus poistettiin, koska tallennettua leikettä ei enää säilytetä.',
     colorNames: { yellow: 'Keltainen', green: 'Vihreä', blue: 'Sininen', pink: 'Pinkki', purple: 'Violetti' },
   },
   fil: {
@@ -617,6 +675,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Nai-highlight at na-save, ngunit ang pagkopya ay bigo',
     incomplete: 'Hindi matapos ang pagpili',
+    highlightPruned:
+      'Inalis ang isang highlight ng pahina dahil hindi na nakaimbak ang na-save na clip.',
     colorNames: { yellow: 'Dilaw', green: 'Berde', blue: 'Asul', pink: 'Rose', purple: 'Lila' },
   },
   gu: {
@@ -632,6 +692,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'હાઇલાઇટ અને સાચવેલ, પણ કૉપી નિષ્ફળ ગઈ',
     incomplete: 'પસંદગી પૂર્ણ કરી શકાઈ નથી',
+    highlightPruned:
+      'સાચવેલી ક્લિપ હવે સંગ્રહિત ન હોવાથી પૃષ્ઠની હાઇલાઇટ દૂર કરવામાં આવી.',
     colorNames: { yellow: 'પીળો', green: 'લીલો', blue: 'વાદળી', pink: 'ગુલાબી', purple: 'જાંબલી' },
   },
   he: {
@@ -644,6 +706,8 @@ export const SELECTION_TRANSLATIONS = {
     copiedSaveFailed: 'הועתק, אך לא ניתן היה לשמור את ההיסטוריה',
     highlightedSavedCopyFailed: 'הודגש ונשמר, אך ההעתקה נכשלה',
     incomplete: 'לא ניתן היה להשלים את הבחירה',
+    highlightPruned:
+      'הדגשה בדף הוסרה מכיוון שהקטע השמור אינו מאוחסן עוד.',
     colorNames: { yellow: 'צהוב', green: 'ירוק', blue: 'כחול', pink: 'ורוד', purple: 'סגול' },
   },
   hi: {
@@ -656,6 +720,8 @@ export const SELECTION_TRANSLATIONS = {
     copiedSaveFailed: 'कॉपी किया गया, लेकिन इतिहास सेव नहीं हो सका',
     highlightedSavedCopyFailed: 'हाइलाइट और सेव किया गया, लेकिन कॉपी विफल रही',
     incomplete: 'चयन पूरा नहीं किया जा सका',
+    highlightPruned:
+      'सहेजी गई क्लिप अब संग्रहीत नहीं होने के कारण पृष्ठ की एक हाइलाइट हटा दी गई।',
     colorNames: { yellow: 'पीला', green: 'हरा', blue: 'नीला', pink: 'गुलाबी', purple: 'बैंगनी' },
   },
   hr: {
@@ -671,6 +737,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Istaknuto i spremljeno, ali kopiranje nije uspjelo',
     incomplete: 'Odabir nije mogao biti dovršen',
+    highlightPruned:
+      'Isticanje na stranici je uklonjeno jer se spremljeni isječak više ne pohranjuje.',
     colorNames: { yellow: 'Žuta', green: 'Zelena', blue: 'Plava', pink: 'Ružičasta', purple: 'Ljubičasta' },
   },
   hu: {
@@ -686,6 +754,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Kiemelve és mentve, de a másolás nem sikerült',
     incomplete: 'A kijelölést nem sikerült befejezni',
+    highlightPruned:
+      'Egy kiemelés eltávolítva az oldalról, mert a mentett kivágás már nincs tárolva.',
     colorNames: { yellow: 'Sárga', green: 'Zöld', blue: 'Kék', pink: 'Rózsaszín', purple: 'Lila' },
   },
   kn: {
@@ -700,6 +770,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'ಹೈಲೈಟ್ ಮಾಡಿ ಉಳಿಸಲಾಗಿದೆ, ಆದರೆ ಪ್ರತಿ ವಿಫಲವಾಗಿದೆ',
     incomplete: 'ಆಯ್ಕೆಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಲಾಗಲಿಲ್ಲ',
+    highlightPruned:
+      'ಉಳಿಸಿದ ಕ್ಲಿಪ್ ಇನ್ನು ಮುಂದೆ ಸಂಗ್ರಹವಾಗದ ಕಾರಣ ಪುಟದ ಹೈಲೈಟ್ ತೆಗೆದುಹಾಕಲಾಗಿದೆ.',
     colorNames: { yellow: 'ಹಳದಿ', green: 'ಹಸಿರು', blue: 'ನೀಲಿ', pink: 'ಗುಲಾಬಿ', purple: 'ನೇರಳೆ' },
   },
   lt: {
@@ -715,6 +787,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Paryškinta ir išsaugota, tačiau kopijavimas nepavyko',
     incomplete: 'Nepavyko užbaigti pasirinkimo',
+    highlightPruned:
+      'Puslapio paryškinimas pašalintas, nes išsaugota iškarpa nebesaugoma.',
     colorNames: { yellow: 'Geltona', green: 'Žalia', blue: 'Mėlyna', pink: 'Rožinė', purple: 'Violetinė' },
   },
   lv: {
@@ -730,6 +804,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Izceltas un saglabāts, bet kopēšana neizdevās',
     incomplete: 'Nevarēja pabeigt izvēli',
+    highlightPruned:
+      'Lapas izcēlums tika noņemts, jo saglabātais izgriezums vairs netiek glabāts.',
     colorNames: { yellow: 'Dzeltena', green: 'Zaļa', blue: 'Zila', pink: 'Rozā', purple: 'Violeta' },
   },
   ml: {
@@ -745,6 +821,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'ഹൈലൈറ്റ് ചെയ്ത് സംരക്ഷിച്ചു, പക്ഷേ പകർത്തൽ പരാജയപ്പെട്ടു',
     incomplete: 'തിരഞ്ഞെടുപ്പ് പൂർത്തിയാക്കാനായില്ല',
+    highlightPruned:
+      'സംരക്ഷിച്ച ക്ലിപ്പ് ഇനി സൂക്ഷിക്കാത്തതിനാൽ പേജിലെ ഒരു ഹൈലൈറ്റ് നീക്കം ചെയ്തു.',
     colorNames: { yellow: 'മഞ്ഞ', green: 'പച്ച', blue: 'നീല', pink: 'പിങ്ക്', purple: 'പർപ്പിൾ' },
   },
   mr: {
@@ -757,6 +835,8 @@ export const SELECTION_TRANSLATIONS = {
     copiedSaveFailed: 'कॉपी केले, परंतु इतिहास जतन करता आला नाही',
     highlightedSavedCopyFailed: 'हायलाइट आणि जतन केले, परंतु कॉपी अयशस्वी झाली',
     incomplete: 'निवड पूर्ण करता आली नाही',
+    highlightPruned:
+      'जतन केलेली क्लिप आता संग्रहित नसल्याने पृष्ठावरील एक हायलाइट काढून टाकले गेले.',
     colorNames: { yellow: 'पिवळा', green: 'हिरवा', blue: 'नील', pink: 'गुलाबी', purple: 'जांभळा' },
   },
   ms: {
@@ -772,6 +852,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Diserlahkan dan disimpan, tetapi penyalinan gagal',
     incomplete: 'Tidak dapat melengkapkan pilihan',
+    highlightPruned:
+      'Serlahan halaman telah dialih keluar kerana klip yang disimpan tidak lagi tersimpan.',
     colorNames: { yellow: 'Kuning', green: 'Hijau', blue: 'Biru', pink: 'Merah jambu', purple: 'Ungu' },
   },
   no: {
@@ -787,6 +869,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Uthevet og lagret, men kopiering mislyktes',
     incomplete: 'Kunne ikke fullføre utvalget',
+    highlightPruned:
+      'En utheving på siden ble fjernet fordi det lagrede klippet ikke lenger oppbevares.',
     colorNames: { yellow: 'Gul', green: 'Grønn', blue: 'Blå', pink: 'Rosa', purple: 'Lilla' },
   },
   ro: {
@@ -802,6 +886,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Evidențiat și salvat, dar copierea a eșuat',
     incomplete: 'Selecția nu a putut fi finalizată',
+    highlightPruned:
+      'O evidențiere de pe pagină a fost eliminată deoarece decupajul salvat nu mai este stocat.',
     colorNames: { yellow: 'Galben', green: 'Verde', blue: 'Albastru', pink: 'Roz', purple: 'Mov' },
   },
   sk: {
@@ -817,6 +903,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Zvýraznené a uložené, ale kopírovanie zlyhalo',
     incomplete: 'Výber nebolo možné dokončiť',
+    highlightPruned:
+      'Zvýraznenie na stránke bolo odstránené, pretože uložený výstrižok sa už neuchováva.',
     colorNames: { yellow: 'Žltá', green: 'Zelená', blue: 'Modrá', pink: 'Ružová', purple: 'Fialová' },
   },
   sl: {
@@ -832,6 +920,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Označeno in shranjeno, vendar kopiranje ni uspelo',
     incomplete: 'Izbora ni bilo mogoče dokončati',
+    highlightPruned:
+      'Označba na strani je bila odstranjena, ker shranjeni izrezek ni več shranjen.',
     colorNames: { yellow: 'Rumena', green: 'Zelena', blue: 'Modra', pink: 'Roza', purple: 'Vijolična' },
   },
   sr: {
@@ -847,6 +937,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Истакнуто и сачувано, али копирање није успело',
     incomplete: 'Селекцију није било могуће завршити',
+    highlightPruned:
+      'Истицање на страници је уклоњено јер се сачувани исечак више не чува.',
     colorNames: { yellow: 'Жута', green: 'Зелена', blue: 'Плава', pink: 'Ружичаста', purple: 'Љубичаста' },
   },
   sv: {
@@ -860,6 +952,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Markerat och sparat, men kopieringen misslyckades',
     incomplete: 'Kunde inte slutföra markeringen',
+    highlightPruned:
+      'En markering på sidan togs bort eftersom det sparade klippet inte längre lagras.',
     colorNames: { yellow: 'Gul', green: 'Grön', blue: 'Blå', pink: 'Rosa', purple: 'Lila' },
   },
   sw: {
@@ -875,6 +969,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Imetajwa na kuhifadhiwa, lakini kunakili kumeshindwa',
     incomplete: 'Haikuweza kukamilisha uteuzi',
+    highlightPruned:
+      'Utaja wa ukurasa uliondolewa kwa sababu kipande kilichohifadhiwa hakihifadhiwi tena.',
     colorNames: { yellow: 'Njano', green: 'Kijani', blue: 'Buluu', pink: 'Waridi', purple: 'Zambarau' },
   },
   ta: {
@@ -892,6 +988,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'சிறப்பம்சப்படுத்தப்பட்டு சேமிக்கப்பட்டது, ஆனால் நகலெடுப்பது தோல்வியடைந்தது',
     incomplete: 'தேர்வை முடிக்க முடியவில்லை',
+    highlightPruned:
+      'சேமிக்கப்பட்ட பகுதி இனி சேமிக்கப்படாததால் பக்கத்தின் ஒரு சிறப்பம்சம் அகற்றப்பட்டது.',
     colorNames: { yellow: 'மஞ்சள்', green: 'பச்சை', blue: 'நீலம்', pink: 'இளஞ்சிவப்பு', purple: 'ஊதா' },
   },
   te: {
@@ -907,6 +1005,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'హైలైట్ చేసి సేవ్ చేయబడింది, కానీ కాపీ విఫలమైంది',
     incomplete: 'ఎంపికను పూర్తి చేయలేకపోయాం',
+    highlightPruned:
+      'సేవ్ చేసిన క్లిప్ ఇక నిల్వ చేయబడనందున పేజీలోని ఒక హైలైట్ తీసివేయబడింది.',
     colorNames: { yellow: 'పసుపు', green: 'ఆకుపచ్చ', blue: 'నీలం', pink: 'గులాబీ', purple: 'ఊదా' },
   },
   th: {
@@ -921,6 +1021,8 @@ export const SELECTION_TRANSLATIONS = {
     copiedSaveFailed: 'คัดลอกแล้ว แต่ไม่สามารถบันทึกประวัติได้',
     highlightedSavedCopyFailed: 'ไฮไลต์และบันทึกแล้ว แต่การคัดลอกล้มเหลว',
     incomplete: 'ไม่สามารถทำการเลือกให้เสร็จสิ้นได้',
+    highlightPruned:
+      'ไฮไลต์บนหน้าเว็บถูกลบออก เนื่องจากคลิปที่บันทึกไว้ไม่ได้ถูกจัดเก็บอีกต่อไป',
     colorNames: { yellow: 'เหลือง', green: 'เขียว', blue: 'น้ำเงิน', pink: 'ชมพู', purple: 'ม่วง' },
   },
   uk: {
@@ -936,6 +1038,8 @@ export const SELECTION_TRANSLATIONS = {
     highlightedSavedCopyFailed:
       'Виділено й збережено, але копіювання не вдалося',
     incomplete: 'Не вдалося завершити виділення',
+    highlightPruned:
+      'Виділення на сторінці видалено, оскільки збережений фрагмент більше не зберігається.',
     colorNames: { yellow: 'Жовтий', green: 'Зелений', blue: 'Синій', pink: 'Рожевий', purple: 'Фіолетовий' },
   },
 };

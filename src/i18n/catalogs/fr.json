@@ -258,7 +258,7 @@
     "copiedSaveFailed": "Copié, mais l'historique n'a pas pu être enregistré",
     "highlightedSavedCopyFailed": "Surligné et enregistré, mais la copie a échoué",
     "incomplete": "Impossible de terminer la sélection",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "Un surlignage de la page a été supprimé car l'extrait enregistré n'est plus conservé.",
     "colorNames": {
       "yellow": "Jaune",
       "green": "Vert",

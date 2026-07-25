@@ -258,7 +258,7 @@
     "copiedSaveFailed": "Kopirano, ali povijest nije mogla biti spremljena",
     "highlightedSavedCopyFailed": "Istaknuto i spremljeno, ali kopiranje nije uspjelo",
     "incomplete": "Odabir nije mogao biti dovršen",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "Isticanje na stranici je uklonjeno jer se spremljeni isječak više ne pohranjuje.",
     "colorNames": {
       "yellow": "Žuta",
       "green": "Zelena",

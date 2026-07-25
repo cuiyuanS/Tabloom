@@ -258,7 +258,7 @@
     "copiedSaveFailed": "Skopiowano, ale nie można zapisać historii",
     "highlightedSavedCopyFailed": "Wyróżniono i zapisano, ale kopiowanie nie powiodło się",
     "incomplete": "Nie można ukończyć zaznaczania",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "Wyróżnienie na stronie zostało usunięte, ponieważ zapisany fragment nie jest już przechowywany.",
     "colorNames": {
       "yellow": "Żółty",
       "green": "Zielony",

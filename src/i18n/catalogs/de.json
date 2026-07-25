@@ -261,7 +261,7 @@
     "copiedSaveFailed": "Kopiert, aber der Verlauf konnte nicht gespeichert werden",
     "highlightedSavedCopyFailed": "Hervorgehoben und gespeichert, aber Kopieren fehlgeschlagen",
     "incomplete": "Die Auswahl konnte nicht abgeschlossen werden",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "Eine Hervorhebung auf der Seite wurde entfernt, da der gespeicherte Ausschnitt nicht mehr vorhanden ist.",
     "colorNames": {
       "yellow": "Gelb",
       "green": "Grün",

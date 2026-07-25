@@ -261,7 +261,7 @@
     "copiedSaveFailed": "تم النسخ، ولكن تعذّر حفظ السجل",
     "highlightedSavedCopyFailed": "تم التظليل والحفظ، ولكن فشل النسخ",
     "incomplete": "تعذّر إكمال التحديد",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "تمت إزالة تظليل من الصفحة لأن المقتطف المحفوظ لم يعد مخزّنًا.",
     "colorNames": {
       "yellow": "أصفر",
       "green": "أخضر",

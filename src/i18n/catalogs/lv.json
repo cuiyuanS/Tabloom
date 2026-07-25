@@ -258,7 +258,7 @@
     "copiedSaveFailed": "Kopēts, bet vēsturi nevarēja saglabāt",
     "highlightedSavedCopyFailed": "Izceltas un saglabāts, bet kopēšana neizdevās",
     "incomplete": "Nevarēja pabeigt izvēli",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "Lapas izcēlums tika noņemts, jo saglabātais izgriezums vairs netiek glabāts.",
     "colorNames": {
       "yellow": "Dzeltena",
       "green": "Zaļa",

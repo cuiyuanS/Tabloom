@@ -258,7 +258,7 @@
     "copiedSaveFailed": "कॉपी किया गया, लेकिन इतिहास सेव नहीं हो सका",
     "highlightedSavedCopyFailed": "हाइलाइट और सेव किया गया, लेकिन कॉपी विफल रही",
     "incomplete": "चयन पूरा नहीं किया जा सका",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "सहेजी गई क्लिप अब संग्रहीत नहीं होने के कारण पृष्ठ की एक हाइलाइट हटा दी गई।",
     "colorNames": {
       "yellow": "पीला",
       "green": "हरा",

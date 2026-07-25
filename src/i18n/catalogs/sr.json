@@ -258,7 +258,7 @@
     "copiedSaveFailed": "Копирано, али историја није могла бити сачувана",
     "highlightedSavedCopyFailed": "Истакнуто и сачувано, али копирање није успело",
     "incomplete": "Селекцију није било могуће завршити",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "Истицање на страници је уклоњено јер се сачувани исечак више не чува.",
     "colorNames": {
       "yellow": "Жута",
       "green": "Зелена",

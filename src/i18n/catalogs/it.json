@@ -258,7 +258,7 @@
     "copiedSaveFailed": "Copiato, ma la cronologia non può essere salvata",
     "highlightedSavedCopyFailed": "Evidenziato e salvato, ma la copia non è riuscita",
     "incomplete": "Impossibile completare la selezione",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "Un'evidenziazione della pagina è stata rimossa perché il ritaglio salvato non è più archiviato.",
     "colorNames": {
       "yellow": "Giallo",
       "green": "Verde",

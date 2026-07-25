@@ -258,7 +258,7 @@
     "copiedSaveFailed": "Скопійовано, але історію не вдалося зберегти",
     "highlightedSavedCopyFailed": "Виділено й збережено, але копіювання не вдалося",
     "incomplete": "Не вдалося завершити виділення",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "Виділення на сторінці видалено, оскільки збережений фрагмент більше не зберігається.",
     "colorNames": {
       "yellow": "Жовтий",
       "green": "Зелений",

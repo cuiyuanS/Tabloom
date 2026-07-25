@@ -258,7 +258,7 @@
     "copiedSaveFailed": "הועתק, אך לא ניתן היה לשמור את ההיסטוריה",
     "highlightedSavedCopyFailed": "הודגש ונשמר, אך ההעתקה נכשלה",
     "incomplete": "לא ניתן היה להשלים את הבחירה",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "הדגשה בדף הוסרה מכיוון שהקטע השמור אינו מאוחסן עוד.",
     "colorNames": {
       "yellow": "צהוב",
       "green": "ירוק",

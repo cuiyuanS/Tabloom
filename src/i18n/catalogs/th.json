@@ -258,7 +258,7 @@
     "copiedSaveFailed": "คัดลอกแล้ว แต่ไม่สามารถบันทึกประวัติได้",
     "highlightedSavedCopyFailed": "ไฮไลต์และบันทึกแล้ว แต่การคัดลอกล้มเหลว",
     "incomplete": "ไม่สามารถทำการเลือกให้เสร็จสิ้นได้",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "ไฮไลต์บนหน้าเว็บถูกลบออก เนื่องจากคลิปที่บันทึกไว้ไม่ได้ถูกจัดเก็บอีกต่อไป",
     "colorNames": {
       "yellow": "เหลือง",
       "green": "เขียว",

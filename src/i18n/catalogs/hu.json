@@ -258,7 +258,7 @@
     "copiedSaveFailed": "Másolva, de az előzmények mentése nem sikerült",
     "highlightedSavedCopyFailed": "Kiemelve és mentve, de a másolás nem sikerült",
     "incomplete": "A kijelölést nem sikerült befejezni",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "Egy kiemelés eltávolítva az oldalról, mert a mentett kivágás már nincs tárolva.",
     "colorNames": {
       "yellow": "Sárga",
       "green": "Zöld",

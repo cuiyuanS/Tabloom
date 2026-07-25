@@ -258,7 +258,7 @@
     "copiedSaveFailed": "Kopioitu, mutta historiaa ei voitu tallentaa",
     "highlightedSavedCopyFailed": "Korostettu ja tallennettu, mutta kopiointi epäonnistui",
     "incomplete": "Valintaa ei voitu viimeistellä",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "Sivun korostus poistettiin, koska tallennettua leikettä ei enää säilytetä.",
     "colorNames": {
       "yellow": "Keltainen",
       "green": "Vihreä",

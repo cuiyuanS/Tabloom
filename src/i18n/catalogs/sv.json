@@ -258,7 +258,7 @@
     "copiedSaveFailed": "Kopierat, men historiken kunde inte sparas",
     "highlightedSavedCopyFailed": "Markerat och sparat, men kopieringen misslyckades",
     "incomplete": "Kunde inte slutföra markeringen",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "En markering på sidan togs bort eftersom det sparade klippet inte längre lagras.",
     "colorNames": {
       "yellow": "Gul",
       "green": "Grön",

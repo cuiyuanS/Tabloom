@@ -258,7 +258,7 @@
     "copiedSaveFailed": "Nakopya, ngunit hindi masave ang kasaysayan",
     "highlightedSavedCopyFailed": "Nai-highlight at na-save, ngunit ang pagkopya ay bigo",
     "incomplete": "Hindi matapos ang pagpili",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "Inalis ang isang highlight ng pahina dahil hindi na nakaimbak ang na-save na clip.",
     "colorNames": {
       "yellow": "Dilaw",
       "green": "Berde",

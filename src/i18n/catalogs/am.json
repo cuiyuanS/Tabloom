@@ -261,7 +261,7 @@
     "copiedSaveFailed": "ተቀዳው ነገር ግን ታሪኩ ሊቀመጥ አልቻለም",
     "highlightedSavedCopyFailed": "ተፈጥሯል እና ተቀመጠ፣ ነገር ግን ማቅዳት አልተሳካም",
     "incomplete": "ምርጫውን ማጠናከር አልተቻለም",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "የተቀመጠው ቅጂ ከእንግዲህ ስለማይከማች የገጽ ማፋፀም ተወግዷል።",
     "colorNames": {
       "yellow": "ማማዝ",
       "green": "አረንጓዴ",

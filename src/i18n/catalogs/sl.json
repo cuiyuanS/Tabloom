@@ -258,7 +258,7 @@
     "copiedSaveFailed": "Kopirano, vendar zgodovine ni bilo mogoče shraniti",
     "highlightedSavedCopyFailed": "Označeno in shranjeno, vendar kopiranje ni uspelo",
     "incomplete": "Izbora ni bilo mogoče dokončati",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "Označba na strani je bila odstranjena, ker shranjeni izrezek ni več shranjen.",
     "colorNames": {
       "yellow": "Rumena",
       "green": "Zelena",

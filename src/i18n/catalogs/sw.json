@@ -258,7 +258,7 @@
     "copiedSaveFailed": "Imekopiwa, lakini historia haikuweza kuhifadhiwa",
     "highlightedSavedCopyFailed": "Imetajwa na kuhifadhiwa, lakini kunakili kumeshindwa",
     "incomplete": "Haikuweza kukamilisha uteuzi",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "Utaja wa ukurasa uliondolewa kwa sababu kipande kilichohifadhiwa hakihifadhiwi tena.",
     "colorNames": {
       "yellow": "Njano",
       "green": "Kijani",

@@ -258,7 +258,7 @@
     "copiedSaveFailed": "Kopiert, men historikken kunne ikke lagres",
     "highlightedSavedCopyFailed": "Uthevet og lagret, men kopiering mislyktes",
     "incomplete": "Kunne ikke fullføre utvalget",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "En utheving på siden ble fjernet fordi det lagrede klippet ikke lenger oppbevares.",
     "colorNames": {
       "yellow": "Gul",
       "green": "Grønn",

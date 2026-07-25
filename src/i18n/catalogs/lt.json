@@ -258,7 +258,7 @@
     "copiedSaveFailed": "Nukopijuota, tačiau istorijos išsaugoti nepavyko",
     "highlightedSavedCopyFailed": "Paryškinta ir išsaugota, tačiau kopijavimas nepavyko",
     "incomplete": "Nepavyko užbaigti pasirinkimo",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "Puslapio paryškinimas pašalintas, nes išsaugota iškarpa nebesaugoma.",
     "colorNames": {
       "yellow": "Geltona",
       "green": "Žalia",

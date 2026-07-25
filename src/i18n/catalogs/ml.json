@@ -258,7 +258,7 @@
     "copiedSaveFailed": "പകർത്തി, പക്ഷേ ചരിത്രം സംരക്ഷിക്കാനായില്ല",
     "highlightedSavedCopyFailed": "ഹൈലൈറ്റ് ചെയ്ത് സംരക്ഷിച്ചു, പക്ഷേ പകർത്തൽ പരാജയപ്പെട്ടു",
     "incomplete": "തിരഞ്ഞെടുപ്പ് പൂർത്തിയാക്കാനായില്ല",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "സംരക്ഷിച്ച ക്ലിപ്പ് ഇനി സൂക്ഷിക്കാത്തതിനാൽ പേജിലെ ഒരു ഹൈലൈറ്റ് നീക്കം ചെയ്തു.",
     "colorNames": {
       "yellow": "മഞ്ഞ",
       "green": "പച്ച",

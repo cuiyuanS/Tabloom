@@ -261,7 +261,7 @@
     "copiedSaveFailed": "Zkopírováno, ale historii se nepodařilo uložit",
     "highlightedSavedCopyFailed": "Zvýrazněno a uloženo, ale kopírování selhalo",
     "incomplete": "Výběr nelze dokončit",
-    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
+    "highlightPruned": "Zvýraznění na stránce bylo odebráno, protože uložený výstřižek už není uchováván.",
     "colorNames": {
       "yellow": "Žlutá",
       "green": "Zelená",
