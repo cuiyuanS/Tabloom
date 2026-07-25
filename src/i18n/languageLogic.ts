@@ -5,7 +5,7 @@ import {
   type LanguagePreference,
 } from './locales';
 
-export { isAppLanguage } from './locales';
+export { isAppLanguage, isLanguagePreference } from './locales';
 
 /** Applies a storage snapshot only when no newer language event superseded it. */
 export function resolveContentLanguageSnapshot(

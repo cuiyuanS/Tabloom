@@ -346,8 +346,8 @@ export function getLocalizedGroupTitle(
 ): string {
   if (key === '__launchpads__') return MESSAGES[language].newTab.launchpads;
   if (key === 'local-files') return MESSAGES[language].newTab.localFiles;
-  if (language === 'zh-CN' && key === 'zhihu.com') return '知乎';
-  if (language === 'zh-CN' && key === 'weibo.com') return '微博';
+  if (language.startsWith('zh') && key === 'zhihu.com') return '知乎';
+  if (language.startsWith('zh') && key === 'weibo.com') return '微博';
   return fallback;
 }
 

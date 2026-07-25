@@ -72,34 +72,27 @@ input {
 }
 
 .language-switcher {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  padding: 2px;
+  display: flex;
+  width: 92px;
+  height: 28px;
+  align-items: center;
+  gap: 4px;
+  padding: 0 5px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 5px;
   background: var(--surface-hover);
 }
-
-.language-switcher button {
-  min-width: 27px;
-  height: 23px;
-  padding: 0 5px;
+.language-switcher svg { width: 12px; flex: 0 0 auto; color: var(--muted); }
+.language-switcher select {
+  min-width: 0;
+  width: 66px;
   border: 0;
-  border-radius: 4px;
   color: var(--muted);
   background: transparent;
   cursor: pointer;
   font-size: 9px;
-  font-weight: 700;
 }
-
-.language-switcher button.active {
-  color: var(--text);
-  background: var(--surface-solid);
-  box-shadow: 0 1px 3px rgba(21, 23, 26, 0.1);
-}
-
-.language-switcher button:focus-visible {
+.language-switcher select:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }

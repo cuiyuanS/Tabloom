@@ -1,22 +1,28 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { LANGUAGE_STORAGE_KEY } from '../constants';
-import { MESSAGES, resolveLanguage } from '../i18n';
-import type { AppLanguage } from '../i18n';
-import { isAppLanguage, persistAppLanguage } from '../i18n/languageLogic';
+import { getTextDirection, MESSAGES } from '../i18n';
+import type { AppLanguage, LanguagePreference } from '../i18n';
+import {
+  isLanguagePreference,
+  persistAppLanguage,
+  resolveEffectiveLanguage,
+} from '../i18n/languageLogic';
 
-function detectBrowserLanguage(): AppLanguage {
+function getBrowserLocale(): string | undefined {
   try {
-    return resolveLanguage(chrome.i18n.getUILanguage());
+    return chrome.i18n.getUILanguage();
   } catch {
-    return resolveLanguage(navigator.language);
+    return navigator.language;
   }
 }
 
 /** Loads, persists, and synchronizes the selected interface language. */
 export function useLanguage() {
-  const [language, setLanguageState] = useState<AppLanguage>(
-    detectBrowserLanguage,
+  const [preference, setPreference] = useState<LanguagePreference>('system');
+  const language: AppLanguage = resolveEffectiveLanguage(
+    preference,
+    getBrowserLocale(),
   );
 
   useEffect(() => {
@@ -25,7 +31,7 @@ export function useLanguage() {
       try {
         const stored = await chrome.storage.sync.get(LANGUAGE_STORAGE_KEY);
         const value: unknown = stored[LANGUAGE_STORAGE_KEY];
-        if (active && isAppLanguage(value)) setLanguageState(value);
+        if (active && isLanguagePreference(value)) setPreference(value);
       } catch {
         // Browser language remains the safe fallback when sync storage is unavailable.
       }
@@ -37,7 +43,9 @@ export function useLanguage() {
       areaName: string,
     ): void => {
       const value: unknown = changes[LANGUAGE_STORAGE_KEY]?.newValue;
-      if (areaName === 'sync' && isAppLanguage(value)) setLanguageState(value);
+      if (areaName === 'sync' && isLanguagePreference(value)) {
+        setPreference(value);
+      }
     };
     chrome.storage.onChanged.addListener(handleStorageChange);
     return () => {
@@ -48,9 +56,10 @@ export function useLanguage() {
 
   useEffect(() => {
     document.documentElement.lang = language;
+    document.documentElement.dir = getTextDirection(language);
   }, [language]);
 
-  const setLanguage = useCallback(async (value: AppLanguage): Promise<void> => {
+  const setLanguage = useCallback(async (value: LanguagePreference): Promise<void> => {
     try {
       await persistAppLanguage(
         value,
@@ -59,12 +68,12 @@ export function useLanguage() {
             [LANGUAGE_STORAGE_KEY]: nextLanguage,
           });
         },
-        setLanguageState,
+        setPreference,
       );
     } catch {
       // Keep the last persisted language when synchronized storage is unavailable.
     }
   }, []);
 
-  return { language, messages: MESSAGES[language], setLanguage };
+  return { language, preference, messages: MESSAGES[language], setLanguage };
 }

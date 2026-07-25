@@ -15,7 +15,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { useLanguage } from '../hooks/useLanguage';
 import { useTheme } from '../hooks/useTheme';
-import type { OptionsMessages } from '../i18n';
+import type { LanguagePreference, OptionsMessages } from '../i18n';
 import { STORAGE_KEYS } from '../constants';
 import { updateExtensionSettings } from '../popup/runtimeClient';
 import { getSettings, normalizeSettings } from '../services/storageService';
@@ -42,7 +42,7 @@ const MAX_SAVE_RETRIES = 2;
 /** Renders the synchronized domain rule management page. */
 export function App(): React.JSX.Element {
   useTheme();
-  const { language, messages, setLanguage } = useLanguage();
+  const { preference, messages, setLanguage } = useLanguage();
   const copy = messages.options;
   const [savedSettings, setSavedSettings] = useState<ExtensionSettings | null>(
     null,
@@ -216,7 +216,8 @@ export function App(): React.JSX.Element {
         </div>
         <LanguageSwitcher
           label={messages.languageControl}
-          language={language}
+          followBrowserLabel={messages.followBrowser}
+          preference={preference}
           onChange={(value) => void setLanguage(value)}
         />
       </header>
@@ -237,6 +238,10 @@ export function App(): React.JSX.Element {
         <AppearanceSection
           settings={draft}
           copy={copy}
+          languageControlLabel={messages.languageControl}
+          followBrowserLabel={messages.followBrowser}
+          languagePreference={preference}
+          onLanguageChange={(value) => void setLanguage(value)}
           onThemeModeChange={(themeMode) =>
             setDraft((current) =>
               current === null ? current : { ...current, themeMode },
@@ -396,6 +401,10 @@ export function App(): React.JSX.Element {
 interface AppearanceSectionProps {
   settings: ExtensionSettings;
   copy: OptionsMessages;
+  languageControlLabel: string;
+  followBrowserLabel: string;
+  languagePreference: LanguagePreference;
+  onLanguageChange: (value: LanguagePreference) => void;
   onThemeModeChange: (mode: ThemeMode) => void;
   onAccentChange: (accent: AccentTheme) => void;
 }
@@ -403,6 +412,10 @@ interface AppearanceSectionProps {
 function AppearanceSection({
   settings,
   copy,
+  languageControlLabel,
+  followBrowserLabel,
+  languagePreference,
+  onLanguageChange,
   onThemeModeChange,
   onAccentChange,
 }: AppearanceSectionProps): React.JSX.Element {
@@ -430,6 +443,16 @@ function AppearanceSection({
         </div>
       </div>
       <div className="appearance-editor">
+        <div className="appearance-language">
+          <span className="control-label">{copy.languageLabel}</span>
+          <p>{copy.languageDescription}</p>
+          <LanguageSwitcher
+            label={languageControlLabel}
+            followBrowserLabel={followBrowserLabel}
+            preference={languagePreference}
+            onChange={onLanguageChange}
+          />
+        </div>
         <div>
           <span className="control-label">{copy.themeModeLabel}</span>
           <div

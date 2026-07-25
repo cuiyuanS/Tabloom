@@ -61,6 +61,11 @@ describe('selection content logic', () => {
     expect(getContentLanguageIsChinese(() => 'zh-CN', 'en-US')).toBe(true);
   });
 
+  it('uses the browser language for the system preference', () => {
+    expect(getContentLanguageIsChinese(() => 'system', 'zh-TW')).toBe(true);
+    expect(getContentLanguageIsChinese(() => 'system', 'fr-FR')).toBe(false);
+  });
+
   it('places the palette below a selection when space is available', () => {
     expect(
       clampPalettePosition(
