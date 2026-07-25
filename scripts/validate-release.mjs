@@ -23,8 +23,10 @@ const scriptRoot = path.resolve(
   '..',
 );
 const releaseVersion = '0.1.3';
-const productionPublicRoot = '/Users/cui/work/Tabloom';
+const productionPublicRoot =
+  process.env.TABLOOM_PUBLIC_ROOT ?? '/Users/cui/work/Tabloom';
 const productionZipPath =
+  process.env.TABLOOM_ZIP_PATH ??
   '/Users/cui/work/Tabloom/release/tabloom-0.1.3-chrome-web-store.zip';
 const webStoreUrl =
   'https://chromewebstore.google.com/detail/ljhcfhoahkhngdmgpgpldaacdgimifbh?utm_source=item-share-cb';
@@ -556,7 +558,7 @@ async function validateSourceArtifacts(sourceRoot) {
   const expectedNames = storeAssets.map(({ name }) => `${name}.png`).sort();
   if (JSON.stringify(pngNames) !== JSON.stringify(expectedNames)) {
     throw new Error(
-      `Store asset directory must contain exactly these three PNGs: ${expectedNames.join(', ')}; found ${pngNames.join(', ') || 'none'}.`,
+      `Store asset directory must contain exactly these ${expectedNames.length} PNGs: ${expectedNames.join(', ')}; found ${pngNames.join(', ') || 'none'}.`,
     );
   }
   for (const asset of storeAssets) {

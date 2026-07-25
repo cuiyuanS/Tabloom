@@ -207,6 +207,8 @@ describe('release validation', () => {
     expect(result.stdout).toMatch(/01-command-center\.png/);
     expect(result.stdout).toMatch(/02-tabs-and-highlights\.png/);
     expect(result.stdout).toMatch(/03-complete-workflow\.png/);
+    expect(result.stdout).toMatch(/04-small-promo-tile-440x280\.png/);
+    expect(result.stdout).toMatch(/05-marquee-promo-tile-1400x560\.png/);
   });
 
   it('fails when the current options page is absent from dist', async () => {
@@ -518,6 +520,8 @@ describe('release validation', () => {
     expect(result.stdout).toContain('01-command-center.png');
     expect(result.stdout).toContain('02-tabs-and-highlights.png');
     expect(result.stdout).toContain('03-complete-workflow.png');
+    expect(result.stdout).toContain('04-small-promo-tile-440x280.png');
+    expect(result.stdout).toContain('05-marquee-promo-tile-1400x560.png');
     expect(result.stdout).toContain('manifest version 0.1.3');
   });
 });
