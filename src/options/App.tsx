@@ -55,6 +55,10 @@ export function App(): React.JSX.Element {
   const savedSettingsRef = useRef<ExtensionSettings | null>(null);
   const draftRef = useRef<ExtensionSettings | null>(null);
   const saveInFlight = useRef(false);
+  // Signature of the draft whose save last failed. Used to restart the retry
+  // budget once the user edits the draft again, so a run of failures can never
+  // permanently deadlock autosave (there is no manual save button).
+  const lastFailedSignatureRef = useRef<string | null>(null);
   const setDraft = useCallback<
     React.Dispatch<React.SetStateAction<ExtensionSettings | null>>
   >((nextDraft) => {
@@ -165,10 +169,12 @@ export function App(): React.JSX.Element {
       draftRef.current = nextDraft;
       setSavedSettings(settings);
       setDraft(nextDraft);
+      lastFailedSignatureRef.current = null;
       setRetryAttempt(0);
       setNotice('saved');
     } catch {
       setNotice('error');
+      lastFailedSignatureRef.current = serializeRules(requestDraft);
       setRetryAttempt((attempt) =>
         attempt < MAX_SAVE_RETRIES ? attempt + 1 : attempt,
       );
@@ -180,8 +186,16 @@ export function App(): React.JSX.Element {
   useEffect(() => {
     if (!dirty) return undefined;
     if (retryAttempt >= MAX_SAVE_RETRIES) {
-      // Exhausted automatic retries; the user must resolve the error manually or
-      // modify the draft to reset retryAttempt and trigger a new save attempt.
+      // Automatic retries for the previously failed payload are exhausted. If
+      // the user has since edited the draft (its signature no longer matches the
+      // payload that failed), restart the retry budget so a transient failure
+      // cannot permanently strand later edits with no way to recover.
+      if (
+        draft !== null &&
+        serializeRules(draft) !== lastFailedSignatureRef.current
+      ) {
+        setRetryAttempt(0);
+      }
       return undefined;
     }
     const delay = retryAttempt === 0 ? 250 : 500 * 2 ** (retryAttempt - 1);
@@ -730,7 +744,15 @@ function removeDomain(
 }
 
 function serializeRules(settings: ExtensionSettings): string {
-  return JSON.stringify(settings, [...OPTIONS_SETTING_KEYS]);
+  // A property-name allowlist passed to JSON.stringify is applied at *every*
+  // nesting level, so keys like customRules[].domain/groupName (which are not in
+  // OPTIONS_SETTING_KEYS) would be stripped, serializing customRules to `[{}]`
+  // and hiding rule edits that keep the array length unchanged. Pick the
+  // top-level option fields explicitly and serialize their nested content in
+  // full so dirty detection reflects real changes.
+  return JSON.stringify(
+    Object.fromEntries(OPTIONS_SETTING_KEYS.map((key) => [key, settings[key]])),
+  );
 }
 
 function OptionsSettingToggle({

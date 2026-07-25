@@ -98,10 +98,14 @@ async function autoGroupTabWithSettings(
   }
 
   const windowTabs = await dependencies.queryWindowTabs(tab.windowId);
-  const groupProperties = {
+  // Title/color are refreshed whenever a managed group is updated or joined, but
+  // `collapsed` is applied ONLY when creating a brand-new group. Re-applying it
+  // on every navigation/join would fight the user: it collapses the active
+  // tab's group out from under them when collapseGroups is on, and force-expands
+  // groups they manually collapsed when it is off.
+  const refreshProperties = {
     title: getManagedGroupTitle(classification.title),
     color: getStableGroupColor(classification.domain),
-    collapsed: settings.collapseGroups,
   } as const;
 
   if (tab.groupId >= 0) {
@@ -123,7 +127,7 @@ async function autoGroupTabWithSettings(
         dependencies,
       ));
     if (matchingPeer || singleTabGroupMatches) {
-      await dependencies.updateGroup(tab.groupId, groupProperties);
+      await dependencies.updateGroup(tab.groupId, refreshProperties);
       return 'updated';
     }
   }
@@ -137,13 +141,16 @@ async function autoGroupTabWithSettings(
 
   if (existingGroupId !== undefined) {
     await dependencies.groupTab(tabId, existingGroupId);
-    await dependencies.updateGroup(existingGroupId, groupProperties);
+    await dependencies.updateGroup(existingGroupId, refreshProperties);
     return 'joined';
   }
 
   if (tab.groupId >= 0) await dependencies.ungroupTab(tabId);
   const groupId = await dependencies.groupTab(tabId);
-  await dependencies.updateGroup(groupId, groupProperties);
+  await dependencies.updateGroup(groupId, {
+    ...refreshProperties,
+    collapsed: settings.collapseGroups,
+  });
   return 'created';
 }
 

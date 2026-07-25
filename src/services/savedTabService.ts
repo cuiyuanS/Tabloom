@@ -33,17 +33,22 @@ async function readSavedTabStorage(): Promise<SavedTabStorageSnapshot> {
   };
 }
 
-async function saveSavedTabs(
-  tabs: readonly SavedTab[],
+/** Writes only the given saved-tab entries (not the whole collection) and
+ *  removes the requested keys. Writing just the changed rows keeps each
+ *  mutation to a single set()/remove() instead of re-persisting every tab,
+ *  which previously burned chrome.storage.sync write quota (120 ops/min). */
+async function writeSavedTabEntries(
+  writeTabs: readonly SavedTab[],
   removeKeys: readonly string[] = [],
-): Promise<SavedTab[]> {
-  const normalized = normalizeSavedTabs([...tabs]);
-  const values = Object.fromEntries(
-    normalized.map((tab) => [getSavedTabStorageKey(tab.id), tab]),
-  );
-  if (Object.keys(values).length > 0) await chrome.storage.sync.set(values);
+): Promise<void> {
+  if (writeTabs.length > 0) {
+    await chrome.storage.sync.set(
+      Object.fromEntries(
+        writeTabs.map((tab) => [getSavedTabStorageKey(tab.id), tab]),
+      ),
+    );
+  }
   if (removeKeys.length > 0) await chrome.storage.sync.remove([...removeKeys]);
-  return normalized;
 }
 
 /** Reads bounded, canonical saved tabs from synchronized storage. */
@@ -81,9 +86,12 @@ export async function addSavedTab(input: {
     if (
       current.tabs.some((tab) => tab.url === candidate.url && !tab.completed)
     ) {
-      return current.legacyPresent
-        ? saveSavedTabs(current.tabs, [SAVED_TABS_KEY])
-        : current.tabs;
+      // Nothing new to save, but if legacy storage is present we still migrate
+      // it to isolated keys (which requires persisting every tab once).
+      if (current.legacyPresent) {
+        await writeSavedTabEntries(current.tabs, [SAVED_TABS_KEY]);
+      }
+      return current.tabs;
     }
     const next = normalizeSavedTabs([candidate, ...current.tabs]);
     if (
@@ -98,7 +106,13 @@ export async function addSavedTab(input: {
         'Saved tabs have reached the synchronized storage limit.',
       );
     }
-    return saveSavedTabs(next, current.legacyPresent ? [SAVED_TABS_KEY] : []);
+    // Legacy migration must rewrite every tab as an isolated key; otherwise only
+    // the newly added candidate needs to be persisted.
+    await writeSavedTabEntries(
+      current.legacyPresent ? next : [candidate],
+      current.legacyPresent ? [SAVED_TABS_KEY] : [],
+    );
+    return next;
   } catch (error: unknown) {
     throw normalizeError(error, 'SAVED_TAB_WRITE_FAILED');
   }
@@ -122,7 +136,12 @@ export async function updateSavedTabCompleted(
         'Saved tabs have reached the synchronized storage limit.',
       );
     }
-    return saveSavedTabs(next, current.legacyPresent ? [SAVED_TABS_KEY] : []);
+    const changed = next.find((tab) => tab.id === id);
+    await writeSavedTabEntries(
+      current.legacyPresent ? next : changed ? [changed] : [],
+      current.legacyPresent ? [SAVED_TABS_KEY] : [],
+    );
+    return next;
   } catch (error: unknown) {
     throw normalizeError(error, 'SAVED_TAB_UPDATE_FAILED');
   }
@@ -132,13 +151,19 @@ export async function updateSavedTabCompleted(
 export async function removeSavedTab(id: string): Promise<SavedTab[]> {
   try {
     const current = await readSavedTabStorage();
-    return saveSavedTabs(
+    const next = normalizeSavedTabs(
       current.tabs.filter((tab) => tab.id !== id),
+    );
+    await writeSavedTabEntries(
+      // Only legacy migration needs to (re)write the remaining tabs; a plain
+      // delete just removes the one key.
+      current.legacyPresent ? next : [],
       [
         getSavedTabStorageKey(id),
         ...(current.legacyPresent ? [SAVED_TABS_KEY] : []),
       ],
     );
+    return next;
   } catch (error: unknown) {
     throw normalizeError(error, 'SAVED_TAB_DELETE_FAILED');
   }

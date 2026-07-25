@@ -544,8 +544,12 @@ function handleSettingChange(
     if (removedMarks.length > 0) {
       unwrapHighlightMarks(removedMarks);
       // A saved clip was pruned (budget/limit), which silently drops its page
-      // highlight. Surface a brief notice so the user is not left confused.
-      renderNotice(getSelectionMessages().highlightPruned);
+      // highlight. Surface a brief notice so the user is not left confused — but
+      // never while a color-picker palette is open, because renderNotice()
+      // rebuilds the shadow host and would destroy the in-progress selection.
+      if (activeRange === null) {
+        renderNotice(getSelectionMessages().highlightPruned);
+      }
     }
     const restorableIds = Array.isArray(nextValue)
       ? nextValue.flatMap((candidate) => {

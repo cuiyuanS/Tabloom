@@ -83,7 +83,17 @@ export async function addClipboardRecord(
 
   try {
     const current = await getClipboardHistory();
-    await saveClipboardHistory([record, ...current]);
+    const saved = await saveClipboardHistory([record, ...current]);
+    // normalizeClipboardRecords can silently drop the just-added record when it
+    // does not fit the byte budget. Fail loudly instead of reporting a false
+    // success so callers (and the page highlight) do not point at a record that
+    // was never persisted.
+    if (!saved.some((entry) => entry.id === record.id)) {
+      throw new ExtensionError(
+        'CLIPBOARD_RECORD_TOO_LARGE',
+        'The selection is too large to store.',
+      );
+    }
     return record;
   } catch (error: unknown) {
     throw normalizeError(error, 'CLIPBOARD_HISTORY_WRITE_FAILED');
@@ -120,10 +130,16 @@ export async function restoreClipboardRecord(
 
   try {
     const current = await getClipboardHistory();
-    await saveClipboardHistory([
+    const saved = await saveClipboardHistory([
       record,
       ...current.filter(({ id }) => id !== record.id),
     ]);
+    if (!saved.some((entry) => entry.id === record.id)) {
+      throw new ExtensionError(
+        'CLIPBOARD_RECORD_TOO_LARGE',
+        'The clipboard record is too large to restore.',
+      );
+    }
   } catch (error: unknown) {
     throw normalizeError(error, 'CLIPBOARD_HISTORY_WRITE_FAILED');
   }
@@ -137,17 +153,23 @@ export async function toggleClipboardPin(
     const current = await getClipboardHistory();
     const target = current.find((record) => record.id === id);
     if (!target) return current;
+    const willPin = !target.isPinned;
     const next = current.map((record) =>
       record.id === id ? { ...record, isPinned: !record.isPinned } : record,
     );
-    const pinned = next
-      .filter((record) => record.isPinned)
-      .sort((left, right) => left.createdAt - right.createdAt);
-    if (pinned.length > MAX_PINNED_CLIPBOARD_RECORDS) {
-      const evicted = pinned[0];
-      if (evicted) {
-        for (const record of next) {
-          if (record.id === evicted.id) record.isPinned = false;
+    // Only pinning can push us over the cap; unpinning always reduces the count.
+    if (willPin) {
+      const pinned = next
+        .filter((record) => record.isPinned)
+        .sort((left, right) => left.createdAt - right.createdAt);
+      if (pinned.length > MAX_PINNED_CLIPBOARD_RECORDS) {
+        // Never evict the record the user just pinned, even if it happens to be
+        // the oldest pin; drop the oldest *other* pin instead.
+        const evicted = pinned.find((record) => record.id !== id) ?? pinned[0];
+        if (evicted) {
+          for (const record of next) {
+            if (record.id === evicted.id) record.isPinned = false;
+          }
         }
       }
     }

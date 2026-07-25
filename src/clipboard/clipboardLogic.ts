@@ -233,24 +233,28 @@ export function groupClipboardRecords(
     groups.set(key, group);
   }
 
-  return [...groups.entries()].map(([key, groupRecords]) => {
-    // Sort each day's records newest-first. Callers may pass already-normalized
-    // records, but we must not rely on input order after the internal
-    // normalization was removed.
-    const sorted = [...groupRecords].sort(
-      (left, right) => right.createdAt - left.createdAt,
-    );
-    const first = sorted[0];
-    return {
-      key,
-      kind:
-        key === todayKey
-          ? 'today'
-          : key === yesterdayKey
-            ? 'yesterday'
-            : 'date',
-      date: first?.createdAt ?? now,
-      records: sorted,
-    };
-  });
+  return [...groups.entries()]
+    .map(([key, groupRecords]): ClipboardDateGroup => {
+      // Sort each day's records newest-first. Callers may pass already-normalized
+      // records, but we must not rely on input order after the internal
+      // normalization was removed.
+      const sorted = [...groupRecords].sort(
+        (left, right) => right.createdAt - left.createdAt,
+      );
+      const first = sorted[0];
+      return {
+        key,
+        kind:
+          key === todayKey
+            ? 'today'
+            : key === yesterdayKey
+              ? 'yesterday'
+              : 'date',
+        date: first?.createdAt ?? now,
+        records: sorted,
+      };
+    })
+    // Order the day groups newest-first too, so "Today" precedes "Yesterday"
+    // precedes older days even when the input records arrive out of order.
+    .sort((left, right) => right.date - left.date);
 }

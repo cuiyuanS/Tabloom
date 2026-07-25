@@ -123,11 +123,34 @@ describe('automatic tab grouping', () => {
     expect(dependencies.groupTab).toHaveBeenCalledWith(2, 7);
     expect(dependencies.updateGroup).toHaveBeenCalledWith(
       7,
-      expect.objectContaining({
-        title: getManagedGroupTitle('Google'),
-        collapsed: false,
-      }),
+      expect.objectContaining({ title: getManagedGroupTitle('Google') }),
     );
+    // Joining an existing group must not force its collapsed state, otherwise it
+    // would fight the user's manual expand/collapse of that group.
+    const joinUpdate = vi
+      .mocked(dependencies.updateGroup)
+      .mock.calls.find(([groupId]) => groupId === 7);
+    expect(joinUpdate?.[1]).not.toHaveProperty('collapsed');
+  });
+
+  it('does not force-collapse an existing group when collapseGroups is on and joining', async () => {
+    const dependencies = createDependencies({
+      settings: { ...ENABLED_SETTINGS, collapseGroups: true },
+      tab: createTab({ id: 2, url: 'https://mail.google.com/mail/u/0/' }),
+      windowTabs: [
+        createTab({
+          id: 1,
+          groupId: 7,
+          url: 'https://docs.google.com/document/d/1',
+        }),
+      ],
+    });
+
+    await expect(autoGroupTab(2, dependencies)).resolves.toBe('joined');
+    const joinUpdate = vi
+      .mocked(dependencies.updateGroup)
+      .mock.calls.find(([groupId]) => groupId === 7);
+    expect(joinUpdate?.[1]).not.toHaveProperty('collapsed');
   });
 
   it('creates a collapsed, stably labeled group when collapseGroups is enabled', async () => {

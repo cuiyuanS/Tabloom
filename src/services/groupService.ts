@@ -10,7 +10,11 @@ import { getStableGroupColor } from '../utils/color';
 import { normalizeError } from '../utils/error';
 import { createTabGroup, getCurrentWindowTabs } from './chromeService';
 import { DomainClassifier } from './classifiers';
-import { getSettings, saveLastSummary } from './storageService';
+import {
+  getSettings,
+  normalizeSettings,
+  saveLastSummary,
+} from './storageService';
 
 /** Aggregates tabs into deterministic groups using the supplied classifier. */
 export async function aggregateTabs(
@@ -95,10 +99,13 @@ export async function groupCurrentWindow(
       getCurrentWindowTabs(),
       getSettings(),
     ]);
-    const settings: ExtensionSettings = {
+    // Re-normalize after merging the override: callers (message senders) can
+    // supply arbitrary partial settings, and an unsanitized value such as a
+    // non-array customRules would make the DomainClassifier throw at .find().
+    const settings: ExtensionSettings = normalizeSettings({
       ...storedSettings,
       ...settingsOverride,
-    };
+    });
     const groups = await aggregateTabs(tabs, createDefaultClassifier(settings));
 
     await Promise.all(
