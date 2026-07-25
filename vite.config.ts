@@ -1,6 +1,6 @@
 import { crx, type ManifestV3Export } from '@crxjs/vite-plugin';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 import manifest from './public/manifest.json';
 
@@ -14,5 +14,8 @@ export default defineConfig({
     emptyOutDir: true,
     outDir: 'dist',
     sourcemap: false,
+  },
+  test: {
+    exclude: [...configDefaults.exclude, '.worktrees/**'],
   },
 });
