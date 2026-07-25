@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  getCachedMessageLanguagesForTest,
   getLocalizedGroupTitle,
   getMessages,
   MESSAGES,
@@ -8,6 +9,15 @@ import {
 } from './index';
 
 describe('interface localization', () => {
+  it('instantiates compatibility messages only when a locale is accessed', () => {
+    expect(getCachedMessageLanguagesForTest()).toEqual([]);
+
+    expect(MESSAGES.en.newTab.appName).toBe('Tabloom');
+
+    expect(getCachedMessageLanguagesForTest()).toEqual(['en']);
+    expect(getCachedMessageLanguagesForTest()).not.toContain('fr');
+  });
+
   it('uses the Tabloom and 页序 product names', () => {
     expect(MESSAGES.en.newTab.appName).toBe('Tabloom');
     expect(MESSAGES.en.popup.appName).toBe('Tabloom');

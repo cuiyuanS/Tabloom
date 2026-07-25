@@ -250,4 +250,18 @@ describe('catalog lookup', () => {
     expect(chinese.popup.clipboard.enabledLabel).toBe('划词剪切板');
     expect(chinese.options.ruleCount(2)).toBe('2 条规则');
   });
+
+  it('deeply freezes cached messages so callers cannot corrupt later lookups', () => {
+    const messages = getMessages('en');
+
+    expect(Object.isFrozen(messages)).toBe(true);
+    expect(Object.isFrozen(messages.popup)).toBe(true);
+    expect(Object.isFrozen(messages.popup.clipboard)).toBe(true);
+    expect(Object.isFrozen(messages.newTab.clipboard)).toBe(true);
+    expect(Object.isFrozen(messages.options)).toBe(true);
+    expect(() => {
+      messages.popup.clipboard.today = 'Corrupted';
+    }).toThrow(TypeError);
+    expect(getMessages('en').popup.clipboard.today).toBe('Today');
+  });
 });

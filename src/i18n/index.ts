@@ -288,24 +288,55 @@ const ENGLISH_CATALOG = requireEnglishCatalog();
 
 const MESSAGE_CACHE = new Map<AppLanguage, Messages>();
 
+function isFreezable(value: unknown): value is object {
+  return (
+    (typeof value === 'object' && value !== null) || typeof value === 'function'
+  );
+}
+
+function deepFreeze<T>(value: T): T {
+  if (!isFreezable(value)) return value;
+
+  for (const key of Reflect.ownKeys(value)) {
+    const child: unknown = Reflect.get(value, key);
+    deepFreeze(child);
+  }
+  return Object.freeze(value);
+}
+
+/** Exposes instantiated locale keys for focused lazy-cache tests. */
+export function getCachedMessageLanguagesForTest(): readonly AppLanguage[] {
+  return [...MESSAGE_CACHE.keys()];
+}
+
 /** Returns the memoized messages for an application language. */
 export function getMessages(language: AppLanguage): Messages {
   const cached = MESSAGE_CACHE.get(language);
   if (cached) return cached;
 
   const catalog = mergeCatalog(ENGLISH_CATALOG, CATALOGS[language] ?? {});
-  const messages = createMessages(catalog);
+  const messages = deepFreeze(createMessages(catalog));
   MESSAGE_CACHE.set(language, messages);
   return messages;
 }
 
-export const MESSAGES: Readonly<Record<AppLanguage, Messages>> =
-  Object.fromEntries(
-    APP_LOCALES.map((locale) => [
-      locale.language,
-      getMessages(locale.language),
-    ]),
-  ) as Record<AppLanguage, Messages>;
+const MESSAGE_KEYS = Object.fromEntries(
+  APP_LOCALES.map((locale) => [locale.language, undefined]),
+) as Record<AppLanguage, undefined>;
+
+export const MESSAGES = new Proxy(MESSAGE_KEYS, {
+  get(target, property, receiver): unknown {
+    if (
+      typeof property === 'string' &&
+      Object.prototype.hasOwnProperty.call(target, property)
+    ) {
+      return getMessages(property as AppLanguage);
+    }
+
+    const value: unknown = Reflect.get(target, property, receiver);
+    return value;
+  },
+}) as unknown as Readonly<Record<AppLanguage, Messages>>;
 
 /** Returns a localized title for special and Chinese-language domain groups. */
 export function getLocalizedGroupTitle(
