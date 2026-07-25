@@ -107,6 +107,8 @@ export function App(): React.JSX.Element {
   useTheme();
   const { language, messages } = useLanguage();
   const copy = messages.newTab;
+  const copyRef = useRef(copy);
+  copyRef.current = copy;
   const [snapshot, setSnapshot] = useState<NewTabSnapshot>(INITIAL_SNAPSHOT);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -136,13 +138,13 @@ export function App(): React.JSX.Element {
     } catch {
       setToast({
         id: Date.now(),
-        message: copy.clipboard.loadError,
+        message: copyRef.current.clipboard.loadError,
         tone: 'error',
       });
     } finally {
       setClipboardLoading(false);
     }
-  }, [copy.clipboard.loadError]);
+  }, []);
 
   const load = useCallback(
     async (showLoader = true): Promise<boolean> => {
@@ -158,7 +160,7 @@ export function App(): React.JSX.Element {
         if (generation === loadGeneration.current) {
           setToast({
             id: Date.now(),
-            message: copy.loadError,
+            message: copyRef.current.loadError,
             tone: 'error',
           });
         }
@@ -167,7 +169,7 @@ export function App(): React.JSX.Element {
         if (generation === loadGeneration.current) setLoading(false);
       }
     },
-    [copy.loadError],
+    [],
   );
 
   useEffect(() => {

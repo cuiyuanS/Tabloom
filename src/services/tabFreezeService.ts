@@ -200,7 +200,7 @@ export async function freezeInactiveTabs(
 
     try {
       const discarded = await dependencies.discardTab(tab.id);
-      if (discarded !== undefined) discardedCount += 1;
+      if (discarded != null) discardedCount += 1;
     } catch {
       // The tab may have closed or become active after the eligibility query.
     }

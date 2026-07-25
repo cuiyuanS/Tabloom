@@ -1,3 +1,5 @@
+import type { QuickLink } from '../types';
+
 export interface DashboardTab {
   id: number;
   windowId: number;
@@ -35,4 +37,3 @@ export interface NewTabSnapshot {
 }
 
 export type SavedTabView = 'queue' | 'archive';
-import type { QuickLink } from '../types';

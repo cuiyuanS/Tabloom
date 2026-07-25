@@ -106,6 +106,19 @@ describe('automatic tab freezing', () => {
     expect(dependencies.discardTab).toHaveBeenCalledTimes(2);
   });
 
+  it('does not count an already-discarded tab as a new discard', async () => {
+    const dependencies = createDependencies({
+      tabs: [createTab({ id: 1 }), createTab({ id: 2 })],
+      activity: { '1': OLD, '2': OLD },
+    });
+    vi.mocked(dependencies.discardTab)
+      .mockResolvedValueOnce(null as unknown as chrome.tabs.Tab)
+      .mockResolvedValueOnce(createTab({ id: 2, discarded: true }));
+
+    await expect(freezeInactiveTabs(dependencies)).resolves.toBe(1);
+    expect(dependencies.discardTab).toHaveBeenCalledTimes(2);
+  });
+
   it('initializes current tabs and prunes closed tab records', async () => {
     const dependencies = createDependencies({
       tabs: [createTab({ id: 2 })],
