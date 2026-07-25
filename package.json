@@ -15,7 +15,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "generate:icons": "node scripts/generate-icons.mjs",
-    "i18n:translate": "node --import tsx scripts/translate-locales.mjs --all",
+    "i18n:generate": "node --import tsx scripts/generate-locale-manifest.mjs",
     "i18n:validate": "node --import tsx scripts/validate-locales.mjs",
     "store:capture": "node scripts/capture-store-screenshots.mjs",
     "store:render": "node scripts/render-store-assets.mjs",

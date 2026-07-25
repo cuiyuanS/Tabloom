@@ -6,4 +6,3 @@ dist/
 .superpowers/
 .playwright-cli/
 .worktrees/
-.i18n-cache/
