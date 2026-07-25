@@ -258,6 +258,7 @@
     "copiedSaveFailed": "Copied, but history could not be saved",
     "highlightedSavedCopyFailed": "Highlighted and saved, but copy failed",
     "incomplete": "Could not complete the selection",
+    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
     "colorNames": {
       "yellow": "Yellow",
       "green": "Green",

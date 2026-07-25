@@ -280,6 +280,7 @@ export interface SelectionClipboardMessages {
   copiedSaveFailed: string;
   highlightedSavedCopyFailed: string;
   incomplete: string;
+  highlightPruned: string;
   colorNames: {
     yellow: string;
     green: string;

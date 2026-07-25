@@ -258,6 +258,7 @@
     "copiedSaveFailed": "복사했지만 기록을 저장하지 못했습니다",
     "highlightedSavedCopyFailed": "강조 표시하고 저장했지만 복사에 실패했습니다",
     "incomplete": "선택을 완료할 수 없습니다",
+    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
     "colorNames": {
       "yellow": "노랑",
       "green": "초록",
@@ -277,6 +278,6 @@
     "savedAt": "저장됨"
   },
   "_meta": {
-    "sourceHash": "fa0622979885018a49c9372d3e78e3e6f1a4c585cc3ab19d510245fc790e485e"
+    "sourceHash": "c259facb6be8c0cb7b8fbaf6c384b1803ff1bcc3ab417a875f70439362a40373"
   }
 }

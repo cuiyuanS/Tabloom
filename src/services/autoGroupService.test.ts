@@ -130,7 +130,7 @@ describe('automatic tab grouping', () => {
     );
   });
 
-  it('creates an expanded, stably labeled group when no match exists', async () => {
+  it('creates a collapsed, stably labeled group when collapseGroups is enabled', async () => {
     const dependencies = createDependencies({
       settings: { ...ENABLED_SETTINGS, collapseGroups: true },
       tab: createTab({ id: 3, url: 'https://github.com/openai/codex' }),
@@ -142,7 +142,7 @@ describe('automatic tab grouping', () => {
       12,
       expect.objectContaining({
         title: getManagedGroupTitle('GitHub'),
-        collapsed: false,
+        collapsed: true,
       }),
     );
   });
@@ -173,6 +173,47 @@ describe('automatic tab grouping', () => {
     expect(dependencies.updateGroup).toHaveBeenCalledWith(7, {
       collapsed: false,
     });
+  });
+
+  it('does not expand restored groups when collapseGroups is enabled', async () => {
+    const dependencies = createDependencies({
+      settings: { ...ENABLED_SETTINGS, collapseGroups: true },
+      groups: [createGroup({ id: 7, windowId: 9, collapsed: true })],
+    });
+
+    await autoGroupWindow(9, dependencies);
+
+    expect(dependencies.updateGroup).not.toHaveBeenCalledWith(7, {
+      collapsed: false,
+    });
+  });
+
+  it('joins a homogeneous same-domain group', async () => {
+    const dependencies = createDependencies({
+      tab: createTab({ id: 2, url: 'https://example.com/a' }),
+      windowTabs: [
+        createTab({ id: 1, groupId: 7, url: 'https://example.com/b' }),
+        createTab({ id: 2, url: 'https://example.com/a' }),
+      ],
+    });
+
+    await expect(autoGroupTab(2, dependencies)).resolves.toBe('joined');
+    expect(dependencies.groupTab).toHaveBeenCalledWith(2, 7);
+  });
+
+  it('does not merge into a user-mixed group that contains the domain', async () => {
+    const dependencies = createDependencies({
+      tab: createTab({ id: 2, url: 'https://example.com/a' }),
+      windowTabs: [
+        createTab({ id: 1, groupId: 7, url: 'https://example.com/b' }),
+        createTab({ id: 3, groupId: 7, url: 'https://foo.com/c' }),
+        createTab({ id: 2, url: 'https://example.com/a' }),
+      ],
+    });
+
+    await expect(autoGroupTab(2, dependencies)).resolves.toBe('created');
+    expect(dependencies.groupTab).toHaveBeenCalledWith(2);
+    expect(dependencies.groupTab).not.toHaveBeenCalledWith(2, 7);
   });
 
   it('does not scan a new window when automatic grouping is disabled', async () => {

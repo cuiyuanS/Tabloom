@@ -23,6 +23,21 @@ async function saveClipboardHistory(
   return normalized;
 }
 
+/** Compares two URLs by their base page identity: same origin and pathname,
+ *  ignoring query string, hash, and trailing slash differences. */
+function isSamePageSource(tabUrl: string | undefined, target: string): boolean {
+  if (!tabUrl) return false;
+  try {
+    const tab = new URL(tabUrl);
+    const source = new URL(target);
+    const base = (value: URL): string =>
+      `${value.origin}${value.pathname.replace(/\/+$/, '')}`;
+    return base(tab) === base(source);
+  } catch {
+    return false;
+  }
+}
+
 /** Reads valid local clipboard history in newest-first order. */
 export async function getClipboardHistory(): Promise<ClipboardRecord[]> {
   try {
@@ -198,9 +213,16 @@ export async function openClipboardSource(url: string): Promise<void> {
 
   try {
     const tabs = await chrome.tabs.query({});
-    const existing = tabs.find(
+    // Prefer an exact URL match, then fall back to the same page reached via a
+    // different query string, hash, or trailing slash.
+    const exact = tabs.find(
       (tab) => tab.url === url && tab.id !== undefined,
     );
+    const existing =
+      exact ??
+      tabs.find(
+        (tab) => tab.id !== undefined && isSamePageSource(tab.url, url),
+      );
     if (existing?.id !== undefined) {
       await chrome.tabs.update(existing.id, { active: true });
       await chrome.windows.update(existing.windowId, { focused: true });

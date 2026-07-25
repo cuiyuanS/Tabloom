@@ -165,15 +165,16 @@ describe('clipboard service', () => {
     expect(createTab).not.toHaveBeenCalled();
   });
 
-  it('opens a new tab when no exact source URL is available', async () => {
+  it('focuses a same-page tab reached via a different query string instead of opening a duplicate', async () => {
     query.mockResolvedValue([
       { id: 9, windowId: 3, url: `${SOURCE_URL}?other=true` },
     ] as chrome.tabs.Tab[]);
 
     await openClipboardSource(SOURCE_URL);
 
-    expect(createTab).toHaveBeenCalledWith({ url: SOURCE_URL });
-    expect(updateTab).not.toHaveBeenCalled();
+    expect(updateTab).toHaveBeenCalledWith(9, { active: true });
+    expect(updateWindow).toHaveBeenCalledWith(3, { focused: true });
+    expect(createTab).not.toHaveBeenCalled();
   });
 
   it('focuses exact source URLs containing query and hash characters', async () => {

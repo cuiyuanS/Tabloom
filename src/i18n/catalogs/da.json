@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "sourceHash": "fa0622979885018a49c9372d3e78e3e6f1a4c585cc3ab19d510245fc790e485e"
+    "sourceHash": "c259facb6be8c0cb7b8fbaf6c384b1803ff1bcc3ab417a875f70439362a40373"
   },
   "languageControl": "Sprog",
   "followBrowser": "Følg browseren",
@@ -261,6 +261,7 @@
     "copiedSaveFailed": "Kopieret, men historikken kunne ikke gemmes",
     "highlightedSavedCopyFailed": "Fremhævet og gemt, men kopiering mislykkedes",
     "incomplete": "Markeringen kunne ikke fuldføres",
+    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
     "colorNames": {
       "yellow": "Gul",
       "green": "Grøn",

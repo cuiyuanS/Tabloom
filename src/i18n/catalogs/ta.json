@@ -258,6 +258,7 @@
     "copiedSaveFailed": "நகலெடுக்கப்பட்டது, ஆனால் வரலாற்றைச் சேமிக்க முடியவில்லை",
     "highlightedSavedCopyFailed": "சிறப்பம்சப்படுத்தப்பட்டு சேமிக்கப்பட்டது, ஆனால் நகலெடுப்பது தோல்வியடைந்தது",
     "incomplete": "தேர்வை முடிக்க முடியவில்லை",
+    "highlightPruned": "A page highlight was removed because its saved clip is no longer stored.",
     "colorNames": {
       "yellow": "மஞ்சள்",
       "green": "பச்சை",
@@ -277,6 +278,6 @@
     "savedAt": "சேமிக்கப்பட்டது"
   },
   "_meta": {
-    "sourceHash": "fa0622979885018a49c9372d3e78e3e6f1a4c585cc3ab19d510245fc790e485e"
+    "sourceHash": "c259facb6be8c0cb7b8fbaf6c384b1803ff1bcc3ab417a875f70439362a40373"
   }
 }

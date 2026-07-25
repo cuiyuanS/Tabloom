@@ -800,31 +800,31 @@ export function App(): React.JSX.Element {
           links={snapshot.quickLinks}
           busy={busy !== null}
           onClose={() => setQuickLinksOpen(false)}
-          onChange={(links) => {
-            const added = links.find(
+          onChange={async (links) => {
+            const added = links.filter(
               (link) =>
                 !snapshot.quickLinks.some(
                   (candidate) => candidate.id === link.id,
                 ),
             );
-            const removed = snapshot.quickLinks.find(
+            const removed = snapshot.quickLinks.filter(
               (link) => !links.some((candidate) => candidate.id === link.id),
             );
-            if (added) {
-              return runAction(
-                'quick-links',
-                () => newTabService.addQuickLink(added),
-                copy.quickLinksSaved,
-              );
+            if (added.length === 0 && removed.length === 0) {
+              return Promise.resolve(true);
             }
-            if (removed) {
-              return runAction(
-                'quick-links',
-                () => newTabService.deleteQuickLink(removed.id),
-                copy.quickLinksSaved,
-              );
-            }
-            return Promise.resolve(true);
+            return runAction(
+              'quick-links',
+              async () => {
+                for (const link of added) {
+                  await newTabService.addQuickLink(link);
+                }
+                for (const link of removed) {
+                  await newTabService.deleteQuickLink(link.id);
+                }
+              },
+              copy.quickLinksSaved,
+            );
           }}
         />
       ) : null}

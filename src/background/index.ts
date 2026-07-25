@@ -123,9 +123,8 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
 });
 
 chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
-  const previousTabId = activeTabsByWindow.get(windowId);
-  activeTabsByWindow.set(windowId, tabId);
   enqueueTabActivity(async () => {
+    const previousTabId = activeTabsByWindow.get(windowId);
     if (previousTabId !== undefined && previousTabId !== tabId) {
       await recordTabActivity(previousTabId);
     }
@@ -150,10 +149,10 @@ chrome.windows.onCreated.addListener((window) => {
 });
 
 chrome.tabs.onRemoved.addListener((tabId, { windowId }) => {
-  if (activeTabsByWindow.get(windowId) === tabId) {
-    activeTabsByWindow.delete(windowId);
-  }
   enqueueTabActivity(async () => {
+    if (activeTabsByWindow.get(windowId) === tabId) {
+      activeTabsByWindow.delete(windowId);
+    }
     await removeTabActivity(tabId);
     await persistActiveTabs();
   });

@@ -57,12 +57,16 @@ export async function autoGroupWindow(
   const settings = await dependencies.getSettings();
   if (!settings.autoGroupNewTabs) return ['disabled'];
 
-  const groups = await dependencies.queryWindowGroups(windowId);
-  await Promise.all(
-    groups
-      .filter((group) => group.collapsed)
-      .map((group) => dependencies.updateGroup(group.id, { collapsed: false })),
-  );
+  // Only force existing groups open when the user has not asked to keep
+  // auto-grouped tabs collapsed; otherwise respect the collapseGroups setting.
+  if (!settings.collapseGroups) {
+    const groups = await dependencies.queryWindowGroups(windowId);
+    await Promise.all(
+      groups
+        .filter((group) => group.collapsed)
+        .map((group) => dependencies.updateGroup(group.id, { collapsed: false })),
+    );
+  }
 
   const tabs = await dependencies.queryWindowTabs(windowId);
   const outcomes: AutoGroupOutcome[] = [];
@@ -97,7 +101,7 @@ async function autoGroupTabWithSettings(
   const groupProperties = {
     title: getManagedGroupTitle(classification.title),
     color: getStableGroupColor(classification.domain),
-    collapsed: false,
+    collapsed: settings.collapseGroups,
   } as const;
 
   if (tab.groupId >= 0) {
@@ -185,6 +189,10 @@ async function findMatchingGroupId(
   classifier: ReturnType<typeof createDefaultClassifier>,
   excludedTabId: number,
 ): Promise<number | undefined> {
+  // Collect every group that contains at least one tab of the target domain,
+  // along with all of that group's tabs (so we can verify it is homogeneous).
+  const groupTabsById = new Map<number, chrome.tabs.Tab[]>();
+  const candidateGroupIds = new Set<number>();
   for (const tab of tabs) {
     if (
       tab.id === excludedTabId ||
@@ -194,8 +202,34 @@ async function findMatchingGroupId(
     ) {
       continue;
     }
+    const list = groupTabsById.get(tab.groupId) ?? [];
+    list.push(tab);
+    groupTabsById.set(tab.groupId, list);
     const classification = await classifier.classify(toBrowserTab(tab));
-    if (classification?.domain === domain) return tab.groupId;
+    if (classification?.domain === domain) candidateGroupIds.add(tab.groupId);
+  }
+
+  for (const groupId of candidateGroupIds) {
+    const groupTabs = groupTabsById.get(groupId) ?? [];
+    if (groupTabs.length === 0) continue;
+    // Never merge into a user-created mixed-domain group: only join when every
+    // tab in the group already classifies to the same domain.
+    let homogeneous = true;
+    for (const tab of groupTabs) {
+      if (
+        tab.id === excludedTabId ||
+        tab.id === undefined ||
+        tab.url === undefined
+      ) {
+        continue;
+      }
+      const classification = await classifier.classify(toBrowserTab(tab));
+      if (classification?.domain !== domain) {
+        homogeneous = false;
+        break;
+      }
+    }
+    if (homogeneous) return groupId;
   }
   return undefined;
 }

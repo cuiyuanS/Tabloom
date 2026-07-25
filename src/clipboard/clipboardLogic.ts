@@ -211,6 +211,13 @@ export function groupClipboardRecords(
   records: readonly ClipboardRecord[],
   now = Date.now(),
 ): ClipboardDateGroup[] {
+  // Guard against malformed input now that callers may pass records that were
+  // not re-normalized: a record without a finite `createdAt` would otherwise
+  // produce an "Invalid Date" key and silently corrupt grouping.
+  const validRecords = records.filter(
+    (record) =>
+      typeof record.createdAt === 'number' && Number.isFinite(record.createdAt),
+  );
   const today = new Date(now);
   today.setHours(0, 0, 0, 0);
   const yesterday = new Date(today);
@@ -219,7 +226,7 @@ export function groupClipboardRecords(
   const yesterdayKey = getLocalDateKey(yesterday.getTime());
   const groups = new Map<string, ClipboardRecord[]>();
 
-  for (const record of records) {
+  for (const record of validRecords) {
     const key = getLocalDateKey(record.createdAt);
     const group = groups.get(key) ?? [];
     group.push(record);
@@ -227,7 +234,13 @@ export function groupClipboardRecords(
   }
 
   return [...groups.entries()].map(([key, groupRecords]) => {
-    const first = groupRecords[0];
+    // Sort each day's records newest-first. Callers may pass already-normalized
+    // records, but we must not rely on input order after the internal
+    // normalization was removed.
+    const sorted = [...groupRecords].sort(
+      (left, right) => right.createdAt - left.createdAt,
+    );
+    const first = sorted[0];
     return {
       key,
       kind:
@@ -237,7 +250,7 @@ export function groupClipboardRecords(
             ? 'yesterday'
             : 'date',
       date: first?.createdAt ?? now,
-      records: groupRecords,
+      records: sorted,
     };
   });
 }

@@ -537,12 +537,16 @@ function handleSettingChange(
           })
         : [],
     );
-    unwrapHighlightMarks(
-      getHighlightMarks().filter((mark) => {
-        const id = mark.dataset.tabloomHighlightId;
-        return id !== undefined && !recordIds.has(id);
-      }),
-    );
+    const removedMarks = getHighlightMarks().filter((mark) => {
+      const id = mark.dataset.tabloomHighlightId;
+      return id !== undefined && !recordIds.has(id);
+    });
+    if (removedMarks.length > 0) {
+      unwrapHighlightMarks(removedMarks);
+      // A saved clip was pruned (budget/limit), which silently drops its page
+      // highlight. Surface a brief notice so the user is not left confused.
+      renderNotice(getSelectionMessages().highlightPruned);
+    }
     const restorableIds = Array.isArray(nextValue)
       ? nextValue.flatMap((candidate) => {
           if (typeof candidate !== 'object' || candidate === null) return [];
