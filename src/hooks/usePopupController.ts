@@ -54,6 +54,8 @@ export function usePopupController(copy: PopupMessages, language: AppLanguage) {
   const setClipboardLoading = useClipboardStore((state) => state.setLoading);
   const setPendingUndo = useClipboardStore((state) => state.setPendingUndo);
   const noticeTimer = useRef<number | undefined>(undefined);
+  const copyRef = useRef(copy);
+  copyRef.current = copy;
 
   const showNotice = useCallback(
     (
@@ -92,16 +94,11 @@ export function usePopupController(copy: PopupMessages, language: AppLanguage) {
     try {
       setClipboardRecords(await fetchClipboardHistory());
     } catch {
-      showNotice('error', copy.clipboard.historyLoadError);
+      showNotice('error', copyRef.current.clipboard.historyLoadError);
     } finally {
       setClipboardLoading(false);
     }
-  }, [
-    copy.clipboard.historyLoadError,
-    setClipboardLoading,
-    setClipboardRecords,
-    showNotice,
-  ]);
+  }, [setClipboardLoading, setClipboardRecords, showNotice]);
 
   useEffect(() => {
     let active = true;
@@ -118,7 +115,7 @@ export function usePopupController(copy: PopupMessages, language: AppLanguage) {
         });
         await refreshClipboardHistory();
       } catch {
-        if (active) showNotice('error', copy.loadError);
+        if (active) showNotice('error', copyRef.current.loadError);
       } finally {
         if (active) {
           setLoading(false);
@@ -133,7 +130,6 @@ export function usePopupController(copy: PopupMessages, language: AppLanguage) {
       window.clearTimeout(noticeTimer.current);
     };
   }, [
-    copy.loadError,
     refreshClipboardHistory,
     setHasLoaded,
     setLoading,
