@@ -1,15 +1,38 @@
 import { describe, expect, it } from 'vitest';
+import englishManifest from '../../public/_locales/en/messages.json';
+import { CATALOGS } from './generated/catalogManifest';
+import { APP_LOCALES } from './locales';
 
 import {
   getCachedMessageLanguagesForTest,
   getLocalizedGroupTitle,
   getMessages,
   MESSAGES,
+  resetMessageCacheForTest,
   resolveLanguage,
 } from './index';
 
 describe('interface localization', () => {
+  it('loads a static catalog for every Chrome locale', () => {
+    expect(Object.keys(CATALOGS)).toEqual(
+      APP_LOCALES.map(({ language }) => language),
+    );
+
+    for (const { language } of APP_LOCALES) {
+      expect(MESSAGES[language].newTab.closeTab('Docs')).toContain('Docs');
+      expect(MESSAGES[language].popup.grouped(2, 1)).toContain('2');
+      expect(MESSAGES[language].popup.grouped(2, 1)).toContain('1');
+    }
+  });
+
+  it('uses the current multilingual manifest description', () => {
+    expect(englishManifest.extensionDescription.message).toBe(
+      'Organize tabs by domain, manage every Chrome window, and capture selected text from a multilingual new-tab dashboard.',
+    );
+  });
+
   it('instantiates compatibility messages only when a locale is accessed', () => {
+    resetMessageCacheForTest();
     expect(getCachedMessageLanguagesForTest()).toEqual([]);
 
     expect(MESSAGES.en.newTab.appName).toBe('Tabloom');

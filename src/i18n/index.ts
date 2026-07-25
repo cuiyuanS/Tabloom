@@ -309,6 +309,11 @@ export function getCachedMessageLanguagesForTest(): readonly AppLanguage[] {
   return [...MESSAGE_CACHE.keys()];
 }
 
+/** Clears the memoized message cache so lazy-cache tests start clean. */
+export function resetMessageCacheForTest(): void {
+  MESSAGE_CACHE.clear();
+}
+
 /** Returns the memoized messages for an application language. */
 export function getMessages(language: AppLanguage): Messages {
   const cached = MESSAGE_CACHE.get(language);
