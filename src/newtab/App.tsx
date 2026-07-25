@@ -24,7 +24,6 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { useModalFocusTrap } from '../components/useModalFocusTrap';
 import { copyClipboardText } from '../clipboard/copyText';
 import {
@@ -106,7 +105,7 @@ interface SavedPanelProps {
 /** Renders the cross-window tab command center. */
 export function App(): React.JSX.Element {
   useTheme();
-  const { language, preference, messages, setLanguage } = useLanguage();
+  const { language, messages } = useLanguage();
   const copy = messages.newTab;
   const [snapshot, setSnapshot] = useState<NewTabSnapshot>(INITIAL_SNAPSHOT);
   const [loading, setLoading] = useState(true);
@@ -498,12 +497,6 @@ export function App(): React.JSX.Element {
         </label>
         <div className="header-meta">
           <span>{date}</span>
-          <LanguageSwitcher
-            label={messages.languageControl}
-            followBrowserLabel={messages.followBrowser}
-            preference={preference}
-            onChange={(value) => void setLanguage(value)}
-          />
           <a
             className="icon-button"
             href="https://github.com/cuiyuanS/Tabloom"

@@ -1,7 +1,6 @@
 import { ArrowRight, Inbox, Layers3, Settings2 } from 'lucide-react';
 
 import { BrandMark } from '../components/BrandMark';
-import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { SettingToggle } from '../components/SettingToggle';
 import { Spinner } from '../components/Spinner';
 import { StatItem } from '../components/StatItem';
@@ -18,7 +17,7 @@ import {
 /** Main popup interface for organizing the active Chrome window. */
 export function App() {
   useTheme();
-  const { language, preference, messages, setLanguage } = useLanguage();
+  const { language, messages } = useLanguage();
   const copy = messages.popup;
   const {
     stats,
@@ -55,12 +54,6 @@ export function App() {
           </div>
         </div>
         <div className="header-controls">
-          <LanguageSwitcher
-            label={messages.languageControl}
-            followBrowserLabel={messages.followBrowser}
-            preference={preference}
-            onChange={(value) => void setLanguage(value)}
-          />
           <button
             className="settings-button"
             type="button"

@@ -214,12 +214,6 @@ export function App(): React.JSX.Element {
           </span>
           <strong>{messages.newTab.appName}</strong>
         </div>
-        <LanguageSwitcher
-          label={messages.languageControl}
-          followBrowserLabel={messages.followBrowser}
-          preference={preference}
-          onChange={(value) => void setLanguage(value)}
-        />
       </header>
 
       <div className="options-content">
