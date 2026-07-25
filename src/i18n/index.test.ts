@@ -26,9 +26,11 @@ describe('interface localization', () => {
   });
 
   it('uses the current multilingual manifest description', () => {
+    expect(englishManifest.extensionName.message).toBe('Tabloom | Tab Organizer');
     expect(englishManifest.extensionDescription.message).toBe(
-      'Organize tabs by domain, manage every Chrome window, and capture selected text from a multilingual new-tab dashboard.',
+      'Organize tabs by website, manage multi-window tabs, remove duplicates, save pages, and capture selected text with highlights.',
     );
+    expect(englishManifest.extensionFullDescription.message.length).toBeGreaterThan(500);
   });
 
   it('instantiates compatibility messages only when a locale is accessed', () => {

@@ -14,20 +14,41 @@ async function readJson(filePath) {
 }
 
 function validateManifestMessages(messages, locale) {
-  const expected = ['actionTitle', 'extensionDescription', 'extensionName'];
+  const required = ['actionTitle', 'extensionDescription', 'extensionName'];
+  const optional = ['extensionFullDescription'];
   const keys = Object.keys(messages).sort();
-  if (keys.join('\0') !== expected.join('\0')) {
-    throw new Error(
-      `${locale}: manifest keys must be exactly ${expected.join(', ')}`,
-    );
+  const allowed = new Set([...required, ...optional]);
+  for (const key of keys) {
+    if (!allowed.has(key)) {
+      throw new Error(
+        `${locale}: unexpected manifest message key ${key}; allowed: ${[...allowed].sort().join(', ')}`,
+      );
+    }
   }
-  for (const key of expected) {
+  for (const key of required) {
     if (
       typeof messages[key]?.message !== 'string' ||
       messages[key].message.trim() === ''
     ) {
       throw new Error(`${locale}: empty manifest message ${key}`);
     }
+  }
+  if (
+    messages.extensionFullDescription !== undefined &&
+    (typeof messages.extensionFullDescription?.message !== 'string' ||
+      messages.extensionFullDescription.message.trim() === '')
+  ) {
+    throw new Error(`${locale}: empty manifest message extensionFullDescription`);
+  }
+  if (messages.extensionName.message.length > 45) {
+    throw new Error(
+      `${locale}: extensionName exceeds Chrome Web Store 45-character limit (${messages.extensionName.message.length})`,
+    );
+  }
+  if (messages.extensionDescription.message.length > 132) {
+    throw new Error(
+      `${locale}: extensionDescription exceeds Chrome Web Store 132-character limit (${messages.extensionDescription.message.length})`,
+    );
   }
 }
 
