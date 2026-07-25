@@ -135,16 +135,17 @@ export function App(): React.JSX.Element {
   }, [dirty]);
 
   const save = useCallback(async (): Promise<void> => {
+    const requestDraft = draftRef.current;
+    const savedNow = savedSettingsRef.current;
     if (
-      draft === null ||
-      savedSettings === null ||
+      requestDraft === null ||
+      savedNow === null ||
       !dirty ||
       saveInFlight.current
     ) {
       return;
     }
-    const requestDraft = draft;
-    const patch = createSettingsPatch(savedSettings, requestDraft);
+    const patch = createSettingsPatch(savedNow, requestDraft);
     if (Object.keys(patch).length === 0) return;
     saveInFlight.current = true;
     setNotice(null);
@@ -170,14 +171,14 @@ export function App(): React.JSX.Element {
     } finally {
       saveInFlight.current = false;
     }
-  }, [draft, dirty, savedSettings, setDraft]);
+  }, [dirty, setDraft]);
 
   useEffect(() => {
     if (!dirty) return undefined;
     const delay = retryAttempt === 0 ? 250 : 500 * 2 ** (retryAttempt - 1);
     const timer = window.setTimeout(() => void save(), delay);
     return () => window.clearTimeout(timer);
-  }, [dirty, retryAttempt, save]);
+  }, [dirty, retryAttempt, save, draft]);
 
   if (loading) {
     return (
