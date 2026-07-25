@@ -42,7 +42,7 @@ interface ClipboardLifecycle {
 }
 
 let enabled = false;
-let contentLanguage = navigator.language;
+let contentLanguage: LanguagePreference = 'system';
 let languageRevision = 0;
 let host: HTMLDivElement | null = null;
 let panel: HTMLDivElement | null = null;
@@ -74,11 +74,16 @@ const PALETTE_STYLE = `
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 `;
 
+function getBrowserLocale(): string | undefined {
+  try {
+    return chrome.i18n.getUILanguage();
+  } catch {
+    return navigator.language;
+  }
+}
+
 function getSelectionMessages() {
-  const language = resolveEffectiveLanguage(
-    contentLanguage as LanguagePreference,
-    navigator.language,
-  );
+  const language = resolveEffectiveLanguage(contentLanguage, getBrowserLocale());
   return getMessages(language).selectionClipboard;
 }
 
@@ -110,7 +115,7 @@ function createHost(): { root: ShadowRoot; panel: HTMLDivElement } {
   nextHost.id = ROOT_ID;
   nextHost.dataset.tabloomOwner = OWNER_TOKEN;
   nextHost.dataset.tabloomLanguage = toChromeLocale(
-    resolveEffectiveLanguage(contentLanguage as LanguagePreference, navigator.language),
+    resolveEffectiveLanguage(contentLanguage, getBrowserLocale()),
   );
   const root = nextHost.attachShadow({ mode: 'closed' });
   const style = document.createElement('style');
