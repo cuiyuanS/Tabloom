@@ -251,31 +251,31 @@
     "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
   },
   "selectionClipboard": {
-    "title": "Tabloom Selection Clipboard: choose a color to highlight, copy, and save",
-    "chooseColor": "Choose highlight color",
-    "pageChanged": "The page changed. Please select the text again.",
-    "selectionTooLong": "Selection is too long (maximum 5,000 characters)",
-    "highlightedCopiedSaved": "✓ Highlighted, copied, and saved",
-    "copiedSavedNoHighlight": "✓ Copied and saved (page highlight unavailable)",
-    "copiedSaveFailed": "Copied, but history could not be saved",
-    "highlightedSavedCopyFailed": "Highlighted and saved, but copy failed",
-    "incomplete": "Could not complete the selection",
+    "title": "Papan Klip Pilihan Tabloom: pilih warna untuk menyerlahkan, menyalin dan menyimpan",
+    "chooseColor": "Pilih warna serlahan",
+    "pageChanged": "Halaman telah berubah. Sila pilih teks sekali lagi.",
+    "selectionTooLong": "Pilihan terlalu panjang (maksimum 5,000 aksara)",
+    "highlightedCopiedSaved": "✓ Diserlahkan, disalin dan disimpan",
+    "copiedSavedNoHighlight": "✓ Disalin dan disimpan (serlahan halaman tidak tersedia)",
+    "copiedSaveFailed": "Disalin, tetapi sejarah tidak dapat disimpan",
+    "highlightedSavedCopyFailed": "Diserlahkan dan disimpan, tetapi penyalinan gagal",
+    "incomplete": "Tidak dapat melengkapkan pilihan",
     "colorNames": {
-      "yellow": "Yellow",
-      "green": "Green",
-      "blue": "Blue",
-      "pink": "Pink",
-      "purple": "Purple"
+      "yellow": "Kuning",
+      "green": "Hijau",
+      "blue": "Biru",
+      "pink": "Merah jambu",
+      "purple": "Ungu"
     }
   },
   "clipboardExport": {
-    "title": "Tabloom Clipboard Export",
-    "exportedAt": "Exported",
-    "pinned": "(Pinned)",
-    "note": "Note",
-    "source": "Source",
-    "color": "Color",
-    "savedAt": "Saved",
-    "sourcePrefix": "Source: "
+    "title": "Eksport Papan Klip Pilihan Tabloom",
+    "exportedAt": "Dieksport",
+    "pinned": "(Disemat)",
+    "note": "Nota",
+    "source": "Sumber",
+    "color": "Warna",
+    "savedAt": "Disimpan",
+    "sourcePrefix": "Sumber: "
   }
 }

@@ -251,31 +251,31 @@
     "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
   },
   "selectionClipboard": {
-    "title": "Tabloom Selection Clipboard: choose a color to highlight, copy, and save",
-    "chooseColor": "Choose highlight color",
-    "pageChanged": "The page changed. Please select the text again.",
-    "selectionTooLong": "Selection is too long (maximum 5,000 characters)",
-    "highlightedCopiedSaved": "✓ Highlighted, copied, and saved",
-    "copiedSavedNoHighlight": "✓ Copied and saved (page highlight unavailable)",
-    "copiedSaveFailed": "Copied, but history could not be saved",
-    "highlightedSavedCopyFailed": "Highlighted and saved, but copy failed",
-    "incomplete": "Could not complete the selection",
+    "title": "Međuspremnik odabira Tabloom: odaberite boju za isticanje, kopiranje i spremanje",
+    "chooseColor": "Odaberite boju isticanja",
+    "pageChanged": "Stranica se promijenila. Molimo ponovno odaberite tekst.",
+    "selectionTooLong": "Odabir je prevelik (maksimalno 5.000 znakova)",
+    "highlightedCopiedSaved": "✓ Istaknuto, kopirano i spremljeno",
+    "copiedSavedNoHighlight": "✓ Kopirano i spremljeno (isticanje stranice nedostupno)",
+    "copiedSaveFailed": "Kopirano, ali povijest nije mogla biti spremljena",
+    "highlightedSavedCopyFailed": "Istaknuto i spremljeno, ali kopiranje nije uspjelo",
+    "incomplete": "Odabir nije mogao biti dovršen",
     "colorNames": {
-      "yellow": "Yellow",
-      "green": "Green",
-      "blue": "Blue",
-      "pink": "Pink",
-      "purple": "Purple"
+      "yellow": "Žuta",
+      "green": "Zelena",
+      "blue": "Plava",
+      "pink": "Ružičasta",
+      "purple": "Ljubičasta"
     }
   },
   "clipboardExport": {
-    "title": "Tabloom Clipboard Export",
-    "exportedAt": "Exported",
-    "pinned": "(Pinned)",
-    "note": "Note",
-    "source": "Source",
-    "color": "Color",
-    "savedAt": "Saved",
-    "sourcePrefix": "Source: "
+    "title": "Izvoz međuspremnika odabira Tabloom",
+    "exportedAt": "Izvezeno",
+    "pinned": "(Prikvačeno)",
+    "note": "Bilješka",
+    "source": "Izvor",
+    "color": "Boja",
+    "savedAt": "Spremljeno",
+    "sourcePrefix": "Izvor: "
   }
 }

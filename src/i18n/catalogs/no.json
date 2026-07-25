@@ -251,31 +251,31 @@
     "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
   },
   "selectionClipboard": {
-    "title": "Tabloom Selection Clipboard: choose a color to highlight, copy, and save",
-    "chooseColor": "Choose highlight color",
-    "pageChanged": "The page changed. Please select the text again.",
-    "selectionTooLong": "Selection is too long (maximum 5,000 characters)",
-    "highlightedCopiedSaved": "✓ Highlighted, copied, and saved",
-    "copiedSavedNoHighlight": "✓ Copied and saved (page highlight unavailable)",
-    "copiedSaveFailed": "Copied, but history could not be saved",
-    "highlightedSavedCopyFailed": "Highlighted and saved, but copy failed",
-    "incomplete": "Could not complete the selection",
+    "title": "Tabloom utvalgsutklippstavle: velg en farge for å utheve, kopiere og lagre",
+    "chooseColor": "Velg uthevingsfarge",
+    "pageChanged": "Siden endret seg. Velg teksten på nytt.",
+    "selectionTooLong": "Utvalget er for langt (maksimalt 5 000 tegn)",
+    "highlightedCopiedSaved": "✓ Uthevet, kopiert og lagret",
+    "copiedSavedNoHighlight": "✓ Kopiert og lagret (sideutheving ikke tilgjengelig)",
+    "copiedSaveFailed": "Kopiert, men historikken kunne ikke lagres",
+    "highlightedSavedCopyFailed": "Uthevet og lagret, men kopiering mislyktes",
+    "incomplete": "Kunne ikke fullføre utvalget",
     "colorNames": {
-      "yellow": "Yellow",
-      "green": "Green",
-      "blue": "Blue",
-      "pink": "Pink",
-      "purple": "Purple"
+      "yellow": "Gul",
+      "green": "Grønn",
+      "blue": "Blå",
+      "pink": "Rosa",
+      "purple": "Lilla"
     }
   },
   "clipboardExport": {
-    "title": "Tabloom Clipboard Export",
-    "exportedAt": "Exported",
-    "pinned": "(Pinned)",
-    "note": "Note",
-    "source": "Source",
-    "color": "Color",
-    "savedAt": "Saved",
-    "sourcePrefix": "Source: "
+    "title": "Eksport av Tabloom utvalgsutklippstavle",
+    "exportedAt": "Eksportert",
+    "pinned": "(Festet)",
+    "note": "Notat",
+    "source": "Kilde",
+    "color": "Farge",
+    "savedAt": "Lagret",
+    "sourcePrefix": "Kilde: "
   }
 }

@@ -251,31 +251,31 @@
     "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
   },
   "selectionClipboard": {
-    "title": "Tabloom Selection Clipboard: choose a color to highlight, copy, and save",
-    "chooseColor": "Choose highlight color",
-    "pageChanged": "The page changed. Please select the text again.",
-    "selectionTooLong": "Selection is too long (maximum 5,000 characters)",
-    "highlightedCopiedSaved": "✓ Highlighted, copied, and saved",
-    "copiedSavedNoHighlight": "✓ Copied and saved (page highlight unavailable)",
-    "copiedSaveFailed": "Copied, but history could not be saved",
-    "highlightedSavedCopyFailed": "Highlighted and saved, but copy failed",
-    "incomplete": "Could not complete the selection",
+    "title": "คลิปบอร์ดการเลือกของ Tabloom: เลือกสีเพื่อไฮไลต์ คัดลอก และบันทึก",
+    "chooseColor": "เลือกสีไฮไลต์",
+    "pageChanged": "หน้าเว็บเปลี่ยนไป กรุณาเลือกข้อความใหม่อีกครั้ง",
+    "selectionTooLong": "การเลือกยาวเกินไป (สูงสุด 5,000 ตัวอักษร)",
+    "highlightedCopiedSaved": "✓ ไฮไลต์ คัดลอก และบันทึกเรียบร้อย",
+    "copiedSavedNoHighlight": "✓ คัดลอกและบันทึกเรียบร้อย (ไม่สามารถไฮไลต์หน้าเว็บได้)",
+    "copiedSaveFailed": "คัดลอกแล้ว แต่ไม่สามารถบันทึกประวัติได้",
+    "highlightedSavedCopyFailed": "ไฮไลต์และบันทึกแล้ว แต่การคัดลอกล้มเหลว",
+    "incomplete": "ไม่สามารถทำการเลือกให้เสร็จสิ้นได้",
     "colorNames": {
-      "yellow": "Yellow",
-      "green": "Green",
-      "blue": "Blue",
-      "pink": "Pink",
-      "purple": "Purple"
+      "yellow": "เหลือง",
+      "green": "เขียว",
+      "blue": "น้ำเงิน",
+      "pink": "ชมพู",
+      "purple": "ม่วง"
     }
   },
   "clipboardExport": {
-    "title": "Tabloom Clipboard Export",
-    "exportedAt": "Exported",
-    "pinned": "(Pinned)",
-    "note": "Note",
-    "source": "Source",
-    "color": "Color",
-    "savedAt": "Saved",
-    "sourcePrefix": "Source: "
+    "title": "การส่งออกคลิปบอร์ดการเลือกของ Tabloom",
+    "exportedAt": "ส่งออกแล้ว",
+    "pinned": "(ปักหมุดแล้ว)",
+    "note": "บันทึก",
+    "source": "แหล่งที่มา",
+    "color": "สี",
+    "savedAt": "บันทึกแล้ว",
+    "sourcePrefix": "แหล่งที่มา: "
   }
 }

@@ -251,31 +251,31 @@
     "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
   },
   "selectionClipboard": {
-    "title": "Tabloom Selection Clipboard: choose a color to highlight, copy, and save",
-    "chooseColor": "Choose highlight color",
-    "pageChanged": "The page changed. Please select the text again.",
-    "selectionTooLong": "Selection is too long (maximum 5,000 characters)",
-    "highlightedCopiedSaved": "✓ Highlighted, copied, and saved",
-    "copiedSavedNoHighlight": "✓ Copied and saved (page highlight unavailable)",
-    "copiedSaveFailed": "Copied, but history could not be saved",
-    "highlightedSavedCopyFailed": "Highlighted and saved, but copy failed",
-    "incomplete": "Could not complete the selection",
+    "title": "לוח העריכה של Tabloom: בחר צבע כדי להדגיש, להעתיק ולשמור",
+    "chooseColor": "בחר צבע הדגשה",
+    "pageChanged": "הדף השתנה. אנא בחר את הטקסט שוב.",
+    "selectionTooLong": "הבחירה ארוכה מדי (מקסימום 5,000 תווים)",
+    "highlightedCopiedSaved": "✓ הודגש, הועתק ונשמר",
+    "copiedSavedNoHighlight": "✓ הועתק ונשמר (הדגשת הדף אינה זמינה)",
+    "copiedSaveFailed": "הועתק, אך לא ניתן היה לשמור את ההיסטוריה",
+    "highlightedSavedCopyFailed": "הודגש ונשמר, אך ההעתקה נכשלה",
+    "incomplete": "לא ניתן היה להשלים את הבחירה",
     "colorNames": {
-      "yellow": "Yellow",
-      "green": "Green",
-      "blue": "Blue",
-      "pink": "Pink",
-      "purple": "Purple"
+      "yellow": "צהוב",
+      "green": "ירוק",
+      "blue": "כחול",
+      "pink": "ורוד",
+      "purple": "סגול"
     }
   },
   "clipboardExport": {
-    "title": "Tabloom Clipboard Export",
-    "exportedAt": "Exported",
-    "pinned": "(Pinned)",
-    "note": "Note",
-    "source": "Source",
-    "color": "Color",
-    "savedAt": "Saved",
-    "sourcePrefix": "Source: "
+    "title": "ייצוא לוח העריכה של Tabloom",
+    "exportedAt": "יוצא",
+    "pinned": "(נעץ)",
+    "note": "הערה",
+    "source": "מקור",
+    "color": "צבע",
+    "savedAt": "נשמר",
+    "sourcePrefix": "מקור: "
   }
 }

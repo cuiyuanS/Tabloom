@@ -251,31 +251,31 @@
     "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
   },
   "selectionClipboard": {
-    "title": "Tabloom Selection Clipboard: choose a color to highlight, copy, and save",
-    "chooseColor": "Choose highlight color",
-    "pageChanged": "The page changed. Please select the text again.",
-    "selectionTooLong": "Selection is too long (maximum 5,000 characters)",
-    "highlightedCopiedSaved": "✓ Highlighted, copied, and saved",
-    "copiedSavedNoHighlight": "✓ Copied and saved (page highlight unavailable)",
-    "copiedSaveFailed": "Copied, but history could not be saved",
-    "highlightedSavedCopyFailed": "Highlighted and saved, but copy failed",
-    "incomplete": "Could not complete the selection",
+    "title": "Tabloom pasirinkimo iškarpinė: pasirinkite spalvą paryškinti, kopijuoti ir išsaugoti",
+    "chooseColor": "Pasirinkite paryškinimo spalvą",
+    "pageChanged": "Puslapis pasikeitė. Prašome iš naujo pasirinkti tekstą.",
+    "selectionTooLong": "Pasirinkimas per ilgas (daugiausia 5 000 simbolių)",
+    "highlightedCopiedSaved": "✓ Paryškinta, nukopijuota ir išsaugota",
+    "copiedSavedNoHighlight": "✓ Nukopijuota ir išsaugota (puslapio paryškinimas nepasiekiamas)",
+    "copiedSaveFailed": "Nukopijuota, tačiau istorijos išsaugoti nepavyko",
+    "highlightedSavedCopyFailed": "Paryškinta ir išsaugota, tačiau kopijavimas nepavyko",
+    "incomplete": "Nepavyko užbaigti pasirinkimo",
     "colorNames": {
-      "yellow": "Yellow",
-      "green": "Green",
-      "blue": "Blue",
-      "pink": "Pink",
-      "purple": "Purple"
+      "yellow": "Geltona",
+      "green": "Žalia",
+      "blue": "Mėlyna",
+      "pink": "Rožinė",
+      "purple": "Violetinė"
     }
   },
   "clipboardExport": {
-    "title": "Tabloom Clipboard Export",
-    "exportedAt": "Exported",
-    "pinned": "(Pinned)",
-    "note": "Note",
-    "source": "Source",
-    "color": "Color",
-    "savedAt": "Saved",
-    "sourcePrefix": "Source: "
+    "title": "Tabloom pasirinkimo iškarpinės eksportas",
+    "exportedAt": "Eksportuota",
+    "pinned": "(Prisegta)",
+    "note": "Pastaba",
+    "source": "Šaltinis",
+    "color": "Spalva",
+    "savedAt": "Išsaugota",
+    "sourcePrefix": "Šaltinis: "
   }
 }

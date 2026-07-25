@@ -251,31 +251,31 @@
     "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
   },
   "selectionClipboard": {
-    "title": "Tabloom Selection Clipboard: choose a color to highlight, copy, and save",
-    "chooseColor": "Choose highlight color",
-    "pageChanged": "The page changed. Please select the text again.",
-    "selectionTooLong": "Selection is too long (maximum 5,000 characters)",
-    "highlightedCopiedSaved": "✓ Highlighted, copied, and saved",
-    "copiedSavedNoHighlight": "✓ Copied and saved (page highlight unavailable)",
-    "copiedSaveFailed": "Copied, but history could not be saved",
-    "highlightedSavedCopyFailed": "Highlighted and saved, but copy failed",
-    "incomplete": "Could not complete the selection",
+    "title": "Tabloom પસંદગી ક્લિપબોર્ડ: હાઇલાઇટ, કૉપી અને સાચવવા માટે રંગ પસંદ કરો",
+    "chooseColor": "હાઇલાઇટ રંગ પસંદ કરો",
+    "pageChanged": "પૃષ્ઠ બદલાયું. કૃપા કરીને ટેક્સ્ટ ફરીથી પસંદ કરો.",
+    "selectionTooLong": "પસંદગી બહુ લાંબી છે (મહત્તમ 5,000 અક્ષરો)",
+    "highlightedCopiedSaved": "✓ હાઇલાઇટ, કૉપી અને સાચવેલ",
+    "copiedSavedNoHighlight": "✓ કૉપી અને સાચવેલ (પૃષ્ઠ હાઇલાઇટ ઉપલબ્ધ નથી)",
+    "copiedSaveFailed": "કૉપી થયું, પણ ઇતિહાસ સાચવી શકાયો નથી",
+    "highlightedSavedCopyFailed": "હાઇલાઇટ અને સાચવેલ, પણ કૉપી નિષ્ફળ ગઈ",
+    "incomplete": "પસંદગી પૂર્ણ કરી શકાઈ નથી",
     "colorNames": {
-      "yellow": "Yellow",
-      "green": "Green",
-      "blue": "Blue",
-      "pink": "Pink",
-      "purple": "Purple"
+      "yellow": "પીળો",
+      "green": "લીલો",
+      "blue": "વાદળી",
+      "pink": "ગુલાબી",
+      "purple": "જાંબલી"
     }
   },
   "clipboardExport": {
-    "title": "Tabloom Clipboard Export",
-    "exportedAt": "Exported",
-    "pinned": "(Pinned)",
-    "note": "Note",
-    "source": "Source",
-    "color": "Color",
-    "savedAt": "Saved",
-    "sourcePrefix": "Source: "
+    "title": "Tabloom પસંદગી ક્લિપબોર્ડ નિકાસ",
+    "exportedAt": "નિકાસ કરેલ",
+    "pinned": "(પિન કરેલ)",
+    "note": "નોંધ",
+    "source": "સ્રોત",
+    "color": "રંગ",
+    "savedAt": "સાચવેલ",
+    "sourcePrefix": "સ્રોત: "
   }
 }

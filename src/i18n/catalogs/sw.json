@@ -251,31 +251,31 @@
     "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
   },
   "selectionClipboard": {
-    "title": "Tabloom Selection Clipboard: choose a color to highlight, copy, and save",
-    "chooseColor": "Choose highlight color",
-    "pageChanged": "The page changed. Please select the text again.",
-    "selectionTooLong": "Selection is too long (maximum 5,000 characters)",
-    "highlightedCopiedSaved": "✓ Highlighted, copied, and saved",
-    "copiedSavedNoHighlight": "✓ Copied and saved (page highlight unavailable)",
-    "copiedSaveFailed": "Copied, but history could not be saved",
-    "highlightedSavedCopyFailed": "Highlighted and saved, but copy failed",
-    "incomplete": "Could not complete the selection",
+    "title": "Ubao wa kunakili wa uteuzi wa Tabloom: chagua rangi ya kutaja, kunakili na kuhifadhi",
+    "chooseColor": "Chagua rangi ya kutaja",
+    "pageChanged": "Ukurasa umebadilika. Tafadhali chagua maandishi tena.",
+    "selectionTooLong": "Uteuzi ni mrefu mno (upeo wa herufi 5,000)",
+    "highlightedCopiedSaved": "✓ Imetajwa, inakiliwa na kuhifadhiwa",
+    "copiedSavedNoHighlight": "✓ Imekopiwa na kuhifadhiwa (utaja wa ukurasa haupatikani)",
+    "copiedSaveFailed": "Imekopiwa, lakini historia haikuweza kuhifadhiwa",
+    "highlightedSavedCopyFailed": "Imetajwa na kuhifadhiwa, lakini kunakili kumeshindwa",
+    "incomplete": "Haikuweza kukamilisha uteuzi",
     "colorNames": {
-      "yellow": "Yellow",
-      "green": "Green",
-      "blue": "Blue",
-      "pink": "Pink",
-      "purple": "Purple"
+      "yellow": "Njano",
+      "green": "Kijani",
+      "blue": "Buluu",
+      "pink": "Waridi",
+      "purple": "Zambarau"
     }
   },
   "clipboardExport": {
-    "title": "Tabloom Clipboard Export",
-    "exportedAt": "Exported",
-    "pinned": "(Pinned)",
-    "note": "Note",
-    "source": "Source",
-    "color": "Color",
-    "savedAt": "Saved",
-    "sourcePrefix": "Source: "
+    "title": "Utoaji wa Ubao wa Kunakili wa Uteuzi wa Tabloom",
+    "exportedAt": "Imezalishwa",
+    "pinned": "(Imebandikwa)",
+    "note": "Maelezo",
+    "source": "Chanzo",
+    "color": "Rangi",
+    "savedAt": "Imehifadhiwa",
+    "sourcePrefix": "Chanzo: "
   }
 }

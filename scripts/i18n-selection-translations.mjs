@@ -561,4 +561,381 @@ export const SELECTION_TRANSLATIONS = {
       purple: 'ወራሪ',
     },
   },
+  et: {
+    title:
+      'Tabloomi valikulõikelaual: vali värv, et esile tõsta, kopeerida ja salvestada',
+    chooseColor: 'Vali esiletõstmise värv',
+    pageChanged: 'Leht muutus. Palun vali tekst uuesti.',
+    selectionTooLong: 'Valik on liiga pikk (maksimaalselt 5000 tähemärki)',
+    highlightedCopiedSaved: '✓ Esile tõstetud, kopeeritud ja salvestatud',
+    copiedSavedNoHighlight:
+      '✓ Kopeeritud ja salvestatud (lehe esiletõstmine pole saadaval)',
+    copiedSaveFailed: 'Kopeeritud, kuid ajalugu ei õnnestunud salvestada',
+    highlightedSavedCopyFailed:
+      'Esile tõstetud ja salvestatud, kuid kopeerimine ebaõnnestus',
+    incomplete: 'Valikut ei õnnestunud lõpetada',
+    colorNames: { yellow: 'Kollane', green: 'Roheline', blue: 'Sinine', pink: 'Roosa', purple: 'Lilla' },
+  },
+  fa: {
+    title:
+      'تخته کلیپ انتخاب تabloom: رنگی را برای برجسته کردن، کپی کردن و ذخیره انتخاب کنید',
+    chooseColor: 'انتخاب رنگ برجسته',
+    pageChanged: 'صفحه تغییر کرد. لطفاً متن را دوباره انتخاب کنید.',
+    selectionTooLong: 'انتخاب بیش از حد طولانی است (حداکثر ۵٬۰۰۰ کاراکتر)',
+    highlightedCopiedSaved: '✓ برجسته، کپی و ذخیره شد',
+    copiedSavedNoHighlight: '✓ کپی و ذخیره شد (برجسته‌سازی صفحه در دسترس نیست)',
+    copiedSaveFailed: 'کپی شد، اما تاریخچه ذخیره نشد',
+    highlightedSavedCopyFailed: 'برجسته و ذخیره شد، اما کپی ناموفق بود',
+    incomplete: 'انتخاب کامل نشد',
+    colorNames: { yellow: 'زرد', green: 'سبز', blue: 'آبی', pink: 'صورتی', purple: 'بنفش' },
+  },
+  fi: {
+    title:
+      'Tabloomin valintaleikepöytä: valitse väri korostusta, kopiointia ja tallennusta varten',
+    chooseColor: 'Valitse korostusväri',
+    pageChanged: 'Sivu muuttui. Valitse teksti uudelleen.',
+    selectionTooLong: 'Valinta on liian pitkä (enintään 5 000 merkkiä)',
+    highlightedCopiedSaved: '✓ Korostettu, kopioitu ja tallennettu',
+    copiedSavedNoHighlight:
+      '✓ Kopioitu ja tallennettu (sivun korostus ei käytettävissä)',
+    copiedSaveFailed: 'Kopioitu, mutta historiaa ei voitu tallentaa',
+    highlightedSavedCopyFailed:
+      'Korostettu ja tallennettu, mutta kopiointi epäonnistui',
+    incomplete: 'Valintaa ei voitu viimeistellä',
+    colorNames: { yellow: 'Keltainen', green: 'Vihreä', blue: 'Sininen', pink: 'Pinkki', purple: 'Violetti' },
+  },
+  fil: {
+    title:
+      'Clipboard ng pagpili ng Tabloom: piliin ang kulay para i-highlight, kopyahin, at i-save',
+    chooseColor: 'Piliin ang kulay ng highlight',
+    pageChanged: 'Nagbago ang pahina. Mangyaring piliin muli ang teksto.',
+    selectionTooLong: 'Ang pagpili ay napakahaba (hanggang 5,000 na character)',
+    highlightedCopiedSaved: '✓ Nai-highlight, nakopya, at na-save',
+    copiedSavedNoHighlight:
+      '✓ Kinopya at na-save (hindi magamit ang highlight ng pahina)',
+    copiedSaveFailed: 'Nakopya, ngunit hindi masave ang kasaysayan',
+    highlightedSavedCopyFailed:
+      'Nai-highlight at na-save, ngunit ang pagkopya ay bigo',
+    incomplete: 'Hindi matapos ang pagpili',
+    colorNames: { yellow: 'Dilaw', green: 'Berde', blue: 'Asul', pink: 'Rose', purple: 'Lila' },
+  },
+  gu: {
+    title:
+      'Tabloom પસંદગી ક્લિપબોર્ડ: હાઇલાઇટ, કૉપી અને સાચવવા માટે રંગ પસંદ કરો',
+    chooseColor: 'હાઇલાઇટ રંગ પસંદ કરો',
+    pageChanged: 'પૃષ્ઠ બદલાયું. કૃપા કરીને ટેક્સ્ટ ફરીથી પસંદ કરો.',
+    selectionTooLong: 'પસંદગી બહુ લાંબી છે (મહત્તમ 5,000 અક્ષરો)',
+    highlightedCopiedSaved: '✓ હાઇલાઇટ, કૉપી અને સાચવેલ',
+    copiedSavedNoHighlight:
+      '✓ કૉપી અને સાચવેલ (પૃષ્ઠ હાઇલાઇટ ઉપલબ્ધ નથી)',
+    copiedSaveFailed: 'કૉપી થયું, પણ ઇતિહાસ સાચવી શકાયો નથી',
+    highlightedSavedCopyFailed:
+      'હાઇલાઇટ અને સાચવેલ, પણ કૉપી નિષ્ફળ ગઈ',
+    incomplete: 'પસંદગી પૂર્ણ કરી શકાઈ નથી',
+    colorNames: { yellow: 'પીળો', green: 'લીલો', blue: 'વાદળી', pink: 'ગુલાબી', purple: 'જાંબલી' },
+  },
+  he: {
+    title: 'לוח העריכה של Tabloom: בחר צבע כדי להדגיש, להעתיק ולשמור',
+    chooseColor: 'בחר צבע הדגשה',
+    pageChanged: 'הדף השתנה. אנא בחר את הטקסט שוב.',
+    selectionTooLong: 'הבחירה ארוכה מדי (מקסימום 5,000 תווים)',
+    highlightedCopiedSaved: '✓ הודגש, הועתק ונשמר',
+    copiedSavedNoHighlight: '✓ הועתק ונשמר (הדגשת הדף אינה זמינה)',
+    copiedSaveFailed: 'הועתק, אך לא ניתן היה לשמור את ההיסטוריה',
+    highlightedSavedCopyFailed: 'הודגש ונשמר, אך ההעתקה נכשלה',
+    incomplete: 'לא ניתן היה להשלים את הבחירה',
+    colorNames: { yellow: 'צהוב', green: 'ירוק', blue: 'כחול', pink: 'ורוד', purple: 'סגול' },
+  },
+  hi: {
+    title: 'Tabloom चयन क्लिपबोर्ड: हाइलाइट, कॉपी और सेव करने के लिए रंग चुनें',
+    chooseColor: 'हाइलाइट रंग चुनें',
+    pageChanged: 'पृष्ठ बदल गया। कृपया पाठ का पुनः चयन करें।',
+    selectionTooLong: 'चयन बहुत लंबा है (अधिकतम 5,000 वर्ण)',
+    highlightedCopiedSaved: '✓ हाइलाइट, कॉपी और सेव किया गया',
+    copiedSavedNoHighlight: '✓ कॉपी और सेव किया गया (पृष्ठ हाइलाइट उपलब्ध नहीं)',
+    copiedSaveFailed: 'कॉपी किया गया, लेकिन इतिहास सेव नहीं हो सका',
+    highlightedSavedCopyFailed: 'हाइलाइट और सेव किया गया, लेकिन कॉपी विफल रही',
+    incomplete: 'चयन पूरा नहीं किया जा सका',
+    colorNames: { yellow: 'पीला', green: 'हरा', blue: 'नीला', pink: 'गुलाबी', purple: 'बैंगनी' },
+  },
+  hr: {
+    title:
+      'Međuspremnik odabira Tabloom: odaberite boju za isticanje, kopiranje i spremanje',
+    chooseColor: 'Odaberite boju isticanja',
+    pageChanged: 'Stranica se promijenila. Molimo ponovno odaberite tekst.',
+    selectionTooLong: 'Odabir je prevelik (maksimalno 5.000 znakova)',
+    highlightedCopiedSaved: '✓ Istaknuto, kopirano i spremljeno',
+    copiedSavedNoHighlight:
+      '✓ Kopirano i spremljeno (isticanje stranice nedostupno)',
+    copiedSaveFailed: 'Kopirano, ali povijest nije mogla biti spremljena',
+    highlightedSavedCopyFailed:
+      'Istaknuto i spremljeno, ali kopiranje nije uspjelo',
+    incomplete: 'Odabir nije mogao biti dovršen',
+    colorNames: { yellow: 'Žuta', green: 'Zelena', blue: 'Plava', pink: 'Ružičasta', purple: 'Ljubičasta' },
+  },
+  hu: {
+    title:
+      'Tabloom kijelölési vágólap: válassz színt a kiemeléshez, másoláshoz és mentéshez',
+    chooseColor: 'Kiemelési szín választása',
+    pageChanged: 'Az oldal megváltozott. Kérjük, jelöld ki újra a szöveget.',
+    selectionTooLong: 'A kijelölés túl hosszú (legfeljebb 5 000 karakter)',
+    highlightedCopiedSaved: '✓ Kiemelve, másolva és mentve',
+    copiedSavedNoHighlight:
+      '✓ Másolva és mentve (az oldal kiemelése nem érhető el)',
+    copiedSaveFailed: 'Másolva, de az előzmények mentése nem sikerült',
+    highlightedSavedCopyFailed:
+      'Kiemelve és mentve, de a másolás nem sikerült',
+    incomplete: 'A kijelölést nem sikerült befejezni',
+    colorNames: { yellow: 'Sárga', green: 'Zöld', blue: 'Kék', pink: 'Rózsaszín', purple: 'Lila' },
+  },
+  kn: {
+    title:
+      'Tabloom ಆಯ್ಕೆ ಕ್ಲಿಪ್‌ಬೋರ್ಡ್: ಹೈಲೈಟ್, ಪ್ರತಿ ಮತ್ತು ಉಳಿಸಲು ಬಣ್ಣವನ್ನು ಆಯ್ಕೆಮಾಡಿ',
+    chooseColor: 'ಹೈಲೈಟ್ ಬಣ್ಣವನ್ನು ಆಯ್ಕೆಮಾಡಿ',
+    pageChanged: 'ಪುಟವು ಬದಲಾಗಿದೆ. ದಯವಿಟ್ಟು ಪಠ್ಯವನ್ನು ಮತ್ತೆ ಆಯ್ಕೆಮಾಡಿ.',
+    selectionTooLong: 'ಆಯ್ಕೆಯು ತುಂಬಾ ಉದ್ದವಾಗಿದೆ (ಗರಿಷ್ಠ 5,000 ಅಕ್ಷರಗಳು)',
+    highlightedCopiedSaved: '✓ ಹೈಲೈಟ್, ಪ್ರತಿ ಮತ್ತು ಉಳಿಸಲಾಗಿದೆ',
+    copiedSavedNoHighlight: '✓ ಪ್ರತಿ ಮತ್ತು ಉಳಿಸಲಾಗಿದೆ (ಪುಟ ಹೈಲೈಟ್ ಲಭ್ಯವಿಲ್ಲ)',
+    copiedSaveFailed: 'ಪ್ರತಿ ಮಾಡಲಾಗಿದೆ, ಆದರೆ ಇತಿಹಾಸವನ್ನು ಉಳಿಸಲಾಗಲಿಲ್ಲ',
+    highlightedSavedCopyFailed:
+      'ಹೈಲೈಟ್ ಮಾಡಿ ಉಳಿಸಲಾಗಿದೆ, ಆದರೆ ಪ್ರತಿ ವಿಫಲವಾಗಿದೆ',
+    incomplete: 'ಆಯ್ಕೆಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಲಾಗಲಿಲ್ಲ',
+    colorNames: { yellow: 'ಹಳದಿ', green: 'ಹಸಿರು', blue: 'ನೀಲಿ', pink: 'ಗುಲಾಬಿ', purple: 'ನೇರಳೆ' },
+  },
+  lt: {
+    title:
+      'Tabloom pasirinkimo iškarpinė: pasirinkite spalvą paryškinti, kopijuoti ir išsaugoti',
+    chooseColor: 'Pasirinkite paryškinimo spalvą',
+    pageChanged: 'Puslapis pasikeitė. Prašome iš naujo pasirinkti tekstą.',
+    selectionTooLong: 'Pasirinkimas per ilgas (daugiausia 5 000 simbolių)',
+    highlightedCopiedSaved: '✓ Paryškinta, nukopijuota ir išsaugota',
+    copiedSavedNoHighlight:
+      '✓ Nukopijuota ir išsaugota (puslapio paryškinimas nepasiekiamas)',
+    copiedSaveFailed: 'Nukopijuota, tačiau istorijos išsaugoti nepavyko',
+    highlightedSavedCopyFailed:
+      'Paryškinta ir išsaugota, tačiau kopijavimas nepavyko',
+    incomplete: 'Nepavyko užbaigti pasirinkimo',
+    colorNames: { yellow: 'Geltona', green: 'Žalia', blue: 'Mėlyna', pink: 'Rožinė', purple: 'Violetinė' },
+  },
+  lv: {
+    title:
+      'Tabloom izvēles starpliktuve: izvēlieties krāsu, lai izceltu, kopētu un saglabātu',
+    chooseColor: 'Izvēlēties izcelšanas krāsu',
+    pageChanged: 'Lapa ir mainījusies. Lūdzu, atkārtoti atlasiet tekstu.',
+    selectionTooLong: 'Izvēlne ir pārāk gara (maksimāli 5 000 rakstzīmes)',
+    highlightedCopiedSaved: '✓ Izceltas, kopēts un saglabāts',
+    copiedSavedNoHighlight:
+      '✓ Kopēts un saglabāts (lapas izcelšana nav pieejama)',
+    copiedSaveFailed: 'Kopēts, bet vēsturi nevarēja saglabāt',
+    highlightedSavedCopyFailed:
+      'Izceltas un saglabāts, bet kopēšana neizdevās',
+    incomplete: 'Nevarēja pabeigt izvēli',
+    colorNames: { yellow: 'Dzeltena', green: 'Zaļa', blue: 'Zila', pink: 'Rozā', purple: 'Violeta' },
+  },
+  ml: {
+    title:
+      'Tabloom തിരഞ്ഞെടുപ്പ് ക്ലിപ്പ്ബോർഡ്: ഹൈലൈറ്റ് ചെയ്യാനും പകർത്താനും സംരക്ഷിക്കാനും നിറം തിരഞ്ഞെടുക്കുക',
+    chooseColor: 'ഹൈലൈറ്റ് നിറം തിരഞ്ഞെടുക്കുക',
+    pageChanged: 'പേജ് മാറി. ദയവായി വീണ്ടും വാചകം തിരഞ്ഞെടുക്കുക.',
+    selectionTooLong: 'തിരഞ്ഞെടുപ്പ് വളരെ നീളം (പരമാവധി 5,000 അക്ഷരങ്ങൾ)',
+    highlightedCopiedSaved: '✓ ഹൈലൈറ്റ് ചെയ്തു, പകർത്തി, സംരക്ഷിച്ചു',
+    copiedSavedNoHighlight:
+      '✓ പകർത്തി സംരക്ഷിച്ചു (പേജ് ഹൈലൈറ്റ് ലഭ്യമല്ല)',
+    copiedSaveFailed: 'പകർത്തി, പക്ഷേ ചരിത്രം സംരക്ഷിക്കാനായില്ല',
+    highlightedSavedCopyFailed:
+      'ഹൈലൈറ്റ് ചെയ്ത് സംരക്ഷിച്ചു, പക്ഷേ പകർത്തൽ പരാജയപ്പെട്ടു',
+    incomplete: 'തിരഞ്ഞെടുപ്പ് പൂർത്തിയാക്കാനായില്ല',
+    colorNames: { yellow: 'മഞ്ഞ', green: 'പച്ച', blue: 'നീല', pink: 'പിങ്ക്', purple: 'പർപ്പിൾ' },
+  },
+  mr: {
+    title: 'Tabloom निवड क्लिपबोर्ड: हायलाइट, कॉपी आणि जतन करण्यासाठी रंग निवडा',
+    chooseColor: 'हायलाइट रंग निवडा',
+    pageChanged: 'पृष्ठ बदलले. कृपया पुन्हा मजकूर निवडा.',
+    selectionTooLong: 'निवड खूप मोठी आहे (कमाल 5,000 वर्ण)',
+    highlightedCopiedSaved: '✓ हायलाइट, कॉपी आणि जतन केले',
+    copiedSavedNoHighlight: '✓ कॉपी आणि जतन केले (पृष्ठ हायलाइट उपलब्ध नाही)',
+    copiedSaveFailed: 'कॉपी केले, परंतु इतिहास जतन करता आला नाही',
+    highlightedSavedCopyFailed: 'हायलाइट आणि जतन केले, परंतु कॉपी अयशस्वी झाली',
+    incomplete: 'निवड पूर्ण करता आली नाही',
+    colorNames: { yellow: 'पिवळा', green: 'हिरवा', blue: 'नील', pink: 'गुलाबी', purple: 'जांभळा' },
+  },
+  ms: {
+    title:
+      'Papan Klip Pilihan Tabloom: pilih warna untuk menyerlahkan, menyalin dan menyimpan',
+    chooseColor: 'Pilih warna serlahan',
+    pageChanged: 'Halaman telah berubah. Sila pilih teks sekali lagi.',
+    selectionTooLong: 'Pilihan terlalu panjang (maksimum 5,000 aksara)',
+    highlightedCopiedSaved: '✓ Diserlahkan, disalin dan disimpan',
+    copiedSavedNoHighlight:
+      '✓ Disalin dan disimpan (serlahan halaman tidak tersedia)',
+    copiedSaveFailed: 'Disalin, tetapi sejarah tidak dapat disimpan',
+    highlightedSavedCopyFailed:
+      'Diserlahkan dan disimpan, tetapi penyalinan gagal',
+    incomplete: 'Tidak dapat melengkapkan pilihan',
+    colorNames: { yellow: 'Kuning', green: 'Hijau', blue: 'Biru', pink: 'Merah jambu', purple: 'Ungu' },
+  },
+  no: {
+    title:
+      'Tabloom utvalgsutklippstavle: velg en farge for å utheve, kopiere og lagre',
+    chooseColor: 'Velg uthevingsfarge',
+    pageChanged: 'Siden endret seg. Velg teksten på nytt.',
+    selectionTooLong: 'Utvalget er for langt (maksimalt 5 000 tegn)',
+    highlightedCopiedSaved: '✓ Uthevet, kopiert og lagret',
+    copiedSavedNoHighlight:
+      '✓ Kopiert og lagret (sideutheving ikke tilgjengelig)',
+    copiedSaveFailed: 'Kopiert, men historikken kunne ikke lagres',
+    highlightedSavedCopyFailed:
+      'Uthevet og lagret, men kopiering mislyktes',
+    incomplete: 'Kunne ikke fullføre utvalget',
+    colorNames: { yellow: 'Gul', green: 'Grønn', blue: 'Blå', pink: 'Rosa', purple: 'Lilla' },
+  },
+  ro: {
+    title:
+      'Planșa de selecție Tabloom: alegeți o culoare pentru a evidenția, copia și salva',
+    chooseColor: 'Alegeți culoarea de evidențiere',
+    pageChanged: 'Pagina s-a schimbat. Vă rugăm să selectați din nou textul.',
+    selectionTooLong: 'Selecția este prea lungă (maxim 5.000 de caractere)',
+    highlightedCopiedSaved: '✓ Evidențiat, copiat și salvat',
+    copiedSavedNoHighlight:
+      '✓ Copiat și salvat (evidențierea paginii nu este disponibilă)',
+    copiedSaveFailed: 'Copiat, dar istoricul nu a putut fi salvat',
+    highlightedSavedCopyFailed:
+      'Evidențiat și salvat, dar copierea a eșuat',
+    incomplete: 'Selecția nu a putut fi finalizată',
+    colorNames: { yellow: 'Galben', green: 'Verde', blue: 'Albastru', pink: 'Roz', purple: 'Mov' },
+  },
+  sk: {
+    title:
+      'Schránka výberu Tabloom: vyberte farbu na zvýraznenie, kopírovanie a uloženie',
+    chooseColor: 'Vybrať farbu zvýraznenia',
+    pageChanged: 'Stránka sa zmenila. Vyberte text znova.',
+    selectionTooLong: 'Výber je príliš dlhý (maximálne 5 000 znakov)',
+    highlightedCopiedSaved: '✓ Zvýraznené, skopírované a uložené',
+    copiedSavedNoHighlight:
+      '✓ Skopírované a uložené (zvýraznenie stránky nie je k dispozícii)',
+    copiedSaveFailed: 'Skopírované, ale históriu sa nepodarilo uložiť',
+    highlightedSavedCopyFailed:
+      'Zvýraznené a uložené, ale kopírovanie zlyhalo',
+    incomplete: 'Výber nebolo možné dokončiť',
+    colorNames: { yellow: 'Žltá', green: 'Zelená', blue: 'Modrá', pink: 'Ružová', purple: 'Fialová' },
+  },
+  sl: {
+    title:
+      'Tabloom odložišče izbire: izberite barvo za označevanje, kopiranje in shranjevanje',
+    chooseColor: 'Izberite barvo označevanja',
+    pageChanged: 'Stran se je spremenila. Ponovno izberite besedilo.',
+    selectionTooLong: 'Izbira je pre dolga (največ 5.000 znakov)',
+    highlightedCopiedSaved: '✓ Označeno, kopirano in shranjeno',
+    copiedSavedNoHighlight:
+      '✓ Kopirano in shranjeno (označevanje strani ni na voljo)',
+    copiedSaveFailed: 'Kopirano, vendar zgodovine ni bilo mogoče shraniti',
+    highlightedSavedCopyFailed:
+      'Označeno in shranjeno, vendar kopiranje ni uspelo',
+    incomplete: 'Izbora ni bilo mogoče dokončati',
+    colorNames: { yellow: 'Rumena', green: 'Zelena', blue: 'Modra', pink: 'Roza', purple: 'Vijolična' },
+  },
+  sr: {
+    title:
+      'Tabloom табла за селекцију: изаберите боју за истицање, копирање и чување',
+    chooseColor: 'Изаберите боју истицања',
+    pageChanged: 'Страница је промењена. Молимо поново изаберите текст.',
+    selectionTooLong: 'Селекција је превише дуга (максимално 5.000 знакова)',
+    highlightedCopiedSaved: '✓ Истакнуто, копирано и сачувано',
+    copiedSavedNoHighlight:
+      '✓ Копирано и сачувано (истицање странице није доступно)',
+    copiedSaveFailed: 'Копирано, али историја није могла бити сачувана',
+    highlightedSavedCopyFailed:
+      'Истакнуто и сачувано, али копирање није успело',
+    incomplete: 'Селекцију није било могуће завршити',
+    colorNames: { yellow: 'Жута', green: 'Зелена', blue: 'Плава', pink: 'Ружичаста', purple: 'Љубичаста' },
+  },
+  sv: {
+    title: 'Tabloom urvalsurklipp: välj en färg för att markera, kopiera och spara',
+    chooseColor: 'Välj markeringsfärg',
+    pageChanged: 'Sidan ändrades. Välj texten igen.',
+    selectionTooLong: 'Markeringen är för lång (max 5 000 tecken)',
+    highlightedCopiedSaved: '✓ Markerat, kopierat och sparat',
+    copiedSavedNoHighlight: '✓ Kopierat och sparat (sidmarkering ej tillgänglig)',
+    copiedSaveFailed: 'Kopierat, men historiken kunde inte sparas',
+    highlightedSavedCopyFailed:
+      'Markerat och sparat, men kopieringen misslyckades',
+    incomplete: 'Kunde inte slutföra markeringen',
+    colorNames: { yellow: 'Gul', green: 'Grön', blue: 'Blå', pink: 'Rosa', purple: 'Lila' },
+  },
+  sw: {
+    title:
+      'Ubao wa kunakili wa uteuzi wa Tabloom: chagua rangi ya kutaja, kunakili na kuhifadhi',
+    chooseColor: 'Chagua rangi ya kutaja',
+    pageChanged: 'Ukurasa umebadilika. Tafadhali chagua maandishi tena.',
+    selectionTooLong: 'Uteuzi ni mrefu mno (upeo wa herufi 5,000)',
+    highlightedCopiedSaved: '✓ Imetajwa, inakiliwa na kuhifadhiwa',
+    copiedSavedNoHighlight:
+      '✓ Imekopiwa na kuhifadhiwa (utaja wa ukurasa haupatikani)',
+    copiedSaveFailed: 'Imekopiwa, lakini historia haikuweza kuhifadhiwa',
+    highlightedSavedCopyFailed:
+      'Imetajwa na kuhifadhiwa, lakini kunakili kumeshindwa',
+    incomplete: 'Haikuweza kukamilisha uteuzi',
+    colorNames: { yellow: 'Njano', green: 'Kijani', blue: 'Buluu', pink: 'Waridi', purple: 'Zambarau' },
+  },
+  ta: {
+    title:
+      'Tabloom தேர்வு கிளிப்போர்டு: சிறப்பம்சப்படுத்த, நகலெடுக்க மற்றும் சேமிக்க நிறத்தைத் தேர்ந்தெடுக்கவும்',
+    chooseColor: 'சிறப்பம்சப்படுத்தும் நிறத்தைத் தேர்ந்தெடுக்கவும்',
+    pageChanged: 'பக்கம் மாறியது. தயவுசெய்து உரையை மீண்டும் தேர்ந்தெடுக்கவும்.',
+    selectionTooLong: 'தேர்வு மிக நீளமானது (அதிகபட்சம் 5,000 எழுத்துகள்)',
+    highlightedCopiedSaved:
+      '✓ சிறப்பம்சப்படுத்தப்பட்டது, நகலெடுக்கப்பட்டது மற்றும் சேமிக்கப்பட்டது',
+    copiedSavedNoHighlight:
+      '✓ நகலெடுக்கப்பட்டு சேமிக்கப்பட்டது (பக்க சிறப்பம்சப்படுத்துதல் கிடைக்கவில்லை)',
+    copiedSaveFailed:
+      'நகலெடுக்கப்பட்டது, ஆனால் வரலாற்றைச் சேமிக்க முடியவில்லை',
+    highlightedSavedCopyFailed:
+      'சிறப்பம்சப்படுத்தப்பட்டு சேமிக்கப்பட்டது, ஆனால் நகலெடுப்பது தோல்வியடைந்தது',
+    incomplete: 'தேர்வை முடிக்க முடியவில்லை',
+    colorNames: { yellow: 'மஞ்சள்', green: 'பச்சை', blue: 'நீலம்', pink: 'இளஞ்சிவப்பு', purple: 'ஊதா' },
+  },
+  te: {
+    title:
+      'Tabloom ఎంపిక క్లిప్‌బోర్డ్: హైలైట్ చేయడానికి, కాపీ చేయడానికి మరియు సేవ్ చేయడానికి రంగును ఎంచుకోండి',
+    chooseColor: 'హైలైట్ రంగును ఎంచుకోండి',
+    pageChanged: 'పేజీ మారింది. దయచేసి టెక్స్ట్‌ను మళ్లీ ఎంచుకోండి.',
+    selectionTooLong: 'ఎంపిక చాలా పొడవుగా ఉంది (గరిష్టం 5,000 అక్షరాలు)',
+    highlightedCopiedSaved: '✓ హైలైట్, కాపీ మరియు సేవ్ చేయబడింది',
+    copiedSavedNoHighlight:
+      '✓ కాపీ చేసి సేవ్ చేయబడింది (పేజీ హైలైట్ అందుబాటులో లేదు)',
+    copiedSaveFailed: 'కాపీ చేయబడింది, కానీ చరిత్రను సేవ్ చేయలేకపోయాం',
+    highlightedSavedCopyFailed:
+      'హైలైట్ చేసి సేవ్ చేయబడింది, కానీ కాపీ విఫలమైంది',
+    incomplete: 'ఎంపికను పూర్తి చేయలేకపోయాం',
+    colorNames: { yellow: 'పసుపు', green: 'ఆకుపచ్చ', blue: 'నీలం', pink: 'గులాబీ', purple: 'ఊదా' },
+  },
+  th: {
+    title:
+      'คลิปบอร์ดการเลือกของ Tabloom: เลือกสีเพื่อไฮไลต์ คัดลอก และบันทึก',
+    chooseColor: 'เลือกสีไฮไลต์',
+    pageChanged: 'หน้าเว็บเปลี่ยนไป กรุณาเลือกข้อความใหม่อีกครั้ง',
+    selectionTooLong: 'การเลือกยาวเกินไป (สูงสุด 5,000 ตัวอักษร)',
+    highlightedCopiedSaved: '✓ ไฮไลต์ คัดลอก และบันทึกเรียบร้อย',
+    copiedSavedNoHighlight:
+      '✓ คัดลอกและบันทึกเรียบร้อย (ไม่สามารถไฮไลต์หน้าเว็บได้)',
+    copiedSaveFailed: 'คัดลอกแล้ว แต่ไม่สามารถบันทึกประวัติได้',
+    highlightedSavedCopyFailed: 'ไฮไลต์และบันทึกแล้ว แต่การคัดลอกล้มเหลว',
+    incomplete: 'ไม่สามารถทำการเลือกให้เสร็จสิ้นได้',
+    colorNames: { yellow: 'เหลือง', green: 'เขียว', blue: 'น้ำเงิน', pink: 'ชมพู', purple: 'ม่วง' },
+  },
+  uk: {
+    title:
+      'Буфер виділення Tabloom: виберіть колір, щоб виділити, скопіювати й зберегти',
+    chooseColor: 'Вибрати колір виділення',
+    pageChanged: 'Сторінка змінилася. Будь ласка, виберіть текст знову.',
+    selectionTooLong: 'Виділення занадто довге (максимум 5 000 символів)',
+    highlightedCopiedSaved: '✓ Виділено, скопійовано й збережено',
+    copiedSavedNoHighlight:
+      '✓ Скопійовано й збережено (виділення сторінки недоступне)',
+    copiedSaveFailed: 'Скопійовано, але історію не вдалося зберегти',
+    highlightedSavedCopyFailed:
+      'Виділено й збережено, але копіювання не вдалося',
+    incomplete: 'Не вдалося завершити виділення',
+    colorNames: { yellow: 'Жовтий', green: 'Зелений', blue: 'Синій', pink: 'Рожевий', purple: 'Фіолетовий' },
+  },
 };

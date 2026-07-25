@@ -251,31 +251,31 @@
     "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
   },
   "selectionClipboard": {
-    "title": "Tabloom Selection Clipboard: choose a color to highlight, copy, and save",
-    "chooseColor": "Choose highlight color",
-    "pageChanged": "The page changed. Please select the text again.",
-    "selectionTooLong": "Selection is too long (maximum 5,000 characters)",
-    "highlightedCopiedSaved": "✓ Highlighted, copied, and saved",
-    "copiedSavedNoHighlight": "✓ Copied and saved (page highlight unavailable)",
-    "copiedSaveFailed": "Copied, but history could not be saved",
-    "highlightedSavedCopyFailed": "Highlighted and saved, but copy failed",
-    "incomplete": "Could not complete the selection",
+    "title": "Clipboard ng pagpili ng Tabloom: piliin ang kulay para i-highlight, kopyahin, at i-save",
+    "chooseColor": "Piliin ang kulay ng highlight",
+    "pageChanged": "Nagbago ang pahina. Mangyaring piliin muli ang teksto.",
+    "selectionTooLong": "Ang pagpili ay napakahaba (hanggang 5,000 na character)",
+    "highlightedCopiedSaved": "✓ Nai-highlight, nakopya, at na-save",
+    "copiedSavedNoHighlight": "✓ Kinopya at na-save (hindi magamit ang highlight ng pahina)",
+    "copiedSaveFailed": "Nakopya, ngunit hindi masave ang kasaysayan",
+    "highlightedSavedCopyFailed": "Nai-highlight at na-save, ngunit ang pagkopya ay bigo",
+    "incomplete": "Hindi matapos ang pagpili",
     "colorNames": {
-      "yellow": "Yellow",
-      "green": "Green",
-      "blue": "Blue",
-      "pink": "Pink",
-      "purple": "Purple"
+      "yellow": "Dilaw",
+      "green": "Berde",
+      "blue": "Asul",
+      "pink": "Rose",
+      "purple": "Lila"
     }
   },
   "clipboardExport": {
-    "title": "Tabloom Clipboard Export",
-    "exportedAt": "Exported",
-    "pinned": "(Pinned)",
-    "note": "Note",
-    "source": "Source",
-    "color": "Color",
-    "savedAt": "Saved",
-    "sourcePrefix": "Source: "
+    "title": "Export ng Clipboard ng Pagpili ng Tabloom",
+    "exportedAt": "Na-export",
+    "pinned": "(Nakatapyak)",
+    "note": "Tala",
+    "source": "Pinagmulan",
+    "color": "Kulay",
+    "savedAt": "Na-save",
+    "sourcePrefix": "Pinagmulan: "
   }
 }

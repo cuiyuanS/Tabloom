@@ -251,31 +251,31 @@
     "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
   },
   "selectionClipboard": {
-    "title": "Tabloom Selection Clipboard: choose a color to highlight, copy, and save",
-    "chooseColor": "Choose highlight color",
-    "pageChanged": "The page changed. Please select the text again.",
-    "selectionTooLong": "Selection is too long (maximum 5,000 characters)",
-    "highlightedCopiedSaved": "✓ Highlighted, copied, and saved",
-    "copiedSavedNoHighlight": "✓ Copied and saved (page highlight unavailable)",
-    "copiedSaveFailed": "Copied, but history could not be saved",
-    "highlightedSavedCopyFailed": "Highlighted and saved, but copy failed",
-    "incomplete": "Could not complete the selection",
+    "title": "Tabloom odložišče izbire: izberite barvo za označevanje, kopiranje in shranjevanje",
+    "chooseColor": "Izberite barvo označevanja",
+    "pageChanged": "Stran se je spremenila. Ponovno izberite besedilo.",
+    "selectionTooLong": "Izbira je pre dolga (največ 5.000 znakov)",
+    "highlightedCopiedSaved": "✓ Označeno, kopirano in shranjeno",
+    "copiedSavedNoHighlight": "✓ Kopirano in shranjeno (označevanje strani ni na voljo)",
+    "copiedSaveFailed": "Kopirano, vendar zgodovine ni bilo mogoče shraniti",
+    "highlightedSavedCopyFailed": "Označeno in shranjeno, vendar kopiranje ni uspelo",
+    "incomplete": "Izbora ni bilo mogoče dokončati",
     "colorNames": {
-      "yellow": "Yellow",
-      "green": "Green",
-      "blue": "Blue",
-      "pink": "Pink",
-      "purple": "Purple"
+      "yellow": "Rumena",
+      "green": "Zelena",
+      "blue": "Modra",
+      "pink": "Roza",
+      "purple": "Vijolična"
     }
   },
   "clipboardExport": {
-    "title": "Tabloom Clipboard Export",
-    "exportedAt": "Exported",
-    "pinned": "(Pinned)",
-    "note": "Note",
-    "source": "Source",
-    "color": "Color",
-    "savedAt": "Saved",
-    "sourcePrefix": "Source: "
+    "title": "Izvoz odložišča izbire Tabloom",
+    "exportedAt": "Izvoženo",
+    "pinned": "(Pripeto)",
+    "note": "Opomba",
+    "source": "Vir",
+    "color": "Barva",
+    "savedAt": "Shranjeno",
+    "sourcePrefix": "Vir: "
   }
 }

@@ -251,31 +251,31 @@
     "sourceHash": "7c8a5eed069edeb568f8e558aedb7b1a0863d9f45b8883664d3a05d3d881b412"
   },
   "selectionClipboard": {
-    "title": "Tabloom Selection Clipboard: choose a color to highlight, copy, and save",
-    "chooseColor": "Choose highlight color",
-    "pageChanged": "The page changed. Please select the text again.",
-    "selectionTooLong": "Selection is too long (maximum 5,000 characters)",
-    "highlightedCopiedSaved": "✓ Highlighted, copied, and saved",
-    "copiedSavedNoHighlight": "✓ Copied and saved (page highlight unavailable)",
-    "copiedSaveFailed": "Copied, but history could not be saved",
-    "highlightedSavedCopyFailed": "Highlighted and saved, but copy failed",
-    "incomplete": "Could not complete the selection",
+    "title": "Tabloom चयन क्लिपबोर्ड: हाइलाइट, कॉपी और सेव करने के लिए रंग चुनें",
+    "chooseColor": "हाइलाइट रंग चुनें",
+    "pageChanged": "पृष्ठ बदल गया। कृपया पाठ का पुनः चयन करें।",
+    "selectionTooLong": "चयन बहुत लंबा है (अधिकतम 5,000 वर्ण)",
+    "highlightedCopiedSaved": "✓ हाइलाइट, कॉपी और सेव किया गया",
+    "copiedSavedNoHighlight": "✓ कॉपी और सेव किया गया (पृष्ठ हाइलाइट उपलब्ध नहीं)",
+    "copiedSaveFailed": "कॉपी किया गया, लेकिन इतिहास सेव नहीं हो सका",
+    "highlightedSavedCopyFailed": "हाइलाइट और सेव किया गया, लेकिन कॉपी विफल रही",
+    "incomplete": "चयन पूरा नहीं किया जा सका",
     "colorNames": {
-      "yellow": "Yellow",
-      "green": "Green",
-      "blue": "Blue",
-      "pink": "Pink",
-      "purple": "Purple"
+      "yellow": "पीला",
+      "green": "हरा",
+      "blue": "नीला",
+      "pink": "गुलाबी",
+      "purple": "बैंगनी"
     }
   },
   "clipboardExport": {
-    "title": "Tabloom Clipboard Export",
-    "exportedAt": "Exported",
-    "pinned": "(Pinned)",
-    "note": "Note",
-    "source": "Source",
-    "color": "Color",
-    "savedAt": "Saved",
-    "sourcePrefix": "Source: "
+    "title": "Tabloom चयन क्लिपबोर्ड निर्यात",
+    "exportedAt": "निर्यातित",
+    "pinned": "(पिन किया गया)",
+    "note": "नोट",
+    "source": "स्रोत",
+    "color": "रंग",
+    "savedAt": "सहेजा गया",
+    "sourcePrefix": "स्रोत: "
   }
 }
