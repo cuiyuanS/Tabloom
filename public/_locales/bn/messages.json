@@ -1,0 +1,11 @@
+{
+  "extensionName": {
+    "message": "Tabloom"
+  },
+  "extensionDescription": {
+    "message": "ডোমেইন অনুযায়ী ট্যাব গুছিয়ে একটি দ্বিভাষিক নতুন-ট্যাব ড্যাশবোর্ড থেকে প্রতিটি Chrome উইন্ডো পরিচালনা করুন।"
+  },
+  "actionTitle": {
+    "message": "Tabloom"
+  }
+}

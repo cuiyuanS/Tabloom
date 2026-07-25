@@ -1,0 +1,11 @@
+{
+  "extensionName": {
+    "message": "Tabloom"
+  },
+  "extensionDescription": {
+    "message": "Organitza les pestanyes per domini i gestiona totes les finestres de Chrome des d'un tauler bilingüe de pestanya nova."
+  },
+  "actionTitle": {
+    "message": "Tabloom"
+  }
+}
