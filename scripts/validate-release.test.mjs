@@ -41,7 +41,7 @@ async function createFixture() {
   const zipPath = path.join(
     publicRoot,
     'release',
-    'tabloom-0.1.2-chrome-web-store.zip',
+    'tabloom-0.1.3-chrome-web-store.zip',
   );
   await mkdir(sourceRoot, { recursive: true });
   await copyFixture('package.json', sourceRoot);
@@ -518,7 +518,7 @@ describe('release validation', () => {
     expect(result.stdout).toContain('01-command-center.png');
     expect(result.stdout).toContain('02-tabs-and-highlights.png');
     expect(result.stdout).toContain('03-complete-workflow.png');
-    expect(result.stdout).toContain('manifest version 0.1.2');
+    expect(result.stdout).toContain('manifest version 0.1.3');
   });
 });
 

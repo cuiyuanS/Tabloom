@@ -22,10 +22,10 @@ const scriptRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '..',
 );
-const releaseVersion = '0.1.2';
+const releaseVersion = '0.1.3';
 const productionPublicRoot = '/Users/cui/work/Tabloom';
 const productionZipPath =
-  '/Users/cui/work/Tabloom/release/tabloom-0.1.2-chrome-web-store.zip';
+  '/Users/cui/work/Tabloom/release/tabloom-0.1.3-chrome-web-store.zip';
 const webStoreUrl =
   'https://chromewebstore.google.com/detail/ljhcfhoahkhngdmgpgpldaacdgimifbh?utm_source=item-share-cb';
 const storeAssets = [
