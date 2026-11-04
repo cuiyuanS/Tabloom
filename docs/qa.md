@@ -126,3 +126,40 @@
 2. Select Light and Dark explicitly and confirm they override the browser preference on all extension pages.
 3. Save each accent color and confirm teal, blue, coral, and violet update buttons, focus rings, selected controls, and brand marks while error/success colors remain distinct.
 4. Reopen Chrome and confirm theme mode and accent persist through `chrome.storage.sync`.
+
+## Dashboard Drag Grouping and Custom Groups
+
+1. Drag a tab row onto another domain card and confirm it moves into that card, the toast shows the target name, and the group disappears from the old card when emptied.
+2. Drag a tab onto the dashed drop card and confirm a custom group is created, the toast appears, and the card title immediately enters rename mode.
+3. Confirm the rename input commits on Enter and blur, cancels on Escape without applying the draft, and does not commit twice.
+4. Rename a custom group via the pencil button and by double-clicking the title; confirm the card, stored title, and (when mirroring is enabled) the native tab group all update.
+5. Drag a tab back to its natural domain card and confirm the override is removed, an empty custom group disappears, and its auto rule is cancelled.
+6. Disband a custom group and confirm every tab returns to its natural domain group and the card disappears.
+7. Ctrl/Cmd+click several tab rows, confirm the selected rows highlight, drag one of them onto another group, and confirm the whole selection moves with a single toast. Confirm Escape clears the selection.
+8. Close a tab and use the toast Undo within six seconds; confirm the tab reopens in its original window. Repeat for a whole group close and for both dedupe actions.
+9. Open the per-row Move-to menu, confirm it lists every group plus create-new-group, move a tab from the menu, and confirm the menu closes via outside click, Escape, and toggling the opener button.
+10. Drag one dashboard card header between two other cards and confirm the teal drop highlight appears and the order persists after reload. Repeat with two pinned cards and confirm the pin sequence itself reorders.
+11. Pin three groups and confirm they sit above unpinned cards in pin order; unpin one and confirm it drops into the natural sorting below.
+12. Export a custom group as bookmarks and confirm a folder named after the group appears under Other bookmarks with every tab as a child.
+13. Drag a tab onto the saved panel and confirm it is saved for later and closed; with a multi-selection, confirm every selected tab is saved.
+14. Drag an external link from another window onto a domain card and confirm the dashboard does not navigate away.
+
+## Dashboard Sessions, Rules, Palette, and Focus
+
+1. Open Named sessions from the metrics rail, save the current windows under a name, and confirm the session row appears with its tab count.
+2. Close several tabs, restore the session, and confirm new windows open with the stored tabs and the dashboard refreshes to show them.
+3. Delete a session and confirm only that row disappears; save a second session and confirm the newest row sorts first.
+4. Save a session with an empty name and confirm the localized date fallback is used.
+5. Manually drag tabs of one domain into the same custom group until the suggestion toast appears (three times), confirm Create rule groups future tabs of that domain automatically, and confirm the toast explains the drag-back opt-out.
+6. Drag a tab of that domain back to its natural card and confirm the rule is cancelled; repeat the three drags and confirm the suggestion returns only after the count restarts.
+7. Enable Mirror groups to Chrome tab groups in Options, drag a tab into a custom group, and confirm a native tab group with that title appears in the window; rename the group and confirm the native title follows; disband and confirm tabs are ungrouped.
+8. Open the backup section in Options, export a JSON file, and confirm it contains settings plus custom groups; remove a custom group, import the file, and confirm the group returns.
+9. Import a broken JSON file and confirm the invalid-backup message appears without changing stored data.
+10. Press Ctrl+K, type a query, and confirm prefix matches rank above substring matches across quick links, open tabs, and saved pages; navigate with arrow keys, open with Enter, close with Escape, and toggle the palette closed with Ctrl+K.
+11. Press '/' outside any field and confirm the search focuses; press Enter with results and confirm the first visible tab focuses; press Escape with a selection and confirm it clears.
+12. Toggle Focus mode and confirm the metrics rail and side panels hide, the grid spans full width, the preference persists across reloads, and toggling back restores the layout.
+13. Use the window filter with two windows open, confirm the grid shows only that window's groups, close that window, and confirm the filter resets to All windows.
+14. Use Merge all windows and confirm movable tabs from other windows arrive in the current window; confirm pinned tabs stay behind and the button hides when only one window remains.
+15. Close a handful of tabs and saved items and confirm the metrics rail today counters increase; leave the counters overnight (or change the system date) and confirm they reset to zero.
+16. Switch interface language and confirm every new string (undo, sessions, rules, stats, freshness, focus) renders in the selected language, with English fallback only where a catalog is still loading.
+17. Repeat key flows in dark mode and reduced-motion environments, confirming drop highlights, mark contrast, stale badges, and the sessions dialog remain legible.

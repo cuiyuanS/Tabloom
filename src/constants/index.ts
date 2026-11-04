@@ -70,6 +70,7 @@ export const EMPTY_CUSTOM_GROUP_LAYOUT: Readonly<CustomGroupLayout> = {
 };
 
 export const LANGUAGE_STORAGE_KEY = 'smartTabGroups.uiLanguage';
+export const FOCUS_MODE_STORAGE_KEY = 'tabloom.focusMode';
 
 export const STORAGE_SCHEMA_VERSION = 4;
 

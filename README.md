@@ -32,6 +32,14 @@ A focused new-tab command center for Chrome: group tabs across windows, manage q
 - 在新标签页主页右侧直接查看完整剪切板历史，并可删除、撤销或跳转来源网页
 - 从新标签页顶栏的设置图标进入统一配置页，直接开关剪切板功能
 - 在主页直接拖动标签页到其他网站分组，或拖到“新建分组”投放卡创建自定义分组，规则按网址持久保存，自定义分组支持重命名和解散
+- 关闭标签或分组后可在提示条中一键撤销；也可用标签行的“移动到…”菜单免拖拽归组
+- 自定义分组可置顶、可拖动卡片排序、可导出为书签文件夹；反复手动归组会智能建议自动规则
+- Ctrl+K 命令面板一键搜索并打开标签页、稍后阅读和快捷入口；“/”快速聚焦搜索，支持关键词高亮与匹配计数
+- 命名会话：把所有窗口保存为命名快照，之后一键按原窗口结构恢复
+- 窗口过滤器与“合并所有窗口”；Ctrl/Cmd+点击多选标签批量拖动或批量保存
+- 稍后阅读显示保存天数，过期项一键归档；快捷入口显示真实站点图标
+- 指标栏显示今日关闭/保存计数；专注模式一键隐藏侧栏纯看网格
+- 设置页支持规则、快捷入口与自定义分组的 JSON 备份导出/导入，可选把分组镜像到 Chrome 原生标签组
 - 单独显示 localhost 端口，方便区分同时运行的本地开发项目
 - 每组默认展示前 8 个标签页，可点击展开其余内容
 - 支持中文和英文界面，默认跟随 Chrome 的界面语言
@@ -143,6 +151,14 @@ https://github.com/cuiyuanS/Tabloom
 - Review the full local clipboard history beside the new-tab reading queue, with delete, undo, and source navigation
 - Open the unified Options page from the new-tab settings icon and configure the clipboard switch directly
 - Drag tabs onto another domain card or the drop card to build custom groups; overrides persist per URL, and custom groups support renaming and disbanding
+- Undo tab or group closes from the toast, or use the per-row Move-to menu to regroup without dragging
+- Pin custom groups, drag cards to reorder them, and export a group as a bookmarks folder; repeated manual drags offer a one-click auto rule
+- Ctrl+K command palette searches and opens tabs, saved pages, and quick links; '/' focuses search with match highlighting and counts
+- Named sessions snapshot every window and restore them later as real Chrome windows
+- Window filter plus merge-all-windows; Ctrl/Cmd+click multi-select for bulk drag or bulk save
+- Saved items show their age with one-click stale archiving; quick links show real site favicons
+- The metrics rail tracks today's closed/saved counts; focus mode hides the side panels
+- Options page backs up rules, quick links, and custom groups as JSON, with an optional mirror onto native Chrome tab groups
 - Keep localhost ports visible so local development projects are easy to tell apart
 - Show the first eight tabs in each group and expand the rest on demand
 - Switch between English and Simplified Chinese; the initial language follows Chrome

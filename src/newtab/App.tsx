@@ -49,7 +49,11 @@ import {
   isStaleSavedTab,
   savedAgeDays,
 } from './savedTabLogic';
-import { SUGGEST_RULE_THRESHOLD, STORAGE_KEYS } from '../constants';
+import {
+  FOCUS_MODE_STORAGE_KEY,
+  SUGGEST_RULE_THRESHOLD,
+  STORAGE_KEYS,
+} from '../constants';
 import { useLanguage } from '../hooks/useLanguage';
 import { useTheme } from '../hooks/useTheme';
 import { getLocalizedGroupDomain, getLocalizedGroupTitle } from '../i18n';
@@ -190,7 +194,7 @@ export function App(): React.JSX.Element {
   const [draggingCardKey, setDraggingCardKey] = useState<string | null>(null);
   const [focusMode, setFocusMode] = useState(() => {
     try {
-      return window.localStorage.getItem('tabloom.focusMode') === '1';
+      return window.localStorage.getItem(FOCUS_MODE_STORAGE_KEY) === '1';
     } catch {
       return false;
     }
@@ -915,7 +919,7 @@ export function App(): React.JSX.Element {
     setFocusMode((current) => {
       const next = !current;
       try {
-        window.localStorage.setItem('tabloom.focusMode', next ? '1' : '0');
+        window.localStorage.setItem(FOCUS_MODE_STORAGE_KEY, next ? '1' : '0');
       } catch {
         // Private mode may block storage; the toggle still works per render.
       }
