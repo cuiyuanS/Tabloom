@@ -1,6 +1,5 @@
 import { STORAGE_KEYS } from '../constants';
 import type { DailyStats } from '../types';
-import { normalizeError } from '../utils/error';
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -28,19 +27,22 @@ export function normalizeDailyStats(value: unknown): DailyStats {
   };
 }
 
-/** Reads today's counters, rolling over to zero on a new day. */
+/**
+ * Reads today's counters, rolling over to zero on a new day. Never throws:
+ * statistics are cosmetic and must not fail the dashboard or a close action.
+ */
 export async function getTodayStats(): Promise<DailyStats> {
   try {
     const stored = await chrome.storage.local.get(STORAGE_KEYS.dailyStats);
     const stats = normalizeDailyStats(stored[STORAGE_KEYS.dailyStats]);
     const day = todayKey();
     return stats.day === day ? stats : { day, closed: 0, saved: 0, opened: 0 };
-  } catch (error: unknown) {
-    throw normalizeError(error, 'STATS_READ_FAILED');
+  } catch {
+    return { day: todayKey(), closed: 0, saved: 0, opened: 0 };
   }
 }
 
-/** Increments today's counters by the given deltas. */
+/** Increments today's counters by the given deltas; failures are silent. */
 export async function bumpTodayStats(
   deltas: Partial<Pick<DailyStats, 'closed' | 'saved' | 'opened'>>,
 ): Promise<DailyStats> {
@@ -54,8 +56,8 @@ export async function bumpTodayStats(
     };
     await chrome.storage.local.set({ [STORAGE_KEYS.dailyStats]: next });
     return next;
-  } catch (error: unknown) {
-    throw normalizeError(error, 'STATS_UPDATE_FAILED');
+  } catch {
+    return getTodayStats();
   }
 }
 

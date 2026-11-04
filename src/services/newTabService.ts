@@ -12,6 +12,7 @@ import {
   getCustomGroupLayout,
   renameCustomGroup,
   setCardOrder,
+  setPinnedOrder,
   toggleGroupPin,
 } from './customGroupService';
 import {
@@ -133,6 +134,13 @@ export async function setDashboardCardOrder(
   keys: readonly string[],
 ): Promise<readonly string[]> {
   return setCardOrder(keys);
+}
+
+/** Persists the pinned-group order. */
+export async function setDashboardPinnedOrder(
+  keys: readonly string[],
+): Promise<readonly string[]> {
+  return setPinnedOrder(keys);
 }
 
 /** Records a manual drag hint and reports whether to suggest an auto rule. */
@@ -469,6 +477,7 @@ export const newTabService = {
   deleteDashboardSession,
   restoreDashboardSession,
   setDashboardCardOrder,
+  setDashboardPinnedOrder,
   evaluateDashboardRuleSuggestion,
   createDashboardAutoAssignRule,
 };

@@ -487,6 +487,35 @@ export async function setCardOrder(
 }
 
 /**
+ * Persists the pinned-group order. Dragging two pinned cards past each other
+ * must update the pin sequence itself — the card order never outranks it.
+ */
+export async function setPinnedOrder(
+  keys: readonly string[],
+): Promise<readonly string[]> {
+  try {
+    const layout = await getCustomGroupLayout();
+    const current = layout.pinned ?? [];
+    const kept = keys.filter((key) => current.includes(key));
+    // Keep pinned keys the drag did not involve, appended in their old order.
+    const next = normalizePinned([
+      ...kept,
+      ...current.filter((key) => !kept.includes(key)),
+    ]);
+    await writeLayout({
+      groups: layout.groups,
+      assignments: layout.assignments,
+      pinned: next,
+      rules: layout.rules,
+      cardOrder: layout.cardOrder,
+    });
+    return next;
+  } catch (error: unknown) {
+    throw normalizeError(error, 'CUSTOM_GROUP_PIN_ORDER_FAILED');
+  }
+}
+
+/**
  * Records one manual drag as a learning hint in local storage and reports
  * whether an auto rule should be suggested for this domain-to-group pair.
  */
@@ -590,5 +619,6 @@ export const customGroupService = {
   normalizeCustomGroupLayout,
   renameCustomGroup,
   setCardOrder,
+  setPinnedOrder,
   toggleGroupPin,
 };

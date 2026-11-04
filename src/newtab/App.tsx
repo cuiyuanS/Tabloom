@@ -826,12 +826,35 @@ export function App(): React.JSX.Element {
   const handleCardDrop = useCallback(
     (draggedKey: string, target: DashboardGroup, before: boolean): void => {
       setDraggingCardKey(null);
-      const order = snapshot.groups.map((group) => group.key);
-      const from = order.indexOf(draggedKey);
-      const to = order.indexOf(target.key);
+      const from = snapshot.groups.findIndex(
+        (group) => group.key === draggedKey,
+      );
+      const to = snapshot.groups.findIndex((group) => group.key === target.key);
       if (from === -1 || to === -1 || from === to) {
         return;
       }
+
+      // Two pinned cards: reorder the pin sequence itself, the card order
+      // never outranks it.
+      const draggedPinned = snapshot.pinnedGroups.includes(draggedKey);
+      const targetPinned = snapshot.pinnedGroups.includes(target.key);
+      if (draggedPinned && targetPinned) {
+        const pinned = [...snapshot.pinnedGroups];
+        const pinnedFrom = pinned.indexOf(draggedKey);
+        pinned.splice(pinnedFrom, 1);
+        const pinnedTo = pinned.indexOf(target.key);
+        pinned.splice(pinnedTo + (before ? 0 : 1), 0, draggedKey);
+        void runAction(
+          `pin-order-${draggedKey}`,
+          async () => {
+            await newTabService.setDashboardPinnedOrder(pinned);
+          },
+          null,
+        );
+        return;
+      }
+
+      const order = snapshot.groups.map((group) => group.key);
       order.splice(from, 1);
       const insertAt = order.indexOf(target.key) + (before ? 0 : 1);
       order.splice(insertAt, 0, draggedKey);
@@ -843,7 +866,7 @@ export function App(): React.JSX.Element {
         null,
       );
     },
-    [runAction, snapshot.groups],
+    [runAction, snapshot.groups, snapshot.pinnedGroups],
   );
 
   const handleDropSave = useCallback(
@@ -1422,7 +1445,7 @@ export function App(): React.JSX.Element {
           language={language}
           busy={busy !== null}
           onClose={() => setSessionsOpen(false)}
-          onSessionsChanged={() => undefined}
+          onSessionsChanged={() => void load(false)}
           onToast={(message: string) =>
             setToast({ id: Date.now(), message, tone: 'success' })
           }
@@ -1601,8 +1624,8 @@ function SessionsModal({
         <button
           className="quick-links-close"
           type="button"
-          title={copy.openSettings}
-          aria-label={copy.openSettings}
+          title={copy.clipboard.cancelNote}
+          aria-label={copy.clipboard.cancelNote}
           onClick={onClose}
         >
           <X />
@@ -1666,6 +1689,7 @@ function SessionsModal({
                     void newTabService
                       .restoreDashboardSession(session.id)
                       .then((count) => {
+                        onSessionsChanged();
                         onClose();
                         onToast(copy.sessionRestored(count));
                       })
