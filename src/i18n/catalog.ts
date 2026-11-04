@@ -166,6 +166,30 @@ export function createMessages(catalog: MessageCatalog): Messages {
       unpinGroup: (title: string) =>
         interpolate(catalog.newTab.unpinGroup, { title }),
       windowN: (n: number) => interpolate(catalog.newTab.windowN, { n }),
+      exportGroupToBookmarks: (title: string) =>
+        interpolate(catalog.newTab.exportGroupToBookmarks, { title }),
+      groupExportedToBookmarks: (count: number) =>
+        interpolate(catalog.newTab.groupExportedToBookmarks, { count }),
+      matchingTabsCount: (count: number) =>
+        interpolate(catalog.newTab.matchingTabsCount, { count }),
+      savedAgeShort: (days: number) =>
+        interpolate(catalog.newTab.savedAgeShort, { days }),
+      archiveStaleItems: (count: number) =>
+        interpolate(catalog.newTab.archiveStaleItems, { count }),
+      staleArchived: (count: number) =>
+        interpolate(catalog.newTab.staleArchived, { count }),
+      sessionRestored: (count: number) =>
+        interpolate(catalog.newTab.sessionRestored, { count }),
+      restoreSession: (name: string) =>
+        interpolate(catalog.newTab.restoreSession, { name }),
+      deleteSession: (name: string) =>
+        interpolate(catalog.newTab.deleteSession, { name }),
+      ruleSuggested: (count: number) =>
+        interpolate(catalog.newTab.ruleSuggested, { count }),
+      todayClosed: (count: number) =>
+        interpolate(catalog.newTab.todayClosed, { count }),
+      todaySaved: (count: number) =>
+        interpolate(catalog.newTab.todaySaved, { count }),
       clipboard: newTabClipboard,
     },
     options: {
