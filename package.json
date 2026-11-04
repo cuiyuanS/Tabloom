@@ -21,7 +21,9 @@
     "store:capture": "node scripts/capture-store-screenshots.mjs",
     "store:render": "node scripts/render-store-assets.mjs",
     "store:assets": "npm run store:capture && npm run store:render",
-    "release:validate": "node scripts/validate-release.mjs"
+    "release:validate": "node scripts/validate-release.mjs",
+    "release:pack": "node scripts/pack-release.mjs",
+    "release": "npm run release:pack && npm run release:validate"
   },
   "dependencies": {
     "@radix-ui/react-switch": "^1.1.3",

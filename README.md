@@ -69,7 +69,7 @@ https://github.com/cuiyuanS/Tabloom
 6. 选择刚才解压得到、内部直接包含 `manifest.json` 的文件夹。
 7. 打开一个新标签页，即可看到页序。
 
-> 发布者需要把 `npm run build` 生成的 `dist` 文件夹打包并上传到 GitHub Release。
+> 发布已自动化：把 `public/manifest.json` 的版本号更新后，本地运行 `npm run release`（构建、打包 zip 到生产目录并全量校验）；再推送标签 `git tag v版本号 && git push origin v版本号`，GitHub Actions 会自动构建、校验并发布带 zip 与 SHA256 的 GitHub Release。
 
 ### 从源码手动安装
 
@@ -181,7 +181,7 @@ This method does not require Node.js or npm.
 6. Select the extracted folder that directly contains `manifest.json`.
 7. Open a new tab to start using Tabloom.
 
-> Maintainers must package the `dist` folder produced by `npm run build` and attach it to the GitHub Release.
+> Releases are automated: bump the version in `public/manifest.json`, run `npm run release` locally (builds, packs the zip into the production folder, and runs the full validation), then push a tag `git tag vX.Y.Z && git push origin vX.Y.Z` — GitHub Actions builds, validates, and publishes the GitHub Release with the zip and its SHA256.
 
 ### Manual setup from source
 
