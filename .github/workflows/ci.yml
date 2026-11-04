@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Generate icons
+        run: npm run generate:icons
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Validate locales
+        run: npm run i18n:validate
+      - name: Install zip for release validation
+        run: sudo apt-get update && sudo apt-get install -y zip
+      - name: Build
+        run: npm run build
+      - name: Test
+        run: npm test
