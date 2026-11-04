@@ -6,6 +6,7 @@ import {
   getGroupIdentity,
   groupDashboardTabs,
   shouldReloadNewTabSnapshot,
+  splitHighlight,
 } from './newTabLogic';
 import type { DashboardTab, SavedTab } from './types';
 
@@ -214,6 +215,88 @@ describe('drag-and-drop group layout', () => {
       'small.test',
       'big.test',
       'other.test',
+    ]);
+  });
+});
+
+describe('auto rules and card order', () => {
+  it('applies a valid auto rule for the natural domain', () => {
+    const layout = {
+      groups: [{ id: 'work', title: 'Work' }],
+      assignments: {},
+      rules: { 'example.com': 'custom:work' },
+    };
+    const groups = groupDashboardTabs(
+      [tab(1, 'https://example.com/a')],
+      layout,
+    );
+    expect(groups[0]?.key).toBe('custom:work');
+  });
+
+  it('ignores rules that point at missing custom groups', () => {
+    const layout = {
+      groups: [],
+      assignments: {},
+      rules: { 'example.com': 'custom:gone' },
+    };
+    const groups = groupDashboardTabs(
+      [tab(1, 'https://example.com/a')],
+      layout,
+    );
+    expect(groups[0]?.key).toBe('example.com');
+  });
+
+  it('lets explicit assignments win over auto rules', () => {
+    const layout = {
+      groups: [{ id: 'work', title: 'Work' }],
+      assignments: { 'https://example.com/a': 'other.test' },
+      rules: { 'example.com': 'custom:work' },
+    };
+    const groups = groupDashboardTabs(
+      [tab(1, 'https://example.com/a'), tab(2, 'https://other.test/x')],
+      layout,
+    );
+    const other = groups.find((group) => group.key === 'other.test');
+    expect(other?.tabs.map((entry) => entry.id)).toEqual([1, 2]);
+  });
+
+  it('orders cards by cardOrder after pinned groups', () => {
+    const layout = {
+      groups: [],
+      assignments: {},
+      cardOrder: ['zeta.test', 'alpha.test'],
+    };
+    const groups = groupDashboardTabs(
+      [
+        tab(1, 'https://alpha.test/1'),
+        tab(2, 'https://zeta.test/1'),
+        tab(3, 'https://middle.test/1'),
+      ],
+      layout,
+    );
+    expect(groups.map((group) => group.key)).toEqual([
+      'zeta.test',
+      'alpha.test',
+      'middle.test',
+    ]);
+  });
+});
+
+describe('search highlighting', () => {
+  it('splits matched substrings case-insensitively', () => {
+    expect(splitHighlight('GitHub Docs', 'hub')).toEqual([
+      { text: 'Git', match: false },
+      { text: 'Hub', match: true },
+      { text: ' Docs', match: false },
+    ]);
+  });
+
+  it('returns one plain segment when nothing matches', () => {
+    expect(splitHighlight('Docs', 'zzz')).toEqual([
+      { text: 'Docs', match: false },
+    ]);
+    expect(splitHighlight('Docs', '   ')).toEqual([
+      { text: 'Docs', match: false },
     ]);
   });
 });

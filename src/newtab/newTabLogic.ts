@@ -144,9 +144,14 @@ export function groupDashboardTabs(
   const pinnedOrder = new Map(
     (layout.pinned ?? []).map((key, index) => [key, index]),
   );
-  const UNPINNED_RANK = Number.MAX_SAFE_INTEGER;
+  const cardOrderMap = new Map(
+    (layout.cardOrder ?? []).map((key, index) => [key, index]),
+  );
+  const UNRANKED = Number.MAX_SAFE_INTEGER;
   const pinRank = (group: DashboardGroup): number =>
-    pinnedOrder.get(group.key) ?? UNPINNED_RANK;
+    pinnedOrder.get(group.key) ?? UNRANKED;
+  const orderRank = (group: DashboardGroup): number =>
+    cardOrderMap.get(group.key) ?? UNRANKED;
 
   return [...grouped.values()]
     .map((group) => ({
@@ -157,6 +162,9 @@ export function groupDashboardTabs(
       const leftRank = pinRank(left);
       const rightRank = pinRank(right);
       if (leftRank !== rightRank) return leftRank - rightRank;
+      const leftOrder = orderRank(left);
+      const rightOrder = orderRank(right);
+      if (leftOrder !== rightOrder) return leftOrder - rightOrder;
       return (
         right.tabs.length - left.tabs.length ||
         left.title.localeCompare(right.title)
@@ -174,7 +182,8 @@ function resolveTabGroup(
     return null;
   }
 
-  const targetKey = layout.assignments[url];
+  const targetKey =
+    layout.assignments[url] ?? identityRules(layout, identity.key);
   if (targetKey === undefined || targetKey === identity.key) {
     return identity;
   }
@@ -194,6 +203,53 @@ function resolveTabGroup(
   }
 
   return getGroupIdentityForKey(targetKey);
+}
+
+/** Returns the auto rule for a natural domain key, validated for freshness. */
+function identityRules(
+  layout: CustomGroupLayout,
+  naturalKey: string,
+): string | undefined {
+  const target = layout.rules?.[naturalKey];
+  if (target === undefined || target === naturalKey) {
+    return undefined;
+  }
+  if (isCustomGroupKey(target)) {
+    const exists = layout.groups.some(
+      (group) => `${CUSTOM_GROUP_KEY_PREFIX}${group.id}` === target,
+    );
+    if (!exists) return undefined;
+  }
+  return target;
+}
+
+/**
+ * Splits text into segments for search highlighting: each element is either
+ * matched text or plain text, in order. Empty queries return one plain chunk.
+ */
+export function splitHighlight(
+  text: string,
+  query: string,
+): { text: string; match: boolean }[] {
+  const normalized = query.trim().toLowerCase();
+  if (normalized.length === 0 || !text.toLowerCase().includes(normalized)) {
+    return [{ text, match: false }];
+  }
+  const segments: { text: string; match: boolean }[] = [];
+  let cursor = 0;
+  let index = text.toLowerCase().indexOf(normalized);
+  while (index >= 0) {
+    if (index > cursor) {
+      segments.push({ text: text.slice(cursor, index), match: false });
+    }
+    segments.push({ text: text.slice(index, index + normalized.length), match: true });
+    cursor = index + normalized.length;
+    index = text.toLowerCase().indexOf(normalized, cursor);
+  }
+  if (cursor < text.length) {
+    segments.push({ text: text.slice(cursor), match: false });
+  }
+  return segments;
 }
 
 /** Counts the number of redundant tabs when URLs must match exactly. */

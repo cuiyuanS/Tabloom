@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import { SYNC_TOTAL_BYTE_BUDGET } from '../constants';
+import type { SavedTab } from './types';
 import {
   getSavedTabStorageKey,
   hasSameSavedTabIds,
   isSavedTabStorageKey,
+  isStaleSavedTab,
   normalizeSavedTab,
   normalizeSavedTabs,
+  savedAgeDays,
 } from './savedTabLogic';
 
 function savedTab(id: string, overrides: Record<string, unknown> = {}) {
@@ -96,5 +99,19 @@ describe('saved tab normalization', () => {
 
     expect(hasSameSavedTabIds([first, second], [second, first])).toBe(true);
     expect(hasSameSavedTabIds([first, second], [first])).toBe(false);
+  });
+});
+
+describe('saved item freshness', () => {
+  it('computes whole-day ages and staleness', () => {
+    const now = Date.parse('2026-11-04T12:00:00.000Z');
+    const fresh = '2026-11-03T00:00:00.000Z';
+    const old = '2026-10-01T00:00:00.000Z';
+
+    expect(savedAgeDays(fresh, now)).toBe(1);
+    expect(savedAgeDays(old, now)).toBe(34);
+    expect(isStaleSavedTab({ savedAt: fresh } as SavedTab, now)).toBe(false);
+    expect(isStaleSavedTab({ savedAt: old } as SavedTab, now)).toBe(true);
+    expect(savedAgeDays('not-a-date', now)).toBe(0);
   });
 });

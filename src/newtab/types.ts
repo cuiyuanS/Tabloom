@@ -1,4 +1,4 @@
-import type { QuickLink } from '../types';
+import type { DailyStats, QuickLink } from '../types';
 
 export interface DashboardTab {
   id: number;
@@ -36,6 +36,8 @@ export interface NewTabSnapshot {
   quickLinks: QuickLink[];
   /** Group keys pinned to the top of the dashboard, in pin order. */
   pinnedGroups: readonly string[];
+  /** Today's dashboard counters for the metrics rail. */
+  todayStats: DailyStats;
 }
 
 export type SavedTabView = 'queue' | 'archive';

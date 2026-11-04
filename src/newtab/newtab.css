@@ -72,6 +72,81 @@ button:disabled {
     350px;
   min-height: 100vh;
 }
+.command-center.focus-mode {
+  grid-template: 66px minmax(calc(100vh - 66px), auto) / minmax(0, 1fr);
+}
+.command-center.focus-mode .metrics-rail,
+.command-center.focus-mode .dashboard-side {
+  display: none;
+}
+.icon-button.active {
+  color: var(--teal) !important;
+}
+.tab-row mark {
+  padding: 0 1px;
+  border-radius: 2px;
+  background: var(--teal-soft);
+  color: var(--teal);
+  font-weight: 700;
+}
+.saved-age {
+  margin-left: 6px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--surface-hover);
+  color: var(--muted);
+  font-size: 8px;
+}
+.saved-age.stale {
+  color: var(--coral);
+  background: var(--coral-soft);
+}
+.saved-row.stale .saved-main span {
+  color: var(--faint);
+}
+.saved-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.saved-toolbar .saved-search {
+  flex: 1;
+}
+.saved-stale-button {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border: 1px solid var(--coral);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--coral);
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.saved-stale-button:hover:not(:disabled) {
+  background: var(--coral-soft);
+}
+.quick-link-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  object-fit: contain;
+  background: var(--surface-raised);
+}
+.session-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.session-name {
+  overflow: hidden;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.session-meta {
+  color: var(--faint);
+  font-size: 9px;
+}
 
 .command-header {
   position: sticky;

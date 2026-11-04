@@ -1,4 +1,4 @@
-import { SYNC_TOTAL_BYTE_BUDGET } from '../constants';
+import { SAVED_STALE_DAYS, SYNC_TOTAL_BYTE_BUDGET } from '../constants';
 import type { SavedTab } from './types';
 
 export const SAVED_TAB_LIMIT = 50;
@@ -7,6 +7,11 @@ export const SAVED_TAB_TITLE_LIMIT = 500;
 export const SAVED_TAB_URL_LIMIT = 2048;
 export const LEGACY_SAVED_TAB_STORAGE_KEY = 'smartTabGroups.savedTabs.v1';
 export const SAVED_TAB_RECORD_PREFIX = 'smartTabGroups.savedTabs.v2.';
+/** Whole days after which a queue item counts as stale ("read it or drop it"). */
+export const SAVED_STALE_THRESHOLD_DAYS = SAVED_STALE_DAYS;
+/** Ages at or above this many days get a visible badge. */
+export const SAVED_AGE_BADGE_DAYS = 7;
+const DAY_MS = 86_400_000;
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -112,4 +117,19 @@ export function hasSameSavedTabIds(
 /** Validates a URL before opening a synchronized saved item. */
 export function isSupportedSavedTabUrl(value: string): boolean {
   return isSupportedSavedUrl(value);
+}
+
+/** Returns whole days since a saved item was stored (never negative). */
+export function savedAgeDays(savedAt: string, now: number = Date.now()): number {
+  const timestamp = Date.parse(savedAt);
+  if (!Number.isFinite(timestamp)) return 0;
+  return Math.max(0, Math.floor((now - timestamp) / DAY_MS));
+}
+
+/** Returns whether a queue item has overstayed its welcome. */
+export function isStaleSavedTab(
+  tab: SavedTab,
+  now: number = Date.now(),
+): boolean {
+  return savedAgeDays(tab.savedAt, now) >= SAVED_STALE_THRESHOLD_DAYS;
 }

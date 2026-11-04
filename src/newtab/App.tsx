@@ -1,6 +1,7 @@
 import {
   Archive,
   ArrowUpRight,
+  BookmarkPlus,
   Check,
   ChevronDown,
   ChevronUp,
@@ -10,8 +11,10 @@ import {
   Command,
   CopyMinus,
   ExternalLink,
+  Focus,
   Globe2,
   Github,
+  History,
   LoaderCircle,
   Link2,
   Merge,
@@ -40,12 +43,18 @@ import {
 } from '../clipboard/clipboardActions';
 import { downloadClipboardExport } from '../clipboard/downloadClipboardExport';
 import { normalizeClipboardRecords } from '../clipboard/clipboardLogic';
-import { STORAGE_KEYS } from '../constants';
+import {
+  SAVED_AGE_BADGE_DAYS,
+  SAVED_STALE_THRESHOLD_DAYS,
+  isStaleSavedTab,
+  savedAgeDays,
+} from './savedTabLogic';
+import { SUGGEST_RULE_THRESHOLD, STORAGE_KEYS } from '../constants';
 import { useLanguage } from '../hooks/useLanguage';
 import { useTheme } from '../hooks/useTheme';
 import { getLocalizedGroupDomain, getLocalizedGroupTitle } from '../i18n';
 import type { AppLanguage, NewTabMessages } from '../i18n';
-import { isCustomGroupKey } from './newTabLogic';
+import { getGroupIdentity, isCustomGroupKey, splitHighlight } from './newTabLogic';
 import { searchCommandPalette } from './paletteLogic';
 import type { PaletteResult } from './paletteLogic';
 import { newTabService } from '../services/newTabService';
@@ -54,6 +63,8 @@ import {
   mirrorTabAssignments,
   mirrorUngroup,
 } from '../services/nativeGroupMirrorService';
+import { getNamedSessions } from '../services/sessionService';
+import { bumpTodayStats } from '../services/statsService';
 import { getSettings, normalizeSettings } from '../services/storageService';
 import {
   deleteClipboardHistoryRecord,
@@ -74,7 +85,7 @@ import type {
   SavedTab,
   SavedTabView,
 } from './types';
-import type { QuickLink } from '../types';
+import type { NamedSession, QuickLink } from '../types';
 import { ClipboardPanel } from './ClipboardPanel';
 
 const INITIAL_SNAPSHOT: NewTabSnapshot = {
@@ -85,6 +96,7 @@ const INITIAL_SNAPSHOT: NewTabSnapshot = {
   savedTabs: [],
   quickLinks: [],
   pinnedGroups: [],
+  todayStats: { day: '', closed: 0, saved: 0, opened: 0 },
 };
 
 interface ToastState {
@@ -100,7 +112,9 @@ interface DomainCardProps {
   language: AppLanguage;
   expanded: boolean;
   busy: string | null;
+  query: string;
   draggingTab: DashboardTab | null;
+  draggingCardKey: string | null;
   selectedTabIds: ReadonlySet<number>;
   allGroups: readonly DashboardGroup[];
   pinned: boolean;
@@ -120,6 +134,14 @@ interface DomainCardProps {
   onDisbandGroup: (group: DashboardGroup) => void;
   onTogglePin: (group: DashboardGroup) => void;
   onCreateGroupWithTab: (tab: DashboardTab) => void;
+  onExportBookmarks: (group: DashboardGroup) => void;
+  onCardDragStart: (group: DashboardGroup) => void;
+  onCardDragEnd: () => void;
+  onCardDrop: (
+    draggedKey: string,
+    target: DashboardGroup,
+    before: boolean,
+  ) => void;
 }
 
 interface SavedPanelProps {
@@ -133,6 +155,7 @@ interface SavedPanelProps {
   onOpen: (tab: SavedTab) => void;
   onDelete: (tab: SavedTab) => void;
   onDropSave: (tab: DashboardTab) => void;
+  onArchiveStale: (ids: readonly string[]) => void;
 }
 
 /** Renders the cross-window tab command center. */
@@ -163,6 +186,15 @@ export function App(): React.JSX.Element {
   const [windowFilter, setWindowFilter] = useState<number | 'all'>('all');
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [renameGroupKey, setRenameGroupKey] = useState<string | null>(null);
+  const [sessionsOpen, setSessionsOpen] = useState(false);
+  const [draggingCardKey, setDraggingCardKey] = useState<string | null>(null);
+  const [focusMode, setFocusMode] = useState(() => {
+    try {
+      return window.localStorage.getItem('tabloom.focusMode') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [clipboardEnabled, setClipboardEnabled] = useState(true);
   const [clipboardRecords, setClipboardRecords] = useState<ClipboardRecord[]>(
     [],
@@ -486,7 +518,8 @@ export function App(): React.JSX.Element {
     if (toast === null) {
       return undefined;
     }
-    const timer = window.setTimeout(() => setToast(null), 2800);
+    // Actions (like undo) need a longer window to be clickable.
+    const timer = window.setTimeout(() => setToast(null), toast.action ? 6000 : 2800);
     return () => window.clearTimeout(timer);
   }, [toast]);
 
@@ -545,19 +578,40 @@ export function App(): React.JSX.Element {
       });
   }, [language, query, snapshot.groups, windowFilter]);
 
+  const matchingTabCount = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
+    if (normalized.length === 0) return snapshot.tabs.length;
+    return visibleGroups.reduce(
+      (total, group) =>
+        total +
+        group.tabs.filter(
+          (tab) =>
+            tab.title.toLowerCase().includes(normalized) ||
+            tab.url.toLowerCase().includes(normalized),
+        ).length,
+      0,
+    );
+  }, [query, snapshot.tabs.length, visibleGroups]);
+
   const runAction = useCallback(
     async (
       key: string,
       action: () => Promise<void>,
-      success: string,
+      success: string | null,
       failure = copy.actionError,
+      toastAction?: { label: string; onAction: () => void },
     ): Promise<boolean> => {
       setBusy(key);
       try {
         await action();
         const refreshed = await load(false);
-        if (refreshed) {
-          setToast({ id: Date.now(), message: success, tone: 'success' });
+        if (refreshed && success !== null) {
+          setToast({
+            id: Date.now(),
+            message: success,
+            tone: 'success',
+            action: toastAction,
+          });
         }
         return true;
       } catch {
@@ -573,6 +627,18 @@ export function App(): React.JSX.Element {
     },
     [copy.actionError, load],
   );
+
+  const undoAction = (
+    closed: readonly { url: string; windowId: number }[],
+  ): { label: string; onAction: () => void } => ({
+    label: copyRef.current.undo,
+    onAction: () => {
+      void newTabService
+        .reopenClosedTabs(closed)
+        .then(() => load(false))
+        .catch(() => undefined);
+    },
+  });
 
   const handleDropTab = useCallback(
     (tab: DashboardTab, target: DashboardGroup): void => {
@@ -592,16 +658,63 @@ export function App(): React.JSX.Element {
         target.title,
         language,
       );
+      let removedRule = false;
       void runAction(
         `assign-${target.key}-${movers.length}`,
         async () => {
           for (const mover of movers) {
-            await newTabService.assignDashboardTabToGroup(mover.url, target.key);
+            const result = await newTabService.assignDashboardTabToGroup(
+              mover.url,
+              target.key,
+            );
+            if (result.ruleRemoved) removedRule = true;
           }
           await mirrorTabAssignments(movers, targetTitle);
         },
         copyRef.current.tabMovedToGroup(targetTitle),
-      );
+      ).then((succeeded) => {
+        if (!succeeded) return;
+        if (removedRule) {
+          setToast({
+            id: Date.now(),
+            message: copyRef.current.ruleRemoved,
+            tone: 'success',
+          });
+          return;
+        }
+        // Learn from repeated single-tab drags and offer an auto rule once.
+        if (movers.length !== 1) return;
+        const firstMover = movers[0];
+        if (firstMover === undefined) return;
+        const sourceKey = getGroupIdentity(firstMover.url)?.key;
+        if (sourceKey === undefined || sourceKey === target.key) return;
+        void newTabService
+          .evaluateDashboardRuleSuggestion(sourceKey, target.key)
+          .then(({ suggest }) => {
+            if (!suggest) return;
+            setToast({
+              id: Date.now(),
+              message: copyRef.current.ruleSuggested(SUGGEST_RULE_THRESHOLD),
+              tone: 'success',
+              action: {
+                label: copyRef.current.createRule,
+                onAction: () => {
+                  void newTabService
+                    .createDashboardAutoAssignRule(sourceKey, target.key)
+                    .then(() => {
+                      setToast({
+                        id: Date.now(),
+                        message: copyRef.current.ruleCreated,
+                        tone: 'success',
+                      });
+                    })
+                    .catch(() => undefined);
+                },
+              },
+            });
+          })
+          .catch(() => undefined);
+      });
       setSelectedTabIds(new Set());
     },
     [language, runAction, selectedTabIds, snapshot.tabs],
@@ -675,6 +788,64 @@ export function App(): React.JSX.Element {
     [language, runAction, snapshot.pinnedGroups],
   );
 
+  const handleExportBookmarks = useCallback(
+    (group: DashboardGroup): void => {
+      const title = getLocalizedGroupTitle(group.key, group.title, language);
+      void runAction(
+        `export-${group.key}`,
+        async () => {
+          const created = await newTabService.exportGroupToBookmarks(
+            title,
+            group.tabs,
+          );
+          if (created === 0) {
+            throw new Error('No bookmarkable tabs in this group.');
+          }
+        },
+        copyRef.current.groupExportedToBookmarks(group.tabs.length),
+      );
+    },
+    [language, runAction],
+  );
+
+  const handleArchiveStale = useCallback(
+    (ids: readonly string[]): void => {
+      void runAction(
+        'archive-stale',
+        async () => {
+          for (const id of ids) {
+            await newTabService.setSavedTabCompleted(id, true);
+          }
+        },
+        copyRef.current.staleArchived(ids.length),
+      );
+    },
+    [runAction],
+  );
+
+  const handleCardDrop = useCallback(
+    (draggedKey: string, target: DashboardGroup, before: boolean): void => {
+      setDraggingCardKey(null);
+      const order = snapshot.groups.map((group) => group.key);
+      const from = order.indexOf(draggedKey);
+      const to = order.indexOf(target.key);
+      if (from === -1 || to === -1 || from === to) {
+        return;
+      }
+      order.splice(from, 1);
+      const insertAt = order.indexOf(target.key) + (before ? 0 : 1);
+      order.splice(insertAt, 0, draggedKey);
+      void runAction(
+        `order-${draggedKey}`,
+        async () => {
+          await newTabService.setDashboardCardOrder(order);
+        },
+        null,
+      );
+    },
+    [runAction, snapshot.groups],
+  );
+
   const handleDropSave = useCallback(
     (tab: DashboardTab): void => {
       setDraggingTab(null);
@@ -688,6 +859,7 @@ export function App(): React.JSX.Element {
           for (const candidate of saving) {
             await newTabService.saveTabForLater(candidate);
           }
+          await bumpTodayStats({ saved: saving.length });
         },
         copyRef.current.savedForLater,
       );
@@ -704,6 +876,18 @@ export function App(): React.JSX.Element {
     });
   }, []);
 
+  const toggleFocusMode = useCallback((): void => {
+    setFocusMode((current) => {
+      const next = !current;
+      try {
+        window.localStorage.setItem('tabloom.focusMode', next ? '1' : '0');
+      } catch {
+        // Private mode may block storage; the toggle still works per render.
+      }
+      return next;
+    });
+  }, []);
+
   const date = useMemo(
     () =>
       new Intl.DateTimeFormat(language, {
@@ -715,7 +899,7 @@ export function App(): React.JSX.Element {
   );
 
   return (
-    <main className="command-center">
+    <main className={`command-center${focusMode ? ' focus-mode' : ''}`}>
       <header className="command-header">
         <div className="wordmark" aria-label={copy.appName}>
           <span className="wordmark-glyph">
@@ -759,6 +943,16 @@ export function App(): React.JSX.Element {
         </label>
         <div className="header-meta">
           <span>{date}</span>
+          <button
+            className={`icon-button${focusMode ? ' active' : ''}`}
+            type="button"
+            title={copy.focusMode}
+            aria-label={copy.focusMode}
+            aria-pressed={focusMode}
+            onClick={toggleFocusMode}
+          >
+            <Focus />
+          </button>
           <button
             className="icon-button"
             type="button"
@@ -833,6 +1027,13 @@ export function App(): React.JSX.Element {
             <dt>{copy.saved}</dt>
             <dd>{activeSavedCount}</dd>
           </div>
+          <div>
+            <dt>{copy.statsToday}</dt>
+            <dd>
+              {copy.todayClosed(snapshot.todayStats.closed)} ·{' '}
+              {copy.todaySaved(snapshot.todayStats.saved)}
+            </dd>
+          </div>
         </dl>
         <div className="rail-actions">
           {windowIds.length > 1 ? (
@@ -853,18 +1054,42 @@ export function App(): React.JSX.Element {
               <Merge /> {copy.mergeWindows}
             </button>
           ) : null}
+          <button
+            className="rail-action"
+            type="button"
+            disabled={busy !== null}
+            onClick={() => setSessionsOpen(true)}
+          >
+            <History /> {copy.sessionsTitle}
+          </button>
           {snapshot.duplicateCount > 0 ? (
             <button
               className="rail-action accent"
               type="button"
               disabled={busy !== null}
               onClick={() => {
+                const closedHolder: {
+                  url: string;
+                  windowId: number;
+                }[] = [];
                 void runAction(
                   'duplicates',
                   async () => {
-                    await newTabService.closeExactDuplicates();
+                    const result = await newTabService.closeExactDuplicates();
+                    closedHolder.push(...result.closed);
+                    await bumpTodayStats({ closed: result.count });
                   },
                   copy.exactDuplicatesClosed,
+                  undefined,
+                  {
+                    label: copyRef.current.undo,
+                    onAction: () => {
+                      void newTabService
+                        .reopenClosedTabs(closedHolder)
+                        .then(() => load(false))
+                        .catch(() => undefined);
+                    },
+                  },
                 );
               }}
             >
@@ -927,6 +1152,9 @@ export function App(): React.JSX.Element {
             ) : null}
             <span className="result-count">
               {visibleGroups.length} / {snapshot.groups.length}
+              {query.trim().length > 0
+                ? ` · ${copy.matchingTabsCount(matchingTabCount)}`
+                : ''}
             </span>
           </div>
         </div>
@@ -957,7 +1185,9 @@ export function App(): React.JSX.Element {
                 language={language}
                 expanded={expandedGroups.has(group.key)}
                 busy={busy}
+                query={query}
                 draggingTab={draggingTab}
+                draggingCardKey={draggingCardKey}
                 selectedTabIds={selectedTabIds}
                 allGroups={visibleGroups}
                 pinned={snapshot.pinnedGroups.includes(group.key)}
@@ -979,13 +1209,17 @@ export function App(): React.JSX.Element {
                 }}
                 onToggleSelect={handleToggleSelect}
                 onClose={(tab) => {
+                  void bumpTodayStats({ closed: 1 });
                   void runAction(
                     `close-${tab.id}`,
                     () => newTabService.closeDashboardTabs([tab.id]),
                     copy.tabClosed,
+                    undefined,
+                    undoAction([{ url: tab.url, windowId: tab.windowId }]),
                   );
                 }}
                 onSave={(tab) => {
+                  void bumpTodayStats({ saved: 1 });
                   void runAction(
                     `save-${tab.id}`,
                     () => newTabService.saveTabForLater(tab),
@@ -993,6 +1227,7 @@ export function App(): React.JSX.Element {
                   );
                 }}
                 onCloseGroup={(selected) => {
+                  void bumpTodayStats({ closed: selected.tabs.length });
                   void runAction(
                     `group-${selected.key}`,
                     () =>
@@ -1000,13 +1235,28 @@ export function App(): React.JSX.Element {
                         selected.tabs.map((tab) => tab.id),
                       ),
                     copy.tabsClosed(selected.tabs.length),
+                    undefined,
+                    undoAction(
+                      selected.tabs.map(({ url, windowId }) => ({
+                        url,
+                        windowId,
+                      })),
+                    ),
                   );
                 }}
                 onDeduplicate={(selected) => {
+                  const closedHolder: {
+                    url: string;
+                    windowId: number;
+                  }[] = [];
                   void runAction(
                     `dedupe-${selected.key}`,
                     async () => {
-                      await newTabService.closeGroupDuplicates(selected.tabs);
+                      const result = await newTabService.closeGroupDuplicates(
+                        selected.tabs,
+                      );
+                      closedHolder.push(...result.closed);
+                      await bumpTodayStats({ closed: result.count });
                     },
                     copy.groupDuplicatesClosed(
                       getLocalizedGroupTitle(
@@ -1015,6 +1265,16 @@ export function App(): React.JSX.Element {
                         language,
                       ),
                     ),
+                    undefined,
+                    {
+                      label: copyRef.current.undo,
+                      onAction: () => {
+                        void newTabService
+                          .reopenClosedTabs(closedHolder)
+                          .then(() => load(false))
+                          .catch(() => undefined);
+                      },
+                    },
                   );
                 }}
                 onDragStartTab={(tab) => setDraggingTab(tab)}
@@ -1025,6 +1285,10 @@ export function App(): React.JSX.Element {
                 onDisbandGroup={handleDisbandGroup}
                 onTogglePin={handleTogglePin}
                 onCreateGroupWithTab={handleCreateGroupDrop}
+                onExportBookmarks={handleExportBookmarks}
+                onCardDragStart={(selected) => setDraggingCardKey(selected.key)}
+                onCardDragEnd={() => setDraggingCardKey(null)}
+                onCardDrop={handleCardDrop}
               />
             ))}
             <NewGroupDrop
@@ -1063,6 +1327,7 @@ export function App(): React.JSX.Element {
           busy={busy}
           draggingTab={draggingTab}
           onDropSave={handleDropSave}
+          onArchiveStale={handleArchiveStale}
           onComplete={(tab) => {
             void runAction(
               `complete-${tab.id}`,
@@ -1151,6 +1416,18 @@ export function App(): React.JSX.Element {
           }}
         />
       ) : null}
+      {sessionsOpen ? (
+        <SessionsModal
+          copy={copy}
+          language={language}
+          busy={busy !== null}
+          onClose={() => setSessionsOpen(false)}
+          onSessionsChanged={() => undefined}
+          onToast={(message: string) =>
+            setToast({ id: Date.now(), message, tone: 'success' })
+          }
+        />
+      ) : null}
       {paletteOpen ? (
         <CommandPalette
           copy={copy}
@@ -1191,6 +1468,23 @@ interface QuickLaunchProps {
   onManage: () => void;
 }
 
+/** Shows the site favicon with the letter monogram as fallback. */
+function QuickLinkIcon({ url, title }: { url: string; title: string }): React.JSX.Element {
+  const [iconFailed, setIconFailed] = useState(false);
+  if (iconFailed) {
+    return <span aria-hidden="true">{title.slice(0, 1).toUpperCase()}</span>;
+  }
+  return (
+    <img
+      className="quick-link-icon"
+      src={`chrome://favicon2/?size=32&scale_factor=1&page_url=${encodeURIComponent(url)}`}
+      alt=""
+      aria-hidden="true"
+      onError={() => setIconFailed(true)}
+    />
+  );
+}
+
 function QuickLaunch({
   copy,
   links,
@@ -1209,9 +1503,7 @@ function QuickLaunch({
             key={link.id}
             onClick={() => onOpen(link)}
           >
-            <span aria-hidden="true">
-              {link.title.slice(0, 1).toUpperCase()}
-            </span>
+            <QuickLinkIcon url={link.url} title={link.title} />
             <strong>{link.title}</strong>
           </button>
         ))}
@@ -1225,6 +1517,186 @@ function QuickLaunch({
           <Plus />
         </button>
       </div>
+    </div>
+  );
+}
+
+interface SessionsModalProps {
+  copy: NewTabMessages;
+  language: AppLanguage;
+  busy: boolean;
+  onClose: () => void;
+  onSessionsChanged: () => void;
+  onToast: (message: string) => void;
+}
+
+/** Named-session manager: snapshot every window, restore it later. */
+function SessionsModal({
+  copy,
+  language,
+  busy,
+  onClose,
+  onSessionsChanged,
+  onToast,
+}: SessionsModalProps): React.JSX.Element {
+  const [name, setName] = useState('');
+  const [sessions, setSessions] = useState<NamedSession[]>([]);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
+  useModalFocusTrap(backdropRef, dialogRef, onClose);
+
+  useEffect(() => {
+    let active = true;
+    getNamedSessions()
+      .then((loaded) => {
+        if (active) setSessions(loaded);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const refresh = (): void => {
+    getNamedSessions()
+      .then((loaded) => {
+        setSessions(loaded);
+        onSessionsChanged();
+      })
+      .catch(() => undefined);
+  };
+
+  const save = async (): Promise<void> => {
+    const fallback = new Intl.DateTimeFormat(language, {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date());
+    await newTabService.saveDashboardSession(
+      crypto.randomUUID(),
+      name.trim().length > 0 ? name : fallback,
+    );
+    setName('');
+    refresh();
+  };
+
+  return (
+    <div
+      ref={backdropRef}
+      className="quick-links-backdrop"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <section
+        ref={dialogRef}
+        className="quick-links-dialog sessions-dialog"
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="sessions-title"
+      >
+        <button
+          className="quick-links-close"
+          type="button"
+          title={copy.openSettings}
+          aria-label={copy.openSettings}
+          onClick={onClose}
+        >
+          <X />
+        </button>
+        <div className="quick-links-heading">
+          <span aria-hidden="true">
+            <History />
+          </span>
+          <div>
+            <h2 id="sessions-title">{copy.sessionsTitle}</h2>
+            <p>{copy.saveCurrentSession}</p>
+          </div>
+        </div>
+        <form
+          className="quick-link-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (busy) return;
+            void save()
+              .then(() => {
+                onToast(copy.sessionSaved);
+              })
+              .catch(() => undefined);
+          }}
+        >
+          <input
+            value={name}
+            placeholder={copy.sessionNamePlaceholder}
+            aria-label={copy.sessionNamePlaceholder}
+            onChange={(event) => setName(event.target.value)}
+          />
+          <button
+            type="submit"
+            title={copy.saveCurrentSession}
+            aria-label={copy.saveCurrentSession}
+            disabled={busy}
+          >
+            <Plus />
+          </button>
+        </form>
+        <div className="quick-link-list">
+          {sessions.length === 0 ? (
+            <p>{copy.noSessions}</p>
+          ) : (
+            sessions.map((session) => (
+              <div className="quick-link-row session-row" key={session.id}>
+                <span className="session-name">{session.name}</span>
+                <small className="session-meta">
+                  {formatSavedDate(session.savedAt, language)} ·{' '}
+                  {session.windows.reduce(
+                    (total, entry) => total + entry.tabs.length,
+                    0,
+                  )}
+                </small>
+                <button
+                  type="button"
+                  title={copy.restoreSession(session.name)}
+                  aria-label={copy.restoreSession(session.name)}
+                  disabled={busy}
+                  onClick={() => {
+                    void newTabService
+                      .restoreDashboardSession(session.id)
+                      .then((count) => {
+                        onClose();
+                        onToast(copy.sessionRestored(count));
+                      })
+                      .catch(() => undefined);
+                  }}
+                >
+                  <RotateCcw />
+                </button>
+                <button
+                  type="button"
+                  className="danger-quiet"
+                  title={copy.deleteSession(session.name)}
+                  aria-label={copy.deleteSession(session.name)}
+                  disabled={busy}
+                  onClick={() => {
+                    void newTabService
+                      .deleteDashboardSession(session.id)
+                      .then(() => {
+                        refresh();
+                        onToast(copy.sessionDeleted);
+                      })
+                      .catch(() => undefined);
+                  }}
+                >
+                  <Trash2 />
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
     </div>
   );
 }
@@ -1790,7 +2262,9 @@ function DomainCard({
   language,
   expanded,
   busy,
+  query,
   draggingTab,
+  draggingCardKey,
   selectedTabIds,
   allGroups,
   pinned,
@@ -1810,6 +2284,10 @@ function DomainCard({
   onDisbandGroup,
   onTogglePin,
   onCreateGroupWithTab,
+  onExportBookmarks,
+  onCardDragStart,
+  onCardDragEnd,
+  onCardDrop,
 }: DomainCardProps): React.JSX.Element {
   const [isDropTarget, setIsDropTarget] = useState(false);
   const [renaming, setRenaming] = useState(false);
@@ -1830,6 +2308,8 @@ function DomainCard({
     ) % 4;
   const isCustom = isCustomGroupKey(group.key);
   const isDragActive = draggingTab !== null;
+  const isCardDrag = draggingCardKey !== null;
+  const isReorderTarget = isCardDrag && isDropTarget;
 
   const startRename = (): void => {
     renameCommitted.current = false;
@@ -1854,9 +2334,15 @@ function DomainCard({
 
   return (
     <article
-      className={`domain-card accent-${accentIndex}${isDragActive && isDropTarget ? ' drop-target' : ''}`}
+      className={`domain-card accent-${accentIndex}${isReorderTarget ? ' reorder-target' : ''}${isDragActive && isDropTarget ? ' drop-target' : ''}`}
       onDragOver={(event) => {
         if (isDragActive) {
+          event.preventDefault();
+          event.dataTransfer.dropEffect = 'move';
+          setIsDropTarget(true);
+          return;
+        }
+        if (isCardDrag) {
           event.preventDefault();
           event.dataTransfer.dropEffect = 'move';
           setIsDropTarget(true);
@@ -1873,12 +2359,35 @@ function DomainCard({
       }}
       onDrop={(event) => {
         event.preventDefault();
+        const wasCardDrag = isCardDrag;
         setIsDropTarget(false);
-        if (draggingTab === null) return;
-        onDropTab(draggingTab, group);
+        if (draggingTab !== null) {
+          onDropTab(draggingTab, group);
+          return;
+        }
+        if (wasCardDrag && draggingCardKey !== null) {
+          const rect = event.currentTarget.getBoundingClientRect();
+          onCardDrop(
+            draggingCardKey,
+            group,
+            event.clientY < rect.top + rect.height / 2,
+          );
+        }
       }}
     >
-      <header className="domain-card-header">
+      <header
+        className="domain-card-header"
+        draggable={busy === null && !renaming}
+        onDragStart={(event) => {
+          event.dataTransfer.setData(
+            'application/x-tabloom-card',
+            group.key,
+          );
+          event.dataTransfer.effectAllowed = 'move';
+          onCardDragStart(group);
+        }}
+        onDragEnd={onCardDragEnd}
+      >
         <div className="domain-identity">
           <span className="domain-monogram">
             {groupTitle.slice(0, 1).toUpperCase()}
@@ -1957,6 +2466,18 @@ function DomainCard({
           ) : null}
           {isCustom ? (
             <button
+              className="icon-button"
+              type="button"
+              title={copy.exportGroupToBookmarks(groupTitle)}
+              aria-label={copy.exportGroupToBookmarks(groupTitle)}
+              disabled={busy !== null}
+              onClick={() => onExportBookmarks(group)}
+            >
+              <BookmarkPlus />
+            </button>
+          ) : null}
+          {isCustom ? (
+            <button
               className="icon-button danger-quiet"
               type="button"
               title={copy.disbandGroup(groupTitle)}
@@ -2030,7 +2551,16 @@ function DomainCard({
                 <Globe2 />
               )}
               <span>
-                <strong>{tab.title || tab.hostname}</strong>
+                <strong>
+                  {splitHighlight(tab.title || tab.hostname, query).map(
+                    (segment, index) =>
+                      segment.match ? (
+                        <mark key={index}>{segment.text}</mark>
+                      ) : (
+                        <span key={index}>{segment.text}</span>
+                      ),
+                  )}
+                </strong>
                 <small>{tab.hostname}</small>
               </span>
               <ArrowUpRight />
@@ -2116,6 +2646,7 @@ function SavedPanel({
   onOpen,
   onDelete,
   onDropSave,
+  onArchiveStale,
 }: SavedPanelProps): React.JSX.Element {
   const [view, setView] = useState<SavedTabView>('queue');
   const [query, setQuery] = useState('');
@@ -2123,6 +2654,13 @@ function SavedPanel({
   const queueCount = tabs.filter((tab) => !tab.completed).length;
   const archiveCount = tabs.length - queueCount;
   const shown = filterSavedTabs(tabs, view === 'archive', query);
+  const staleIds = useMemo(
+    () =>
+      tabs
+        .filter((tab) => !tab.completed && isStaleSavedTab(tab))
+        .map((tab) => tab.id),
+    [tabs],
+  );
   const isDragActive = draggingTab !== null;
 
   return (
@@ -2182,16 +2720,30 @@ function SavedPanel({
           {copy.archive} <span>{archiveCount}</span>
         </button>
       </div>
-      <label className="saved-search">
-        <Search />
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={view === 'queue' ? copy.searchQueue : copy.searchArchive}
-          aria-label={view === 'queue' ? copy.searchQueue : copy.searchArchive}
-        />
-      </label>
+      <div className="saved-toolbar">
+        <label className="saved-search">
+          <Search />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={
+              view === 'queue' ? copy.searchQueue : copy.searchArchive
+            }
+            aria-label={view === 'queue' ? copy.searchQueue : copy.searchArchive}
+          />
+        </label>
+        {view === 'queue' && staleIds.length > 0 ? (
+          <button
+            className="saved-stale-button"
+            type="button"
+            disabled={busy !== null}
+            onClick={() => onArchiveStale(staleIds)}
+          >
+            {copy.archiveStaleItems(staleIds.length)}
+          </button>
+        ) : null}
+      </div>
       <div className="saved-list">
         {shown.length === 0 ? (
           <div className="saved-empty">
@@ -2206,8 +2758,14 @@ function SavedPanel({
             <span>{copy.savedSyncHint}</span>
           </div>
         ) : (
-          shown.map((tab) => (
-            <div className="saved-row" key={tab.id}>
+          shown.map((tab) => {
+            const age = savedAgeDays(tab.savedAt);
+            const stale = !tab.completed && age >= SAVED_STALE_THRESHOLD_DAYS;
+            return (
+            <div
+              className={`saved-row${stale ? ' stale' : ''}`}
+              key={tab.id}
+            >
               <button
                 className="saved-main"
                 type="button"
@@ -2215,7 +2773,16 @@ function SavedPanel({
                 onClick={() => onOpen(tab)}
               >
                 <span>{tab.title || tab.url}</span>
-                <small>{formatSavedDate(tab.savedAt, language)}</small>
+                <small>
+                  {formatSavedDate(tab.savedAt, language)}
+                  {age >= SAVED_AGE_BADGE_DAYS ? (
+                    <span
+                      className={`saved-age${stale ? ' stale' : ''}`}
+                    >
+                      {copy.savedAgeShort(age)}
+                    </span>
+                  ) : null}
+                </small>
               </button>
               <div className="saved-actions">
                 {view === 'queue' ? (
@@ -2260,7 +2827,8 @@ function SavedPanel({
                 </button>
               </div>
             </div>
-          ))
+            );
+          })
         )}
       </div>
     </aside>

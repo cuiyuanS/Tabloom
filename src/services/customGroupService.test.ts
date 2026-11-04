@@ -18,22 +18,17 @@ import {
 
 describe('custom group layout normalization', () => {
   it('returns an empty layout for invalid values', () => {
-    expect(normalizeCustomGroupLayout(undefined)).toEqual({
+    const empty = {
       groups: [],
       assignments: {},
       pinned: [],
-    });
-    expect(normalizeCustomGroupLayout('broken')).toEqual({
-      groups: [],
-      assignments: {},
-      pinned: [],
-    });
+      rules: {},
+      cardOrder: [],
+    };
+    expect(normalizeCustomGroupLayout(undefined)).toEqual(empty);
+    expect(normalizeCustomGroupLayout('broken')).toEqual(empty);
     expect(normalizeCustomGroupLayout({ groups: 'no', assignments: 4 })).toEqual(
-      {
-        groups: [],
-        assignments: {},
-        pinned: [],
-      },
+      empty,
     );
   });
 

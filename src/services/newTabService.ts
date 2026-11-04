@@ -1,14 +1,17 @@
 import type { DashboardTab, NewTabSnapshot, SavedTab } from '../newtab/types';
-import type { CustomGroup, QuickLink } from '../types';
+import type { CustomGroup, NamedSession, QuickLink } from '../types';
 import { countDuplicateTabs, groupDashboardTabs } from '../newtab/newTabLogic';
 import { extractHostname } from '../utils/domain';
 import { normalizeError } from '../utils/error';
 import {
   assignTabToGroup,
+  createAutoAssignRule,
   createGroupWithTab,
   disbandCustomGroup,
+  evaluateRuleSuggestion,
   getCustomGroupLayout,
   renameCustomGroup,
+  setCardOrder,
   toggleGroupPin,
 } from './customGroupService';
 import {
@@ -24,16 +27,24 @@ import {
   SAVED_TAB_TITLE_LIMIT,
 } from '../newtab/savedTabLogic';
 import { getSettings } from './storageService';
+import {
+  deleteNamedSession,
+  restoreNamedSession,
+  saveNamedSession,
+} from './sessionService';
+import { getTodayStats } from './statsService';
 
 /** Loads all open web tabs and synchronized saved items for the new-tab dashboard. */
 export async function getNewTabSnapshot(): Promise<NewTabSnapshot> {
   try {
-    const [chromeTabs, savedTabs, settings, layout] = await Promise.all([
-      chrome.tabs.query({}),
-      getSavedTabs(),
-      getSettings(),
-      getCustomGroupLayout(),
-    ]);
+    const [chromeTabs, savedTabs, settings, layout, todayStats] =
+      await Promise.all([
+        chrome.tabs.query({}),
+        getSavedTabs(),
+        getSettings(),
+        getCustomGroupLayout(),
+        getTodayStats(),
+      ]);
     const ownNewTabIds = getOwnNewTabIds(chromeTabs);
     const tabs = chromeTabs.flatMap(toDashboardTab);
 
@@ -45,10 +56,99 @@ export async function getNewTabSnapshot(): Promise<NewTabSnapshot> {
       savedTabs,
       quickLinks: settings.quickLinks,
       pinnedGroups: layout.pinned ?? [],
+      todayStats,
     };
   } catch (error: unknown) {
     throw normalizeError(error, 'NEW_TAB_SNAPSHOT_FAILED');
   }
+}
+
+/** Reopens closed tabs in their original windows (best effort per tab). */
+export async function reopenClosedTabs(
+  tabs: readonly { url: string; windowId: number }[],
+): Promise<void> {
+  for (const tab of tabs) {
+    try {
+      await chrome.tabs.create({ url: tab.url, windowId: tab.windowId });
+    } catch {
+      // The original window may be gone; reopen in any window instead.
+      try {
+        await chrome.tabs.create({ url: tab.url });
+      } catch {
+        // Give up on this tab silently; the rest still restore.
+      }
+    }
+  }
+}
+
+/** Exports one dashboard group as a bookmarks folder under Other bookmarks. */
+export async function exportGroupToBookmarks(
+  title: string,
+  tabs: readonly DashboardTab[],
+): Promise<number> {
+  try {
+    const folder = await chrome.bookmarks.create({
+      parentId: '2',
+      title: title.slice(0, 80),
+    });
+    let created = 0;
+    for (const tab of tabs) {
+      try {
+        await chrome.bookmarks.create({
+          parentId: folder.id,
+          title: tab.title.slice(0, 150),
+          url: tab.url,
+        });
+        created += 1;
+      } catch {
+        // Unbookmarkable URLs (rare) are skipped individually.
+      }
+    }
+    return created;
+  } catch (error: unknown) {
+    throw normalizeError(error, 'BOOKMARK_EXPORT_FAILED');
+  }
+}
+
+/** Saves a named snapshot of every open window. */
+export async function saveDashboardSession(
+  id: string,
+  name: string,
+): Promise<NamedSession> {
+  return saveNamedSession(id, name);
+}
+
+/** Deletes one named session snapshot. */
+export async function deleteDashboardSession(id: string): Promise<void> {
+  return deleteNamedSession(id);
+}
+
+/** Restores a named session into fresh windows, returning the tab count. */
+export async function restoreDashboardSession(id: string): Promise<number> {
+  return restoreNamedSession(id);
+}
+
+/** Persists the dashboard card order. */
+export async function setDashboardCardOrder(
+  keys: readonly string[],
+): Promise<readonly string[]> {
+  return setCardOrder(keys);
+}
+
+/** Records a manual drag hint and reports whether to suggest an auto rule. */
+export async function evaluateDashboardRuleSuggestion(
+  sourceKey: string,
+  targetKey: string,
+): Promise<{ suggest: boolean }> {
+  return evaluateRuleSuggestion(sourceKey, targetKey);
+}
+
+/** Creates or replaces the auto rule for one natural domain key. */
+export async function createDashboardAutoAssignRule(
+  sourceKey: string,
+  targetKey: string,
+): Promise<void> {
+  return createAutoAssignRule(sourceKey, targetKey);
 }
 
 /** Moves every movable tab from other windows into the current window. */
@@ -99,7 +199,7 @@ export async function createCustomGroupWithTab(
 export async function assignDashboardTabToGroup(
   url: string,
   targetKey: string,
-): Promise<void> {
+): Promise<{ ruleRemoved: boolean }> {
   return assignTabToGroup(url, targetKey);
 }
 
@@ -159,7 +259,10 @@ export async function closeDashboardTabs(
 }
 
 /** Closes exact URL duplicates while preserving one copy of each URL. */
-export async function closeExactDuplicates(): Promise<number> {
+export async function closeExactDuplicates(): Promise<{
+  count: number;
+  closed: { url: string; windowId: number }[];
+}> {
   try {
     const tabs = await chrome.tabs.query({});
     const webTabs = tabs.flatMap(toDashboardTab);
@@ -170,17 +273,18 @@ export async function closeExactDuplicates(): Promise<number> {
       byUrl.set(tab.url, matches);
     }
 
-    const ids = [...byUrl.values()].flatMap((matches) => {
+    const closed: DashboardTab[] = [...byUrl.values()].flatMap((matches) => {
       if (matches.length < 2) {
         return [];
       }
       const keeper = matches.find((tab) => tab.active) ?? matches[0];
-      return matches
-        .filter((tab) => tab.id !== keeper?.id)
-        .map((tab) => tab.id);
+      return matches.filter((tab) => tab.id !== keeper?.id);
     });
-    await closeDashboardTabs(ids);
-    return ids.length;
+    await closeDashboardTabs(closed.map((tab) => tab.id));
+    return {
+      count: closed.length,
+      closed: closed.map(({ url, windowId }) => ({ url, windowId })),
+    };
   } catch (error: unknown) {
     throw normalizeError(error, 'DUPLICATE_CLEANUP_FAILED');
   }
@@ -189,7 +293,10 @@ export async function closeExactDuplicates(): Promise<number> {
 /** Closes exact URL duplicates within one dashboard group. */
 export async function closeGroupDuplicates(
   tabs: readonly DashboardTab[],
-): Promise<number> {
+): Promise<{
+  count: number;
+  closed: { url: string; windowId: number }[];
+}> {
   try {
     const byUrl = new Map<string, DashboardTab[]>();
     for (const tab of tabs) {
@@ -197,14 +304,17 @@ export async function closeGroupDuplicates(
       matches.push(tab);
       byUrl.set(tab.url, matches);
     }
-    const ids = [...byUrl.values()].flatMap((matches) => {
+    const closed = [...byUrl.values()].flatMap((matches) => {
       const keeper = matches.find((tab) => tab.active) ?? matches[0];
       return matches.length < 2
         ? []
-        : matches.filter((tab) => tab.id !== keeper?.id).map((tab) => tab.id);
+        : matches.filter((tab) => tab.id !== keeper?.id);
     });
-    await closeDashboardTabs(ids);
-    return ids.length;
+    await closeDashboardTabs(closed.map((tab) => tab.id));
+    return {
+      count: closed.length,
+      closed: closed.map(({ url, windowId }) => ({ url, windowId })),
+    };
   } catch (error: unknown) {
     throw normalizeError(error, 'GROUP_DUPLICATE_CLEANUP_FAILED');
   }
@@ -353,4 +463,12 @@ export const newTabService = {
   disbandDashboardCustomGroup,
   mergeAllWindows,
   toggleDashboardGroupPin,
+  reopenClosedTabs,
+  exportGroupToBookmarks,
+  saveDashboardSession,
+  deleteDashboardSession,
+  restoreDashboardSession,
+  setDashboardCardOrder,
+  evaluateDashboardRuleSuggestion,
+  createDashboardAutoAssignRule,
 };

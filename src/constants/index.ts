@@ -41,6 +41,9 @@ export const STORAGE_KEYS = {
   schemaVersion: 'schemaVersion',
   clipboardHistory: 'clipboardHistory',
   customGroups: 'customGroups',
+  namedSessions: 'namedSessions',
+  dailyStats: 'dailyStats',
+  assignmentHints: 'assignmentHints',
 } as const;
 
 /** Prefix marking a dashboard group key as a user-created custom group. */
@@ -50,6 +53,14 @@ export const MAX_TAB_ASSIGNMENTS = 150;
 export const CUSTOM_GROUP_TITLE_LIMIT = 60;
 export const MAX_URL_LENGTH = 2048;
 export const MAX_PINNED_GROUPS = 12;
+export const MAX_AUTO_RULES = 50;
+export const SUGGEST_RULE_THRESHOLD = 3;
+export const MAX_SESSIONS = 20;
+export const MAX_SESSION_TABS = 500;
+export const SESSION_NAME_LIMIT = 60;
+export const SESSION_TAB_TITLE_LIMIT = 200;
+export const SAVED_STALE_DAYS = 14;
+export const MAX_CARD_ORDER = 200;
 export const EMPTY_CUSTOM_GROUP_LAYOUT: Readonly<CustomGroupLayout> = {
   groups: [],
   assignments: {},

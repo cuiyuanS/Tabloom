@@ -1,11 +1,14 @@
 import {
   CUSTOM_GROUP_KEY_PREFIX,
   CUSTOM_GROUP_TITLE_LIMIT,
+  MAX_AUTO_RULES,
+  MAX_CARD_ORDER,
   MAX_CUSTOM_GROUPS,
   MAX_PINNED_GROUPS,
   MAX_TAB_ASSIGNMENTS,
   MAX_URL_LENGTH,
   STORAGE_KEYS,
+  SUGGEST_RULE_THRESHOLD,
   SYNC_ITEM_BYTE_BUDGET,
 } from '../constants';
 import { getGroupIdentity, isCustomGroupKey } from '../newtab/newTabLogic';
@@ -76,7 +79,47 @@ export function normalizeCustomGroupLayout(value: unknown): CustomGroupLayout {
     groups,
     assignments: referenced,
     pinned: normalizePinned(raw.pinned),
+    rules: normalizeRules(raw.rules, knownKeys),
+    cardOrder: normalizeCardOrder(raw.cardOrder),
   });
+}
+
+/** Converts untrusted auto-assign rules into a bounded map. */
+function normalizeRules(
+  value: unknown,
+  knownCustomKeys: Set<string>,
+): Record<string, string> {
+  const raw = isObject(value) ? value : {};
+  const rules: Record<string, string> = {};
+  for (const [source, target] of Object.entries(raw)) {
+    if (
+      typeof source === 'string' &&
+      source.length > 0 &&
+      source.length <= MAX_URL_LENGTH &&
+      typeof target === 'string' &&
+      target.length > 0 &&
+      target.length <= MAX_URL_LENGTH &&
+      (!isCustomGroupKey(target) || knownCustomKeys.has(target))
+    ) {
+      rules[source] = target;
+    }
+  }
+  const entries = Object.entries(rules);
+  return Object.fromEntries(entries.slice(-MAX_AUTO_RULES));
+}
+
+/** Converts untrusted card ordering into a bounded key list. */
+function normalizeCardOrder(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [
+    ...new Set(
+      value.flatMap((item) =>
+        typeof item === 'string' && item.length > 0 && item.length <= MAX_URL_LENGTH
+          ? [item]
+          : [],
+      ),
+    ),
+  ].slice(0, MAX_CARD_ORDER);
 }
 
 /** Converts untrusted pinned keys into a bounded ordered list. */
@@ -110,9 +153,21 @@ function capLayout(layout: CustomGroupLayout): CustomGroupLayout {
   const pinned = (layout.pinned ?? [])
     .filter((key) => !isCustomGroupKey(key) || !droppedIds.has(key.slice(CUSTOM_GROUP_KEY_PREFIX.length)))
     .slice(0, MAX_PINNED_GROUPS);
+  const survivingKeys = new Set(
+    groups.map((group) => `${CUSTOM_GROUP_KEY_PREFIX}${group.id}`),
+  );
+  const rules: Record<string, string> = {};
+  for (const [source, target] of Object.entries(layout.rules ?? {})) {
+    if (!isCustomGroupKey(target) || survivingKeys.has(target)) {
+      rules[source] = target;
+    }
+  }
+  const cardOrder = (layout.cardOrder ?? [])
+    .filter((key) => !isCustomGroupKey(key) || survivingKeys.has(key))
+    .slice(0, MAX_CARD_ORDER);
 
   // Enforce the per-item byte budget by shedding the oldest assignments.
-  const capped: CustomGroupLayout = { groups, assignments, pinned };
+  const capped: CustomGroupLayout = { groups, assignments, pinned, rules, cardOrder };
   let entries = Object.entries(capped.assignments);
   while (
     entries.length > MAX_TAB_ASSIGNMENTS ||
@@ -159,14 +214,18 @@ async function writeLayout(layout: CustomGroupLayout): Promise<void> {
   await chrome.storage.sync.set({ [STORAGE_KEYS.customGroups]: layout });
 }
 
-/** Prunes custom groups that no longer hold any tab assignment. */
+/** Prunes custom groups that neither assignments nor rules reference. */
 function pruneEmptyGroups(layout: CustomGroupLayout): CustomGroupLayout {
-  const referenced = new Set(Object.values(layout.assignments));
+  const referenced = new Set([
+    ...Object.values(layout.assignments),
+    ...Object.values(layout.rules ?? {}),
+  ]);
   return {
     groups: layout.groups.filter((group) =>
       referenced.has(`${CUSTOM_GROUP_KEY_PREFIX}${group.id}`),
     ),
     assignments: layout.assignments,
+    rules: layout.rules,
   };
 }
 
@@ -208,6 +267,8 @@ export async function createGroupWithTab(
         [url]: `${CUSTOM_GROUP_KEY_PREFIX}${group.id}`,
       },
       pinned: layout.pinned,
+      rules: layout.rules,
+      cardOrder: layout.cardOrder,
     });
     await writeLayout(pruneEmptyGroups(next));
     return group;
@@ -220,7 +281,7 @@ export async function createGroupWithTab(
 export async function assignTabToGroup(
   url: string,
   targetKey: string,
-): Promise<void> {
+): Promise<{ ruleRemoved: boolean }> {
   try {
     if (!isStorableTabUrl(url) || targetKey.length === 0) {
       throw new ExtensionError(
@@ -230,23 +291,46 @@ export async function assignTabToGroup(
     }
     const layout = await getCustomGroupLayout();
     if (layout.assignments[url] === targetKey) {
-      return;
+      return { ruleRemoved: false };
     }
     const naturalKey = getGroupIdentity(url)?.key;
     if (naturalKey === targetKey) {
       // Dropping the tab onto its own domain group: clear any override so the
-      // assignment map stays free of redundant entries.
+      // assignment map stays free of redundant entries, and cancel an auto
+      // rule for that domain — dragging back is the opt-out gesture.
       if (layout.assignments[url] === undefined) {
-        return;
+        const hadRule = layout.rules?.[naturalKey] !== undefined;
+        if (hadRule) {
+          await writeLayout({
+            groups: layout.groups,
+            assignments: layout.assignments,
+            pinned: layout.pinned,
+            rules: Object.fromEntries(
+              Object.entries(layout.rules ?? {}).filter(
+                ([source]) => source !== naturalKey,
+              ),
+            ),
+            cardOrder: layout.cardOrder,
+          });
+        }
+        return { ruleRemoved: hadRule };
       }
       const cleared = {
         groups: layout.groups,
         assignments: { ...layout.assignments },
         pinned: layout.pinned,
+        rules: layout.rules,
+        cardOrder: layout.cardOrder,
       };
       delete cleared.assignments[url];
+      const existingRule = cleared.rules?.[naturalKey];
+      let ruleRemoved = false;
+      if (existingRule !== undefined) {
+        delete cleared.rules?.[naturalKey];
+        ruleRemoved = true;
+      }
       await writeLayout(pruneEmptyGroups(cleared));
-      return;
+      return { ruleRemoved };
     }
     if (isCustomGroupKey(targetKey)) {
       const groupId = targetKey.slice(CUSTOM_GROUP_KEY_PREFIX.length);
@@ -261,8 +345,11 @@ export async function assignTabToGroup(
       groups: layout.groups,
       assignments: { ...layout.assignments, [url]: targetKey },
       pinned: layout.pinned,
+      rules: layout.rules,
+      cardOrder: layout.cardOrder,
     });
     await writeLayout(pruneEmptyGroups(next));
+    return { ruleRemoved: false };
   } catch (error: unknown) {
     throw normalizeError(error, 'CUSTOM_GROUP_ASSIGN_FAILED');
   }
@@ -297,6 +384,8 @@ export async function renameCustomGroup(
       ),
       assignments: layout.assignments,
       pinned: layout.pinned,
+      rules: layout.rules,
+      cardOrder: layout.cardOrder,
     });
   } catch (error: unknown) {
     throw normalizeError(error, 'CUSTOM_GROUP_RENAME_FAILED');
@@ -331,6 +420,12 @@ export async function disbandCustomGroup(key: string): Promise<number> {
         ),
       ),
       pinned: (layout.pinned ?? []).filter((key) => key !== targetKey),
+      rules: Object.fromEntries(
+        Object.entries(layout.rules ?? {}).filter(
+          ([, candidate]) => candidate !== targetKey,
+        ),
+      ),
+      cardOrder: (layout.cardOrder ?? []).filter((key) => key !== targetKey),
     });
     return released;
   } catch (error: unknown) {
@@ -362,6 +457,8 @@ export async function toggleGroupPin(key: string): Promise<readonly string[]> {
       groups: layout.groups,
       assignments: layout.assignments,
       pinned: next,
+      rules: layout.rules,
+      cardOrder: layout.cardOrder,
     });
     return next;
   } catch (error: unknown) {
@@ -369,12 +466,129 @@ export async function toggleGroupPin(key: string): Promise<readonly string[]> {
   }
 }
 
+/** Persists the user-arranged dashboard card order. */
+export async function setCardOrder(
+  keys: readonly string[],
+): Promise<readonly string[]> {
+  try {
+    const layout = await getCustomGroupLayout();
+    const cardOrder = normalizeCardOrder([...keys]).slice(0, MAX_CARD_ORDER);
+    await writeLayout({
+      groups: layout.groups,
+      assignments: layout.assignments,
+      pinned: layout.pinned,
+      rules: layout.rules,
+      cardOrder,
+    });
+    return cardOrder;
+  } catch (error: unknown) {
+    throw normalizeError(error, 'CUSTOM_GROUP_ORDER_FAILED');
+  }
+}
+
+/**
+ * Records one manual drag as a learning hint in local storage and reports
+ * whether an auto rule should be suggested for this domain-to-group pair.
+ */
+export async function evaluateRuleSuggestion(
+  sourceKey: string,
+  targetKey: string,
+): Promise<{ suggest: boolean }> {
+  try {
+    if (
+      sourceKey.length === 0 ||
+      sourceKey.length > MAX_URL_LENGTH ||
+      targetKey.length === 0 ||
+      targetKey === sourceKey
+    ) {
+      return { suggest: false };
+    }
+    const stored: unknown = await chrome.storage.local.get(
+      STORAGE_KEYS.assignmentHints,
+    );
+    const hints = isObject(stored) ? stored : {};
+    const rawValue: unknown = hints[STORAGE_KEYS.assignmentHints];
+    const raw: Record<string, unknown> = isObject(rawValue)
+      ? rawValue
+      : {};
+    const perSourceValue: unknown = raw[sourceKey];
+    const perSource: Record<string, unknown> = isObject(perSourceValue)
+      ? perSourceValue
+      : {};
+    const previous =
+      typeof perSource[targetKey] === 'number' ? perSource[targetKey] : 0;
+    const count = previous + 1;
+    await chrome.storage.local.set({
+      [STORAGE_KEYS.assignmentHints]: {
+        ...raw,
+        [sourceKey]: { ...perSource, [targetKey]: count },
+      },
+    });
+
+    const layout = await getCustomGroupLayout();
+    const existing = layout.rules?.[sourceKey];
+    const suggest =
+      count >= SUGGEST_RULE_THRESHOLD && existing === undefined;
+    return { suggest };
+  } catch (error: unknown) {
+    throw normalizeError(error, 'CUSTOM_GROUP_HINT_FAILED');
+  }
+}
+
+/** Creates or replaces the auto rule for one natural domain key. */
+export async function createAutoAssignRule(
+  sourceKey: string,
+  targetKey: string,
+): Promise<void> {
+  try {
+    if (
+      sourceKey.length === 0 ||
+      sourceKey.length > MAX_URL_LENGTH ||
+      targetKey.length === 0 ||
+      targetKey.length > MAX_URL_LENGTH ||
+      targetKey === sourceKey
+    ) {
+      throw new ExtensionError(
+        'CUSTOM_GROUP_RULE_INVALID',
+        'The rule source or target is invalid.',
+      );
+    }
+    const layout = await getCustomGroupLayout();
+    if (isCustomGroupKey(targetKey)) {
+      const groupId = targetKey.slice(CUSTOM_GROUP_KEY_PREFIX.length);
+      if (!layout.groups.some((group) => group.id === groupId)) {
+        throw new ExtensionError(
+          'CUSTOM_GROUP_RULE_INVALID',
+          'The rule target group no longer exists.',
+        );
+      }
+    }
+    const entries = Object.entries(layout.rules ?? {}).filter(
+      ([source]) => source !== sourceKey,
+    );
+    // Evict the oldest rule when at capacity so suggesting keeps working.
+    const capped = entries.slice(-(MAX_AUTO_RULES - 1));
+    await writeLayout({
+      groups: layout.groups,
+      assignments: layout.assignments,
+      pinned: layout.pinned,
+      rules: { ...Object.fromEntries(capped), [sourceKey]: targetKey },
+      cardOrder: layout.cardOrder,
+    });
+  } catch (error: unknown) {
+    throw normalizeError(error, 'CUSTOM_GROUP_RULE_FAILED');
+  }
+}
+
 export const customGroupService = {
   assignTabToGroup,
+  createAutoAssignRule,
   createGroupWithTab,
   disbandCustomGroup,
+  evaluateRuleSuggestion,
   getCustomGroupLayout,
   normalizeCustomGroupLayout,
   renameCustomGroup,
+  setCardOrder,
   toggleGroupPin,
 };

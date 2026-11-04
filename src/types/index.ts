@@ -46,6 +46,31 @@ export interface CustomGroupLayout {
   assignments: Record<string, string>;
   /** Group keys pinned to the top of the dashboard, in pin order. */
   pinned?: string[];
+  /** Natural domain key to target group key; applied when no URL override. */
+  rules?: Record<string, string>;
+  /** Dashboard card keys in the user-arranged order. */
+  cardOrder?: string[];
+}
+
+/** One window's worth of tabs inside a named session snapshot. */
+export interface NamedSessionWindow {
+  tabs: { title: string; url: string }[];
+}
+
+/** A named, restorable snapshot of every open window. */
+export interface NamedSession {
+  id: string;
+  name: string;
+  savedAt: string;
+  windows: NamedSessionWindow[];
+}
+
+/** Per-day dashboard counters shown in the metrics rail. */
+export interface DailyStats {
+  day: string;
+  closed: number;
+  saved: number;
+  opened: number;
 }
 
 export type ThemeMode = 'auto' | 'light' | 'dark';

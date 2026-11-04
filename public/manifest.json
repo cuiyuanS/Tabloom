@@ -10,6 +10,8 @@
     "clipboardWrite",
     "scripting",
     "storage",
+    "bookmarks",
+    "favicon",
     "tabGroups",
     "tabs"
   ],
