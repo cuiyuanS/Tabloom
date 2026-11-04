@@ -97,6 +97,7 @@ describe('new tab dashboard logic', () => {
 
   it('reloads only for settings and saved-tab storage changes', () => {
     expect(shouldReloadNewTabSnapshot(['settings'])).toBe(true);
+    expect(shouldReloadNewTabSnapshot(['customGroups'])).toBe(true);
     expect(
       shouldReloadNewTabSnapshot(['smartTabGroups.savedTabs.v2.saved-id']),
     ).toBe(true);
@@ -107,5 +108,87 @@ describe('new tab dashboard logic', () => {
       shouldReloadNewTabSnapshot(['smartTabGroups.uiLanguage']),
     ).toBe(false);
     expect(shouldReloadNewTabSnapshot(['unrelated'])).toBe(false);
+  });
+});
+
+describe('drag-and-drop group layout', () => {
+  it('moves a tab into a custom group when assigned', () => {
+    const layout = {
+      groups: [{ id: 'work-1', title: 'Work' }],
+      assignments: {
+        'https://example.com/article': 'custom:work-1',
+      },
+    };
+    const groups = groupDashboardTabs(
+      [tab(1, 'https://example.com/article')],
+      layout,
+    );
+
+    expect(groups).toHaveLength(1);
+    expect(groups[0]?.key).toBe('custom:work-1');
+    expect(groups[0]?.title).toBe('Work');
+  });
+
+  it('moves a tab across domain groups when assigned to a domain key', () => {
+    const layout = {
+      groups: [],
+      assignments: {
+        'https://mail.google.com/mail/u/0/#inbox': 'google.com',
+      },
+    };
+    const groups = groupDashboardTabs(
+      [
+        tab(1, 'https://mail.google.com/mail/u/0/#inbox'),
+        tab(2, 'https://x.com/home'),
+        tab(3, 'https://docs.google.com/document/1'),
+      ],
+      layout,
+    );
+
+    const launchpads = groups.find((group) => group.key === '__launchpads__');
+    const google = groups.find((group) => group.key === 'google.com');
+    expect(google?.tabs.map((entry) => entry.id)).toEqual([1, 3]);
+    expect(launchpads?.tabs.map((entry) => entry.id)).toEqual([2]);
+    expect(google?.title).toBe('Google');
+  });
+
+  it('drops the source domain group once its last tab is reassigned', () => {
+    const layout = {
+      groups: [{ id: 'x', title: 'Mix' }],
+      assignments: {
+        'https://example.com/a': 'custom:x',
+        'https://example.com/b': 'custom:x',
+      },
+    };
+    const groups = groupDashboardTabs(
+      [tab(1, 'https://example.com/a'), tab(2, 'https://example.com/b')],
+      layout,
+    );
+
+    expect(groups).toHaveLength(1);
+    expect(groups[0]?.key).toBe('custom:x');
+  });
+
+  it('ignores assignments that point at unknown custom groups', () => {
+    const layout = {
+      groups: [],
+      assignments: {
+        'https://example.com/a': 'custom:missing',
+      },
+    };
+    const groups = groupDashboardTabs([tab(1, 'https://example.com/a')], layout);
+
+    expect(groups).toHaveLength(1);
+    expect(groups[0]?.key).toBe('example.com');
+  });
+
+  it('keeps natural grouping when no assignments exist', () => {
+    const groups = groupDashboardTabs([tab(1, 'https://example.com/a')], {
+      groups: [{ id: 'idle', title: 'Idle' }],
+      assignments: {},
+    });
+
+    expect(groups).toHaveLength(1);
+    expect(groups[0]?.key).toBe('example.com');
   });
 });

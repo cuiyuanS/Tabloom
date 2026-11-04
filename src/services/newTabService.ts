@@ -1,8 +1,15 @@
 import type { DashboardTab, NewTabSnapshot, SavedTab } from '../newtab/types';
-import type { QuickLink } from '../types';
+import type { CustomGroup, QuickLink } from '../types';
 import { countDuplicateTabs, groupDashboardTabs } from '../newtab/newTabLogic';
 import { extractHostname } from '../utils/domain';
 import { normalizeError } from '../utils/error';
+import {
+  assignTabToGroup,
+  createGroupWithTab,
+  disbandCustomGroup,
+  getCustomGroupLayout,
+  renameCustomGroup,
+} from './customGroupService';
 import {
   addQuickLink as addQuickLinkRequest,
   addSavedTab,
@@ -20,17 +27,18 @@ import { getSettings } from './storageService';
 /** Loads all open web tabs and synchronized saved items for the new-tab dashboard. */
 export async function getNewTabSnapshot(): Promise<NewTabSnapshot> {
   try {
-    const [chromeTabs, savedTabs, settings] = await Promise.all([
+    const [chromeTabs, savedTabs, settings, layout] = await Promise.all([
       chrome.tabs.query({}),
       getSavedTabs(),
       getSettings(),
+      getCustomGroupLayout(),
     ]);
     const ownNewTabIds = getOwnNewTabIds(chromeTabs);
     const tabs = chromeTabs.flatMap(toDashboardTab);
 
     return {
       tabs,
-      groups: groupDashboardTabs(tabs),
+      groups: groupDashboardTabs(tabs, layout),
       duplicateCount: countDuplicateTabs(tabs),
       duplicateNewTabCount: Math.max(0, ownNewTabIds.length - 1),
       savedTabs,
@@ -39,6 +47,38 @@ export async function getNewTabSnapshot(): Promise<NewTabSnapshot> {
   } catch (error: unknown) {
     throw normalizeError(error, 'NEW_TAB_SNAPSHOT_FAILED');
   }
+}
+
+/** Creates a custom dashboard group holding the dropped tab. */
+export async function createCustomGroupWithTab(
+  id: string,
+  title: string,
+  url: string,
+): Promise<CustomGroup> {
+  return createGroupWithTab(id, title, url);
+}
+
+/** Moves one tab URL into an existing dashboard group via a persisted override. */
+export async function assignDashboardTabToGroup(
+  url: string,
+  targetKey: string,
+): Promise<void> {
+  return assignTabToGroup(url, targetKey);
+}
+
+/** Renames one custom dashboard group. */
+export async function renameDashboardCustomGroup(
+  key: string,
+  title: string,
+): Promise<void> {
+  return renameCustomGroup(key, title);
+}
+
+/** Disbands one custom dashboard group, returning its tabs to domain groups. */
+export async function disbandDashboardCustomGroup(
+  key: string,
+): Promise<number> {
+  return disbandCustomGroup(key);
 }
 
 /** Opens a synchronized quick link in a new active tab. */
@@ -270,4 +310,8 @@ export const newTabService = {
   openQuickLink,
   addQuickLink,
   deleteQuickLink,
+  createCustomGroupWithTab,
+  assignDashboardTabToGroup,
+  renameDashboardCustomGroup,
+  disbandDashboardCustomGroup,
 };

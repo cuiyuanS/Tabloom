@@ -34,6 +34,18 @@ export interface QuickLink {
   url: string;
 }
 
+/** A user-created dashboard group that tabs can be dragged into. */
+export interface CustomGroup {
+  id: string;
+  title: string;
+}
+
+/** Persisted drag-and-drop layout: custom groups plus URL-to-group overrides. */
+export interface CustomGroupLayout {
+  groups: CustomGroup[];
+  assignments: Record<string, string>;
+}
+
 export type ThemeMode = 'auto' | 'light' | 'dark';
 export type AccentTheme = 'teal' | 'blue' | 'coral' | 'violet';
 export type HighlightColor = 'yellow' | 'green' | 'blue' | 'pink' | 'purple';

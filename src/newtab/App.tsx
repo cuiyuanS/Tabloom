@@ -13,6 +13,7 @@ import {
   Github,
   LoaderCircle,
   Link2,
+  Pencil,
   Plus,
   RefreshCw,
   QrCode,
@@ -20,6 +21,7 @@ import {
   Search,
   Settings2,
   Trash2,
+  Ungroup,
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -37,6 +39,7 @@ import { useLanguage } from '../hooks/useLanguage';
 import { useTheme } from '../hooks/useTheme';
 import { getLocalizedGroupDomain, getLocalizedGroupTitle } from '../i18n';
 import type { AppLanguage, NewTabMessages } from '../i18n';
+import { isCustomGroupKey } from './newTabLogic';
 import { newTabService } from '../services/newTabService';
 import { getSettings, normalizeSettings } from '../services/storageService';
 import {
@@ -83,12 +86,18 @@ interface DomainCardProps {
   language: AppLanguage;
   expanded: boolean;
   busy: string | null;
+  draggingTab: DashboardTab | null;
   onToggle: () => void;
   onFocus: (tab: DashboardTab) => void;
   onClose: (tab: DashboardTab) => void;
   onSave: (tab: DashboardTab) => void;
   onCloseGroup: (group: DashboardGroup) => void;
   onDeduplicate: (group: DashboardGroup) => void;
+  onDragStartTab: (tab: DashboardTab) => void;
+  onDragEndTab: () => void;
+  onDropTab: (tab: DashboardTab, group: DashboardGroup) => void;
+  onRenameGroup: (group: DashboardGroup, title: string) => void;
+  onDisbandGroup: (group: DashboardGroup) => void;
 }
 
 interface SavedPanelProps {
@@ -123,6 +132,7 @@ export function App(): React.JSX.Element {
   const [toast, setToast] = useState<ToastState | null>(null);
   const [donationOpen, setDonationOpen] = useState(false);
   const [quickLinksOpen, setQuickLinksOpen] = useState(false);
+  const [draggingTab, setDraggingTab] = useState<DashboardTab | null>(null);
   const [clipboardEnabled, setClipboardEnabled] = useState(true);
   const [clipboardRecords, setClipboardRecords] = useState<ClipboardRecord[]>(
     [],
@@ -468,6 +478,66 @@ export function App(): React.JSX.Element {
     [copy.actionError, load],
   );
 
+  const handleDropTab = useCallback(
+    (tab: DashboardTab, target: DashboardGroup): void => {
+      setDraggingTab(null);
+      if (target.tabs.some((member) => member.id === tab.id)) {
+        return;
+      }
+      const targetTitle = getLocalizedGroupTitle(
+        target.key,
+        target.title,
+        language,
+      );
+      void runAction(
+        `assign-${tab.id}-${target.key}`,
+        () => newTabService.assignDashboardTabToGroup(tab.url, target.key),
+        copyRef.current.tabMovedToGroup(targetTitle),
+      );
+    },
+    [language, runAction],
+  );
+
+  const handleCreateGroupDrop = useCallback(
+    (tab: DashboardTab): void => {
+      setDraggingTab(null);
+      const groupId = crypto.randomUUID();
+      const title = copyRef.current.defaultCustomGroupTitle;
+      void runAction(
+        `create-group-${tab.id}`,
+        async () => {
+          await newTabService.createCustomGroupWithTab(groupId, title, tab.url);
+        },
+        copyRef.current.newGroupCreated(title),
+      );
+    },
+    [runAction],
+  );
+
+  const handleRenameGroup = useCallback(
+    (group: DashboardGroup, title: string): void => {
+      void runAction(
+        `rename-${group.key}`,
+        () => newTabService.renameDashboardCustomGroup(group.key, title),
+        copyRef.current.groupRenamed,
+      );
+    },
+    [runAction],
+  );
+
+  const handleDisbandGroup = useCallback(
+    (group: DashboardGroup): void => {
+      void runAction(
+        `disband-${group.key}`,
+        async () => {
+          await newTabService.disbandDashboardCustomGroup(group.key);
+        },
+        copyRef.current.groupDisbanded,
+      );
+    },
+    [runAction],
+  );
+
   const date = useMemo(
     () =>
       new Intl.DateTimeFormat(language, {
@@ -652,7 +722,7 @@ export function App(): React.JSX.Element {
             </span>
           </div>
         ) : (
-          <div className="domain-grid">
+          <div className={`domain-grid${draggingTab !== null ? ' is-dragging' : ''}`}>
             {visibleGroups.map((group) => (
               <DomainCard
                 copy={copy}
@@ -661,6 +731,7 @@ export function App(): React.JSX.Element {
                 language={language}
                 expanded={expandedGroups.has(group.key)}
                 busy={busy}
+                draggingTab={draggingTab}
                 onToggle={() => {
                   setExpandedGroups((current) => {
                     const next = new Set(current);
@@ -715,8 +786,20 @@ export function App(): React.JSX.Element {
                     ),
                   );
                 }}
+                onDragStartTab={(tab) => setDraggingTab(tab)}
+                onDragEndTab={() => setDraggingTab(null)}
+                onDropTab={handleDropTab}
+                onRenameGroup={handleRenameGroup}
+                onDisbandGroup={handleDisbandGroup}
               />
             ))}
+            <NewGroupDrop
+              copy={copy}
+              active={draggingTab !== null}
+              onDrop={() => {
+                if (draggingTab !== null) handleCreateGroupDrop(draggingTab);
+              }}
+            />
           </div>
         )}
       </section>
@@ -1155,19 +1238,74 @@ function DonationQr({
   );
 }
 
+function isDragEventInside(
+  event: React.DragEvent<Element>,
+): boolean {
+  return (
+    event.relatedTarget instanceof Node &&
+    event.currentTarget.contains(event.relatedTarget)
+  );
+}
+
+function NewGroupDrop({
+  copy,
+  active,
+  onDrop,
+}: {
+  copy: NewTabMessages;
+  active: boolean;
+  onDrop: () => void;
+}): React.JSX.Element {
+  const [isOver, setIsOver] = useState(false);
+  return (
+    <div
+      className={`new-group-drop${active ? ' is-drag-active' : ''}${isOver ? ' drop-target' : ''}`}
+      onDragOver={(event) => {
+        // Accept all drops so an accidental external drop cannot navigate the
+        // dashboard away, but only run the create action for tab drags.
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        setIsOver(true);
+      }}
+      onDragLeave={(event) => {
+        if (isDragEventInside(event)) return;
+        setIsOver(false);
+      }}
+      onDrop={(event) => {
+        event.preventDefault();
+        setIsOver(false);
+        onDrop();
+      }}
+    >
+      <Plus />
+      <span>{copy.dropToCreateGroup}</span>
+    </div>
+  );
+}
+
 function DomainCard({
   copy,
   group,
   language,
   expanded,
   busy,
+  draggingTab,
   onToggle,
   onFocus,
   onClose,
   onSave,
   onCloseGroup,
   onDeduplicate,
+  onDragStartTab,
+  onDragEndTab,
+  onDropTab,
+  onRenameGroup,
+  onDisbandGroup,
 }: DomainCardProps): React.JSX.Element {
+  const [isDropTarget, setIsDropTarget] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [renameDraft, setRenameDraft] = useState('');
+  const renameCommitted = useRef(false);
   const shownTabs = expanded ? group.tabs : group.tabs.slice(0, 8);
   const groupTitle = getLocalizedGroupTitle(group.key, group.title, language);
   const groupDomain = getLocalizedGroupDomain(
@@ -1180,16 +1318,77 @@ function DomainCard({
       (sum, character) => sum + character.charCodeAt(0),
       0,
     ) % 4;
+  const isCustom = isCustomGroupKey(group.key);
+  const isDragActive = draggingTab !== null;
+
+  const startRename = (): void => {
+    renameCommitted.current = false;
+    setRenameDraft(groupTitle);
+    setRenaming(true);
+  };
+
+  const commitRename = (): void => {
+    if (renameCommitted.current) return;
+    renameCommitted.current = true;
+    setRenaming(false);
+    const next = renameDraft.trim();
+    if (next.length > 0 && next !== groupTitle) onRenameGroup(group, next);
+  };
+
   return (
-    <article className={`domain-card accent-${accentIndex}`}>
+    <article
+      className={`domain-card accent-${accentIndex}${isDragActive && isDropTarget ? ' drop-target' : ''}`}
+      onDragOver={(event) => {
+        if (!isDragActive) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        setIsDropTarget(true);
+      }}
+      onDragLeave={(event) => {
+        if (isDragEventInside(event)) return;
+        setIsDropTarget(false);
+      }}
+      onDrop={(event) => {
+        event.preventDefault();
+        setIsDropTarget(false);
+        if (draggingTab === null) return;
+        onDropTab(draggingTab, group);
+      }}
+    >
       <header className="domain-card-header">
         <div className="domain-identity">
           <span className="domain-monogram">
             {groupTitle.slice(0, 1).toUpperCase()}
           </span>
           <div>
-            <h2>{groupTitle}</h2>
-            <p>{groupDomain}</p>
+            {renaming ? (
+              <input
+                className="domain-rename-input"
+                value={renameDraft}
+                aria-label={copy.renameGroup(groupTitle)}
+                autoFocus
+                onChange={(event) => setRenameDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') commitRename();
+                  else if (event.key === 'Escape') {
+                    // Cancel without committing: the unmount blur would
+                    // otherwise run commitRename with the draft value.
+                    renameCommitted.current = true;
+                    setRenaming(false);
+                  }
+                }}
+                onBlur={commitRename}
+              />
+            ) : (
+              <h2
+                onDoubleClick={() => {
+                  if (isCustom) startRename();
+                }}
+              >
+                {groupTitle}
+              </h2>
+            )}
+            {isCustom ? null : <p>{groupDomain}</p>}
           </div>
         </div>
         <div className="domain-counts">
@@ -1211,6 +1410,30 @@ function DomainCard({
               <CopyMinus />
             </button>
           ) : null}
+          {isCustom ? (
+            <button
+              className="icon-button"
+              type="button"
+              title={copy.renameGroup(groupTitle)}
+              aria-label={copy.renameGroup(groupTitle)}
+              disabled={busy !== null}
+              onClick={startRename}
+            >
+              <Pencil />
+            </button>
+          ) : null}
+          {isCustom ? (
+            <button
+              className="icon-button danger-quiet"
+              type="button"
+              title={copy.disbandGroup(groupTitle)}
+              aria-label={copy.disbandGroup(groupTitle)}
+              disabled={busy !== null}
+              onClick={() => onDisbandGroup(group)}
+            >
+              <Ungroup />
+            </button>
+          ) : null}
           <button
             className="icon-button danger-quiet"
             type="button"
@@ -1225,7 +1448,17 @@ function DomainCard({
       </header>
       <div className="tab-list">
         {shownTabs.map((tab) => (
-          <div className="tab-row" key={tab.id}>
+          <div
+            className={`tab-row${draggingTab?.id === tab.id ? ' dragging-source' : ''}`}
+            key={tab.id}
+            draggable={busy === null}
+            onDragStart={(event) => {
+              event.dataTransfer.setData('text/plain', tab.url);
+              event.dataTransfer.effectAllowed = 'move';
+              onDragStartTab(tab);
+            }}
+            onDragEnd={onDragEndTab}
+          >
             <button
               className="tab-main"
               type="button"

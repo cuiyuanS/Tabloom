@@ -31,6 +31,7 @@ A focused new-tab command center for Chrome: group tabs across windows, manage q
 - 可复制“划词 + 网页标题 + 来源网址”，给记录添加本地备注，并导出 Markdown 或完整 JSON 备份
 - 在新标签页主页右侧直接查看完整剪切板历史，并可删除、撤销或跳转来源网页
 - 从新标签页顶栏的设置图标进入统一配置页，直接开关剪切板功能
+- 在主页直接拖动标签页到其他网站分组，或拖到“新建分组”投放卡创建自定义分组，规则按网址持久保存，自定义分组支持重命名和解散
 - 单独显示 localhost 端口，方便区分同时运行的本地开发项目
 - 每组默认展示前 8 个标签页，可点击展开其余内容
 - 支持中文和英文界面，默认跟随 Chrome 的界面语言
@@ -141,6 +142,7 @@ https://github.com/cuiyuanS/Tabloom
 - Copy a selection with its page title and source URL, add a local note, and export Markdown or a complete JSON backup
 - Review the full local clipboard history beside the new-tab reading queue, with delete, undo, and source navigation
 - Open the unified Options page from the new-tab settings icon and configure the clipboard switch directly
+- Drag tabs onto another domain card or the drop card to build custom groups; overrides persist per URL, and custom groups support renaming and disbanding
 - Keep localhost ports visible so local development projects are easy to tell apart
 - Show the first eight tabs in each group and expand the rest on demand
 - Switch between English and Simplified Chinese; the initial language follows Chrome

@@ -1,6 +1,11 @@
 import { getDomain } from 'tldts';
 
-import { STORAGE_KEYS } from '../constants';
+import {
+  CUSTOM_GROUP_KEY_PREFIX,
+  EMPTY_CUSTOM_GROUP_LAYOUT,
+  STORAGE_KEYS,
+} from '../constants';
+import type { CustomGroupLayout } from '../types';
 import type { DashboardGroup, DashboardTab, SavedTab } from './types';
 import {
   isSavedTabStorageKey,
@@ -97,13 +102,28 @@ export function isLaunchpadUrl(url: URL): boolean {
   );
 }
 
-/** Groups browser tabs by eTLD+1 and sorts the busiest groups first. */
+/** Returns whether a dashboard group key refers to a user-created group. */
+export function isCustomGroupKey(key: string): boolean {
+  return key.startsWith(CUSTOM_GROUP_KEY_PREFIX);
+}
+
+/** Resolves a stored domain group key into a displayable group identity. */
+export function getGroupIdentityForKey(key: string): GroupIdentity {
+  return {
+    key,
+    domain: key,
+    title: DISPLAY_NAMES[key] ?? domainToLabel(key),
+  };
+}
+
+/** Groups browser tabs by eTLD+1, honoring persisted drag-and-drop overrides. */
 export function groupDashboardTabs(
   tabs: readonly DashboardTab[],
+  layout: CustomGroupLayout = EMPTY_CUSTOM_GROUP_LAYOUT,
 ): DashboardGroup[] {
   const grouped = new Map<string, DashboardGroup>();
   for (const tab of tabs) {
-    const identity = getGroupIdentity(tab.url);
+    const identity = resolveTabGroup(tab.url, layout);
     if (identity === null) {
       continue;
     }
@@ -131,6 +151,38 @@ export function groupDashboardTabs(
         right.tabs.length - left.tabs.length ||
         left.title.localeCompare(right.title),
     );
+}
+
+/** Resolves a tab URL into its effective group identity, overrides applied. */
+function resolveTabGroup(
+  url: string,
+  layout: CustomGroupLayout,
+): GroupIdentity | null {
+  const identity = getGroupIdentity(url);
+  if (identity === null) {
+    return null;
+  }
+
+  const targetKey = layout.assignments[url];
+  if (targetKey === undefined || targetKey === identity.key) {
+    return identity;
+  }
+
+  if (isCustomGroupKey(targetKey)) {
+    const customGroup = layout.groups.find(
+      (group) => `${CUSTOM_GROUP_KEY_PREFIX}${group.id}` === targetKey,
+    );
+    if (customGroup === undefined) {
+      return identity;
+    }
+    return {
+      key: targetKey,
+      domain: customGroup.title,
+      title: customGroup.title,
+    };
+  }
+
+  return getGroupIdentityForKey(targetKey);
 }
 
 /** Counts the number of redundant tabs when URLs must match exactly. */
@@ -166,6 +218,7 @@ export function shouldReloadNewTabSnapshot(
   return changedKeys.some(
     (key) =>
       key === STORAGE_KEYS.settings ||
+      key === STORAGE_KEYS.customGroups ||
       key === LEGACY_SAVED_TAB_STORAGE_KEY ||
       isSavedTabStorageKey(key),
   );

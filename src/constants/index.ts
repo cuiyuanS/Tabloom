@@ -1,4 +1,5 @@
 import type {
+  CustomGroupLayout,
   ExtensionSettings,
   HighlightColor,
   QuickLink,
@@ -38,7 +39,19 @@ export const STORAGE_KEYS = {
   lastSummary: 'lastSummary',
   schemaVersion: 'schemaVersion',
   clipboardHistory: 'clipboardHistory',
+  customGroups: 'customGroups',
 } as const;
+
+/** Prefix marking a dashboard group key as a user-created custom group. */
+export const CUSTOM_GROUP_KEY_PREFIX = 'custom:';
+export const MAX_CUSTOM_GROUPS = 24;
+export const MAX_TAB_ASSIGNMENTS = 150;
+export const CUSTOM_GROUP_TITLE_LIMIT = 60;
+export const MAX_URL_LENGTH = 2048;
+export const EMPTY_CUSTOM_GROUP_LAYOUT: Readonly<CustomGroupLayout> = {
+  groups: [],
+  assignments: {},
+};
 
 export const LANGUAGE_STORAGE_KEY = 'smartTabGroups.uiLanguage';
 

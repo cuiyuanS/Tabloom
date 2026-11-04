@@ -153,6 +153,14 @@ export function createMessages(catalog: MessageCatalog): Messages {
         interpolate(catalog.newTab.deleteSavedItem, { title }),
       removeQuickLink: (title: string) =>
         interpolate(catalog.newTab.removeQuickLink, { title }),
+      tabMovedToGroup: (title: string) =>
+        interpolate(catalog.newTab.tabMovedToGroup, { title }),
+      newGroupCreated: (title: string) =>
+        interpolate(catalog.newTab.newGroupCreated, { title }),
+      renameGroup: (title: string) =>
+        interpolate(catalog.newTab.renameGroup, { title }),
+      disbandGroup: (title: string) =>
+        interpolate(catalog.newTab.disbandGroup, { title }),
       clipboard: newTabClipboard,
     },
     options: {

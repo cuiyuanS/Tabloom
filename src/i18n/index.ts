@@ -176,6 +176,14 @@ export interface NewTabMessages {
   noQuickLinks: string;
   quickLinksSaved: string;
   closeQuickLinks: string;
+  defaultCustomGroupTitle: string;
+  dropToCreateGroup: string;
+  tabMovedToGroup: (title: string) => string;
+  newGroupCreated: (title: string) => string;
+  groupRenamed: string;
+  renameGroup: (title: string) => string;
+  disbandGroup: (title: string) => string;
+  groupDisbanded: string;
   openSettings: string;
   clipboard: {
     title: string;

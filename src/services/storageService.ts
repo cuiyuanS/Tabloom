@@ -1,5 +1,6 @@
 import {
   DEFAULT_SETTINGS,
+  MAX_URL_LENGTH,
   STORAGE_KEYS,
   STORAGE_SCHEMA_VERSION,
   SYNC_ITEM_BYTE_BUDGET,
@@ -13,7 +14,6 @@ const MAX_CUSTOM_RULES = 100;
 const MAX_QUICK_LINKS = 50;
 const MAX_DOMAIN_LENGTH = 253;
 const MAX_LABEL_LENGTH = 120;
-const MAX_URL_LENGTH = 2048;
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
