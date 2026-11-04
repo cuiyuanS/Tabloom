@@ -1,8 +1,16 @@
 import { createMessages, mergeCatalog } from './catalog';
 import type { MessageCatalog } from './catalog';
-import { CATALOGS } from './generated/catalogManifest';
+import { LANGUAGE_STORAGE_KEY } from '../constants';
+import {
+  CATALOG_LOADERS,
+  ENGLISH_CATALOG,
+} from './generated/catalogLoaders';
 import { APP_LOCALES } from './locales';
-import type { AppLanguage } from './locales';
+import type { AppLanguage, LanguagePreference } from './locales';
+import {
+  resolveEffectiveLanguage,
+  resolveLanguageStorageValue,
+} from './languageLogic';
 
 export {
   APP_LOCALES,
@@ -184,6 +192,16 @@ export interface NewTabMessages {
   renameGroup: (title: string) => string;
   disbandGroup: (title: string) => string;
   groupDisbanded: string;
+  moveTabTo: string;
+  pinGroup: (title: string) => string;
+  unpinGroup: (title: string) => string;
+  allWindows: string;
+  windowN: (n: number) => string;
+  mergeWindows: string;
+  windowsMerged: string;
+  palettePlaceholder: string;
+  paletteEmpty: string;
+  openCommandPalette: string;
   openSettings: string;
   clipboard: {
     title: string;
@@ -274,6 +292,14 @@ export interface OptionsMessages {
   saveChanges: string;
   resetChanges: string;
   ruleCount: (count: number) => string;
+  backupTitle: string;
+  backupDescription: string;
+  exportBackup: string;
+  importBackup: string;
+  backupImported: string;
+  backupImportError: string;
+  mirrorTitle: string;
+  mirrorDescription: string;
   languageLabel: string;
   languageDescription: string;
 }
@@ -320,15 +346,15 @@ export interface Messages {
   options: OptionsMessages;
 }
 
-function requireEnglishCatalog(): MessageCatalog {
-  const catalog = CATALOGS.en;
-  if (!catalog) throw new Error('English message catalog is missing.');
-  return catalog;
-}
-
-const ENGLISH_CATALOG = requireEnglishCatalog();
-
 const MESSAGE_CACHE = new Map<AppLanguage, Messages>();
+
+/** Catalogs already resolved in this context; English doubles as the fallback. */
+const LOADED_CATALOGS: Partial<Record<AppLanguage, MessageCatalog>> = {
+  en: ENGLISH_CATALOG,
+};
+
+let messageVersion = 0;
+const messageListeners = new Set<() => void>();
 
 function isFreezable(value: unknown): value is object {
   return (
@@ -346,6 +372,16 @@ function deepFreeze<T>(value: T): T {
   return Object.freeze(value);
 }
 
+function buildMessages(language: AppLanguage): Messages {
+  const catalog = mergeCatalog(
+    ENGLISH_CATALOG,
+    LOADED_CATALOGS[language] ?? {},
+  );
+  const messages = deepFreeze(createMessages(catalog));
+  MESSAGE_CACHE.set(language, messages);
+  return messages;
+}
+
 /** Exposes instantiated locale keys for focused lazy-cache tests. */
 export function getCachedMessageLanguagesForTest(): readonly AppLanguage[] {
   return [...MESSAGE_CACHE.keys()];
@@ -354,17 +390,88 @@ export function getCachedMessageLanguagesForTest(): readonly AppLanguage[] {
 /** Clears the memoized message cache so lazy-cache tests start clean. */
 export function resetMessageCacheForTest(): void {
   MESSAGE_CACHE.clear();
+  for (const key of Object.keys(LOADED_CATALOGS) as AppLanguage[]) {
+    if (key !== 'en') delete LOADED_CATALOGS[key];
+  }
+  messageVersion += 1;
 }
 
-/** Returns the memoized messages for an application language. */
+/**
+ * Returns the messages for a language without loading anything. Languages
+ * whose catalog has not been fetched yet fall back to English; callers that
+ * need the real translations must await {@link ensureMessages} first.
+ */
 export function getMessages(language: AppLanguage): Messages {
   const cached = MESSAGE_CACHE.get(language);
   if (cached) return cached;
+  return buildMessages(language);
+}
 
-  const catalog = mergeCatalog(ENGLISH_CATALOG, CATALOGS[language] ?? {});
-  const messages = deepFreeze(createMessages(catalog));
-  MESSAGE_CACHE.set(language, messages);
+/**
+ * Loads the locale catalog on demand, caches the result, and notifies
+ * subscribers so synchronous consumers can re-render with real translations.
+ */
+export async function ensureMessages(language: AppLanguage): Promise<Messages> {
+  const existing = LOADED_CATALOGS[language];
+  if (existing !== undefined) {
+    return MESSAGE_CACHE.get(language) ?? buildMessages(language);
+  }
+
+  const loader = CATALOG_LOADERS[language];
+  const loaded = loader ? await loader() : { default: ENGLISH_CATALOG };
+  LOADED_CATALOGS[language] = loaded.default;
+  const messages = buildMessages(language);
+  messageVersion += 1;
+  for (const listener of messageListeners) listener();
   return messages;
+}
+
+/** Injects an already-imported catalog; used by the static content-script path. */
+export function injectCatalog(
+  language: AppLanguage,
+  catalog: MessageCatalog,
+): Messages {
+  LOADED_CATALOGS[language] = catalog;
+  return buildMessages(language);
+}
+
+/** Subscribes to locale loads; returns an unsubscribe function. */
+export function subscribeToMessages(listener: () => void): () => void {
+  messageListeners.add(listener);
+  return () => {
+    messageListeners.delete(listener);
+  };
+}
+
+/** Changes whenever a locale catalog finishes loading. */
+export function getMessageVersion(): number {
+  return messageVersion;
+}
+
+/** Returns the browser UI locale with a navigator fallback outside Chrome. */
+export function resolveBrowserLocale(): string | undefined {
+  try {
+    return chrome.i18n.getUILanguage();
+  } catch {
+    return navigator.language;
+  }
+}
+
+/**
+ * Resolves the effective language from synchronized storage and preloads its
+ * catalog. Entry points await this before mounting to avoid a locale flash.
+ */
+export async function initMessages(): Promise<AppLanguage> {
+  let preference: LanguagePreference = 'system';
+  try {
+    const stored = await chrome.storage.sync.get(LANGUAGE_STORAGE_KEY);
+    preference = resolveLanguageStorageValue(stored[LANGUAGE_STORAGE_KEY]);
+  } catch {
+    // Browser language remains the safe fallback when sync storage is unavailable.
+  }
+  const language = resolveEffectiveLanguage(preference, resolveBrowserLocale());
+  await ensureMessages(language);
+  return language;
 }
 
 const MESSAGE_KEYS = Object.fromEntries(

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import englishManifest from '../../public/_locales/en/messages.json';
-import { CATALOGS } from './generated/catalogManifest';
+import { CATALOG_LOADERS } from './generated/catalogLoaders';
 import { APP_LOCALES } from './locales';
 
 import {
+  ensureMessages,
   getCachedMessageLanguagesForTest,
   getLocalizedGroupTitle,
   getMessages,
@@ -13,8 +14,8 @@ import {
 } from './index';
 
 describe('interface localization', () => {
-  it('loads a static catalog for every Chrome locale', () => {
-    expect(Object.keys(CATALOGS)).toEqual(
+  it('registers a lazy loader for every Chrome locale', () => {
+    expect(Object.keys(CATALOG_LOADERS)).toEqual(
       APP_LOCALES.map(({ language }) => language),
     );
 
@@ -43,14 +44,25 @@ describe('interface localization', () => {
     expect(getCachedMessageLanguagesForTest()).not.toContain('fr');
   });
 
-  it('uses the Tabloom and 页序 product names', () => {
+  it('falls back to English until a locale catalog is ensured', async () => {
+    resetMessageCacheForTest();
+    expect(MESSAGES['zh-CN'].newTab.appName).toBe('Tabloom');
+
+    await ensureMessages('zh-CN');
+    expect(MESSAGES['zh-CN'].newTab.appName).toBe('页序');
+    expect(getCachedMessageLanguagesForTest()).toContain('zh-CN');
+  });
+
+  it('uses the Tabloom and 页序 product names', async () => {
+    await ensureMessages('zh-CN');
     expect(MESSAGES.en.newTab.appName).toBe('Tabloom');
     expect(MESSAGES.en.popup.appName).toBe('Tabloom');
     expect(MESSAGES['zh-CN'].newTab.appName).toBe('页序');
     expect(MESSAGES['zh-CN'].popup.appName).toBe('页序');
   });
 
-  it('gets English and Chinese messages through the catalog adapter', () => {
+  it('gets English and Chinese messages through the catalog adapter', async () => {
+    await ensureMessages('zh-CN');
     expect(getMessages('en').newTab.appName).toBe('Tabloom');
     expect(getMessages('zh-CN').newTab.appName).toBe('页序');
     expect(getMessages('en').newTab.closeTab('Docs')).toBe('Close Docs');
@@ -67,7 +79,8 @@ describe('interface localization', () => {
     expect(resolveLanguage(undefined)).toBe('en');
   });
 
-  it('localizes special and known Chinese domain groups', () => {
+  it('localizes special and known Chinese domain groups', async () => {
+    await ensureMessages('zh-CN');
     expect(
       getLocalizedGroupTitle('__launchpads__', 'Launchpads', 'zh-CN'),
     ).toBe('常用入口');
@@ -77,7 +90,8 @@ describe('interface localization', () => {
     );
   });
 
-  it('provides complete clipboard copy in both languages', () => {
+  it('provides complete clipboard copy in both languages', async () => {
+    await ensureMessages('zh-CN');
     expect(MESSAGES.en.popup.clipboard.enabledLabel).toBe(
       'Selection Clipboard',
     );

@@ -7,7 +7,7 @@ import {
   mergeCatalog,
   type MessageCatalog,
 } from './catalog';
-import { getMessages } from './index';
+import { ensureMessages, getMessages } from './index';
 
 const enCatalog = enCatalogJson as MessageCatalog;
 
@@ -238,7 +238,8 @@ describe('catalog adapter', () => {
 });
 
 describe('catalog lookup', () => {
-  it('preserves reviewed English and Chinese product copy', () => {
+  it('preserves reviewed English and Chinese product copy', async () => {
+    await ensureMessages('zh-CN');
     const english = getMessages('en');
     const chinese = getMessages('zh-CN');
 

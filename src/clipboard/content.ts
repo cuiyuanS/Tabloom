@@ -7,6 +7,7 @@ import {
 import type { HighlightColor } from '../types';
 import { getMessages, toChromeLocale } from '../i18n';
 import type { LanguagePreference } from '../i18n';
+import { ensureStaticMessages } from '../i18n/staticCatalogs';
 import {
   resolveContentLanguageSnapshot,
   resolveEffectiveLanguage,
@@ -84,6 +85,7 @@ function getBrowserLocale(): string | undefined {
 
 function getSelectionMessages() {
   const language = resolveEffectiveLanguage(contentLanguage, getBrowserLocale());
+  ensureStaticMessages(language);
   return getMessages(language).selectionClipboard;
 }
 

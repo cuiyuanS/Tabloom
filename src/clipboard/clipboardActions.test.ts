@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ClipboardRecord } from '../types';
+import { ensureMessages } from '../i18n';
 import {
   createClipboardExportFilename,
   formatClipboardRecordWithSource,
@@ -23,7 +24,8 @@ function record(overrides: Partial<ClipboardRecord> = {}): ClipboardRecord {
 }
 
 describe('clipboard copy and export actions', () => {
-  it('formats a source copy in the selected language', () => {
+  it('formats a source copy in the selected language', async () => {
+    await ensureMessages('zh-CN');
     expect(formatClipboardRecordWithSource(record(), 'en')).toBe(
       'Selected *text*\n\nSource: Example page\nhttps://example.com/article',
     );

@@ -1,7 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 
 import { LANGUAGE_STORAGE_KEY } from '../constants';
-import { getTextDirection, MESSAGES } from '../i18n';
+import {
+  ensureMessages,
+  getMessageVersion,
+  getTextDirection,
+  MESSAGES,
+  resolveBrowserLocale,
+  subscribeToMessages,
+} from '../i18n';
 import type { AppLanguage, LanguagePreference } from '../i18n';
 import {
   persistAppLanguage,
@@ -9,21 +16,19 @@ import {
   resolveLanguageStorageValue,
 } from '../i18n/languageLogic';
 
-function getBrowserLocale(): string | undefined {
-  try {
-    return chrome.i18n.getUILanguage();
-  } catch {
-    return navigator.language;
-  }
-}
-
 /** Loads, persists, and synchronizes the selected interface language. */
 export function useLanguage() {
   const [preference, setPreference] = useState<LanguagePreference>('system');
   const language: AppLanguage = resolveEffectiveLanguage(
     preference,
-    getBrowserLocale(),
+    resolveBrowserLocale(),
   );
+  // Re-render once a lazily loaded locale catalog finishes loading.
+  useSyncExternalStore(subscribeToMessages, getMessageVersion);
+
+  useEffect(() => {
+    void ensureMessages(language);
+  }, [language]);
 
   useEffect(() => {
     let active = true;

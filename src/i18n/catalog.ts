@@ -161,6 +161,11 @@ export function createMessages(catalog: MessageCatalog): Messages {
         interpolate(catalog.newTab.renameGroup, { title }),
       disbandGroup: (title: string) =>
         interpolate(catalog.newTab.disbandGroup, { title }),
+      pinGroup: (title: string) =>
+        interpolate(catalog.newTab.pinGroup, { title }),
+      unpinGroup: (title: string) =>
+        interpolate(catalog.newTab.unpinGroup, { title }),
+      windowN: (n: number) => interpolate(catalog.newTab.windowN, { n }),
       clipboard: newTabClipboard,
     },
     options: {
