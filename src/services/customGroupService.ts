@@ -314,6 +314,26 @@ export async function assignTabToGroup(
       delete cleared.assignments[url];
       delete cleared.rules?.[naturalKey];
       await writeLayout(pruneEmptyGroups(cleared));
+      if (hadRule) {
+        // The user explicitly opted out — reset the learning hints so the
+        // suggestion needs three fresh drags before coming back.
+        try {
+          const stored: unknown = await chrome.storage.local.get(
+            STORAGE_KEYS.assignmentHints,
+          );
+          const hints = isObject(stored) ? stored : {};
+          const rawValue: unknown = hints[STORAGE_KEYS.assignmentHints];
+          if (isObject(rawValue)) {
+            const next = { ...rawValue };
+            delete next[naturalKey];
+            await chrome.storage.local.set({
+              [STORAGE_KEYS.assignmentHints]: next,
+            });
+          }
+        } catch {
+          // Hint bookkeeping is cosmetic; never fail the opt-out.
+        }
+      }
       return { ruleRemoved: hadRule };
     }
     if (layout.assignments[url] === targetKey) {

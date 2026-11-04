@@ -1359,6 +1359,7 @@ export function App(): React.JSX.Element {
             );
           }}
           onRestore={(tab) => {
+            void bumpTodayStats({ opened: 1 });
             void runAction(
               `restore-${tab.id}`,
               () => newTabService.restoreSavedTab(tab),
@@ -1366,6 +1367,7 @@ export function App(): React.JSX.Element {
             );
           }}
           onOpen={(tab) => {
+            void bumpTodayStats({ opened: 1 });
             void runAction(
               `open-${tab.id}`,
               () => newTabService.openSavedTab(tab),
@@ -1470,7 +1472,10 @@ export function App(): React.JSX.Element {
             setPaletteOpen(false);
             void runAction(
               `palette-open-${tab.id}`,
-              () => newTabService.openSavedTab(tab),
+              async () => {
+                await newTabService.openSavedTab(tab);
+                await bumpTodayStats({ opened: 1 });
+              },
               copy.openedInNewTab,
             );
           }}
