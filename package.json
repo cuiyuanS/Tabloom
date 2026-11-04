@@ -23,7 +23,9 @@
     "store:assets": "npm run store:capture && npm run store:render",
     "release:validate": "node scripts/validate-release.mjs",
     "release:pack": "node scripts/pack-release.mjs",
-    "release": "npm run release:pack && npm run release:validate"
+    "release": "npm run release:pack && npm run store:readme && npm run release:validate",
+    "store:readme": "node scripts/update-store-readme.mjs",
+    "images:optimize": "node scripts/optimize-images.mjs"
   },
   "dependencies": {
     "@radix-ui/react-switch": "^1.1.3",
