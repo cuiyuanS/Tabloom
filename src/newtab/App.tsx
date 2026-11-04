@@ -636,7 +636,13 @@ export function App(): React.JSX.Element {
       void newTabService
         .reopenClosedTabs(closed)
         .then(() => load(false))
-        .catch(() => undefined);
+        .catch(() => {
+          setToast({
+            id: Date.now(),
+            message: copyRef.current.actionError,
+            tone: 'error',
+          });
+        });
     },
   });
 
@@ -708,7 +714,13 @@ export function App(): React.JSX.Element {
                         tone: 'success',
                       });
                     })
-                    .catch(() => undefined);
+                    .catch(() => {
+                      setToast({
+                        id: Date.now(),
+                        message: copyRef.current.actionError,
+                        tone: 'error',
+                      });
+                    });
                 },
               },
             });
@@ -1110,7 +1122,13 @@ export function App(): React.JSX.Element {
                       void newTabService
                         .reopenClosedTabs(closedHolder)
                         .then(() => load(false))
-                        .catch(() => undefined);
+                        .catch(() => {
+                          setToast({
+                            id: Date.now(),
+                            message: copyRef.current.actionError,
+                            tone: 'error',
+                          });
+                        });
                     },
                   },
                 );
@@ -1295,7 +1313,13 @@ export function App(): React.JSX.Element {
                         void newTabService
                           .reopenClosedTabs(closedHolder)
                           .then(() => load(false))
-                          .catch(() => undefined);
+                          .catch(() => {
+                          setToast({
+                            id: Date.now(),
+                            message: copyRef.current.actionError,
+                            tone: 'error',
+                          });
+                        });
                       },
                     },
                   );
@@ -1678,7 +1702,7 @@ function SessionsModal({
           {sessions.length === 0 ? (
             <p>{copy.noSessions}</p>
           ) : (
-            sessions.map((session) => (
+            [...sessions].reverse().map((session) => (
               <div className="quick-link-row session-row" key={session.id}>
                 <span className="session-name">{session.name}</span>
                 <small className="session-meta">
@@ -1701,7 +1725,7 @@ function SessionsModal({
                         onClose();
                         onToast(copy.sessionRestored(count));
                       })
-                      .catch(() => undefined);
+                      .catch(() => onToast(copy.actionError));
                   }}
                 >
                   <RotateCcw />
@@ -1719,7 +1743,7 @@ function SessionsModal({
                         refresh();
                         onToast(copy.sessionDeleted);
                       })
-                      .catch(() => undefined);
+                      .catch(() => onToast(copy.actionError));
                   }}
                 >
                   <Trash2 />

@@ -540,7 +540,8 @@ button:disabled {
   box-shadow: 0 4px 14px rgba(29, 45, 39, 0.035);
   animation: rise-in 260ms ease-out both;
 }
-.domain-card.drop-target {
+.domain-card.drop-target,
+.domain-card.reorder-target {
   border-color: var(--teal);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--teal) 32%, transparent);
 }
