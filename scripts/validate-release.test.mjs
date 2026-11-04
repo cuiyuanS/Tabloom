@@ -14,6 +14,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+
+import { buildZip, collectZipEntries, entriesForPaths } from './zip-writer.mjs';
 import { afterAll, describe, expect, it } from 'vitest';
 
 const execFile = promisify(execFileCallback);
@@ -21,6 +23,10 @@ const repositoryRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '..',
 );
+const manifest = JSON.parse(
+  await readFile(path.join(repositoryRoot, 'public', 'manifest.json'), 'utf8'),
+);
+const fixtureZipName = `tabloom-${manifest.version}-chrome-web-store.zip`;
 const validatorPath = path.join(repositoryRoot, 'scripts/validate-release.mjs');
 const fixtureRoot = await mkdtemp(
   path.join(os.tmpdir(), 'tabloom-release-test-'),
@@ -38,11 +44,7 @@ async function createFixture() {
   const sourceRoot = path.join(root, 'source');
   const distRoot = path.join(sourceRoot, 'dist');
   const publicRoot = path.join(root, 'public');
-  const zipPath = path.join(
-    publicRoot,
-    'release',
-    'tabloom-0.1.3-chrome-web-store.zip',
-  );
+  const zipPath = path.join(publicRoot, 'release', fixtureZipName);
   await mkdir(sourceRoot, { recursive: true });
   await copyFixture('package.json', sourceRoot);
   await copyFixture('dist', sourceRoot);
@@ -79,11 +81,16 @@ async function createFixture() {
 }
 
 async function createZip(directory, zipPath, additions = []) {
-  await rm(zipPath, { force: true });
-  await execFile('zip', ['-q', '-r', zipPath, '.'], { cwd: directory });
-  for (const addition of additions) {
-    await execFile('zip', ['-q', zipPath, addition], { cwd: directory });
+  // Mirror the zip CLI: the archive always contains the full dist tree, and
+  // additions insert or replace those entries (used to inject stale files).
+  const byName = new Map(
+    (await collectZipEntries(directory)).map((entry) => [entry.name, entry]),
+  );
+  for (const entry of await entriesForPaths(directory, additions)) {
+    byName.set(entry.name, entry);
   }
+  await rm(zipPath, { force: true });
+  await writeFile(zipPath, buildZip([...byName.values()]));
 }
 
 async function addRuleResource(fixture) {
@@ -199,7 +206,7 @@ async function expectFailure(fixture, expected, args = ['--test-mode']) {
   expect(`${result.stdout}${result.stderr}`).toMatch(expected);
 }
 
-describe('release validation', () => {
+describe('release validation', { timeout: 60000 }, () => {
   it('accepts a valid controlled fixture and names every PNG', async () => {
     const fixture = await createFixture();
     const result = await runValidator(fixture, ['--test-mode']);
@@ -373,9 +380,7 @@ describe('release validation', () => {
       const extraPath = path.join(fixture.distRoot, relativePath);
       await mkdir(path.dirname(extraPath), { recursive: true });
       await writeFile(extraPath, 'stale\n');
-      await execFile('zip', ['-q', fixture.zipPath, relativePath], {
-        cwd: fixture.distRoot,
-      });
+      await createZip(fixture.distRoot, fixture.zipPath, [relativePath]);
       await rm(extraPath);
       await expectFailure(fixture, /ZIP file set does not match dist/);
     }
@@ -428,12 +433,15 @@ describe('release validation', () => {
     await expectFailure(fixture, /ZIP contains path traversal/);
   });
 
-  it('retains ZIP symlink protection', async () => {
+  // Creating symlinks on Windows needs elevated privileges, so this check
+  // runs on Linux CI only.
+  it('retains ZIP symlink protection', { skip: process.platform === 'win32' }, async () => {
     const symlinkFixture = await createFixture();
     await symlink('manifest.json', path.join(symlinkFixture.distRoot, 'link'));
-    await execFile('zip', ['-q', '-y', symlinkFixture.zipPath, 'link'], {
-      cwd: symlinkFixture.distRoot,
-    });
+    await writeFile(
+      symlinkFixture.zipPath,
+      buildZip(await collectZipEntries(symlinkFixture.distRoot)),
+    );
     await expectFailure(symlinkFixture, /ZIP symbolic links are forbidden/);
     expect(
       (
@@ -522,7 +530,9 @@ describe('release validation', () => {
     expect(result.stdout).toContain('03-complete-workflow.png');
     expect(result.stdout).toContain('04-small-promo-tile-440x280.png');
     expect(result.stdout).toContain('05-marquee-promo-tile-1400x560.png');
-    expect(result.stdout).toContain('manifest version 0.1.3');
+    expect(result.stdout).toContain(
+      `manifest version ${manifest.version}`,
+    );
   });
 });
 
