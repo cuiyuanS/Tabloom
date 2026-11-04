@@ -1497,10 +1497,13 @@ function QuickLinkIcon({ url, title }: { url: string; title: string }): React.JS
   if (iconFailed) {
     return <span aria-hidden="true">{title.slice(0, 1).toUpperCase()}</span>;
   }
+  // The favicon permission exposes chrome-extension://<id>/_favicon/ — the
+  // internal chrome://favicon2 page itself cannot be embedded as an image.
+  const src = `${chrome.runtime.getURL('_favicon/')}?pageUrl=${encodeURIComponent(url)}&size=32`;
   return (
     <img
       className="quick-link-icon"
-      src={`chrome://favicon2/?size=32&scale_factor=1&page_url=${encodeURIComponent(url)}`}
+      src={src}
       alt=""
       aria-hidden="true"
       onError={() => setIconFailed(true)}
