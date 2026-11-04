@@ -2,6 +2,7 @@ import {
   CUSTOM_GROUP_KEY_PREFIX,
   CUSTOM_GROUP_TITLE_LIMIT,
   MAX_CUSTOM_GROUPS,
+  MAX_PINNED_GROUPS,
   MAX_TAB_ASSIGNMENTS,
   MAX_URL_LENGTH,
   STORAGE_KEYS,
@@ -71,7 +72,25 @@ export function normalizeCustomGroupLayout(value: unknown): CustomGroupLayout {
     }
   }
 
-  return capLayout({ groups, assignments: referenced });
+  return capLayout({
+    groups,
+    assignments: referenced,
+    pinned: normalizePinned(raw.pinned),
+  });
+}
+
+/** Converts untrusted pinned keys into a bounded ordered list. */
+function normalizePinned(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [
+    ...new Set(
+      value.flatMap((item) =>
+        typeof item === 'string' && item.length > 0 && item.length <= MAX_URL_LENGTH
+          ? [item]
+          : [],
+      ),
+    ),
+  ].slice(0, MAX_PINNED_GROUPS);
 }
 
 /** Bounds a layout to the storage limits, dropping the oldest entries first. */
@@ -88,9 +107,12 @@ function capLayout(layout: CustomGroupLayout): CustomGroupLayout {
     }
     assignments[url] = targetKey;
   }
+  const pinned = (layout.pinned ?? [])
+    .filter((key) => !isCustomGroupKey(key) || !droppedIds.has(key.slice(CUSTOM_GROUP_KEY_PREFIX.length)))
+    .slice(0, MAX_PINNED_GROUPS);
 
   // Enforce the per-item byte budget by shedding the oldest assignments.
-  const capped: CustomGroupLayout = { groups, assignments };
+  const capped: CustomGroupLayout = { groups, assignments, pinned };
   let entries = Object.entries(capped.assignments);
   while (
     entries.length > MAX_TAB_ASSIGNMENTS ||
@@ -185,6 +207,7 @@ export async function createGroupWithTab(
         ...layout.assignments,
         [url]: `${CUSTOM_GROUP_KEY_PREFIX}${group.id}`,
       },
+      pinned: layout.pinned,
     });
     await writeLayout(pruneEmptyGroups(next));
     return group;
@@ -216,7 +239,11 @@ export async function assignTabToGroup(
       if (layout.assignments[url] === undefined) {
         return;
       }
-      const cleared = { groups: layout.groups, assignments: { ...layout.assignments } };
+      const cleared = {
+        groups: layout.groups,
+        assignments: { ...layout.assignments },
+        pinned: layout.pinned,
+      };
       delete cleared.assignments[url];
       await writeLayout(pruneEmptyGroups(cleared));
       return;
@@ -233,6 +260,7 @@ export async function assignTabToGroup(
     const next = capLayout({
       groups: layout.groups,
       assignments: { ...layout.assignments, [url]: targetKey },
+      pinned: layout.pinned,
     });
     await writeLayout(pruneEmptyGroups(next));
   } catch (error: unknown) {
@@ -268,6 +296,7 @@ export async function renameCustomGroup(
         group.id === groupId ? { ...group, title: cleanTitle } : group,
       ),
       assignments: layout.assignments,
+      pinned: layout.pinned,
     });
   } catch (error: unknown) {
     throw normalizeError(error, 'CUSTOM_GROUP_RENAME_FAILED');
@@ -301,10 +330,42 @@ export async function disbandCustomGroup(key: string): Promise<number> {
           ([, candidate]) => candidate !== targetKey,
         ),
       ),
+      pinned: (layout.pinned ?? []).filter((key) => key !== targetKey),
     });
     return released;
   } catch (error: unknown) {
     throw normalizeError(error, 'CUSTOM_GROUP_DISBAND_FAILED');
+  }
+}
+
+/** Pins or unpins a dashboard group key, persisting the ordered list. */
+export async function toggleGroupPin(key: string): Promise<readonly string[]> {
+  try {
+    if (key.length === 0 || key.length > MAX_URL_LENGTH) {
+      throw new ExtensionError(
+        'CUSTOM_GROUP_PIN_INVALID',
+        'The group key is not pinnable.',
+      );
+    }
+    const layout = await getCustomGroupLayout();
+    const current = layout.pinned ?? [];
+    const next = current.includes(key)
+      ? current.filter((candidate) => candidate !== key)
+      : [...current, key];
+    if (next.length > MAX_PINNED_GROUPS) {
+      throw new ExtensionError(
+        'CUSTOM_GROUP_PIN_LIMIT_REACHED',
+        'The number of pinned groups has reached the limit.',
+      );
+    }
+    await writeLayout({
+      groups: layout.groups,
+      assignments: layout.assignments,
+      pinned: next,
+    });
+    return next;
+  } catch (error: unknown) {
+    throw normalizeError(error, 'CUSTOM_GROUP_PIN_FAILED');
   }
 }
 
@@ -315,4 +376,5 @@ export const customGroupService = {
   getCustomGroupLayout,
   normalizeCustomGroupLayout,
   renameCustomGroup,
+  toggleGroupPin,
 };

@@ -849,3 +849,49 @@ button:disabled {
     transition-duration: 1ms !important;
   }
 }
+
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 2px 0;
+}
+.backup-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface-raised);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 650;
+}
+.backup-button svg {
+  width: 14px;
+  height: 14px;
+  color: var(--teal);
+}
+.backup-button:hover {
+  border-color: var(--teal);
+}
+.backup-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 650;
+}
+.backup-status svg {
+  width: 13px;
+  height: 13px;
+}
+.backup-status.ok {
+  color: var(--teal);
+}
+.backup-status.err {
+  color: #c0392b;
+}

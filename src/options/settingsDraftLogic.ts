@@ -10,6 +10,7 @@ export const OPTIONS_SETTING_KEYS = [
   'collapseGroups',
   'autoGroupNewTabs',
   'autoFreezeTabs',
+  'mirrorNativeGroups',
 ] as const satisfies readonly (keyof ExtensionSettings)[];
 
 function valuesEqual(left: unknown, right: unknown): boolean {

@@ -1,7 +1,9 @@
 import {
   AlertCircle,
   ClipboardList,
+  DatabaseBackup,
   Check,
+  Download,
   EyeOff,
   LoaderCircle,
   Plus,
@@ -9,6 +11,7 @@ import {
   ShieldOff,
   Tags,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -18,6 +21,7 @@ import { useTheme } from '../hooks/useTheme';
 import type { LanguagePreference, OptionsMessages } from '../i18n';
 import { STORAGE_KEYS } from '../constants';
 import { updateExtensionSettings } from '../popup/runtimeClient';
+import { exportBackup, importBackup } from '../services/backupService';
 import { getSettings, normalizeSettings } from '../services/storageService';
 import type {
   AccentTheme,
@@ -52,6 +56,10 @@ export function App(): React.JSX.Element {
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<Notice>(null);
   const [retryAttempt, setRetryAttempt] = useState(0);
+  const [backupStatus, setBackupStatus] = useState<'imported' | 'error' | null>(
+    null,
+  );
+  const backupFileRef = useRef<HTMLInputElement>(null);
   const savedSettingsRef = useRef<ExtensionSettings | null>(null);
   const draftRef = useRef<ExtensionSettings | null>(null);
   const saveInFlight = useRef(false);
@@ -320,6 +328,72 @@ export function App(): React.JSX.Element {
                 )
               }
             />
+            <OptionsSettingToggle
+              label={copy.mirrorTitle}
+              description={copy.mirrorDescription}
+              checked={draft.mirrorNativeGroups}
+              onChange={(mirrorNativeGroups) =>
+                setDraft((current) =>
+                  current === null
+                    ? current
+                    : { ...current, mirrorNativeGroups },
+                )
+              }
+            />
+          </div>
+        </section>
+
+        <section className="rule-section backup-section">
+          <div className="rule-heading">
+            <span className="section-icon appearance" aria-hidden="true">
+              <DatabaseBackup />
+            </span>
+            <div>
+              <h2>{copy.backupTitle}</h2>
+              <p>{copy.backupDescription}</p>
+            </div>
+          </div>
+          <div className="backup-actions">
+            <button
+              className="backup-button"
+              type="button"
+              onClick={() => {
+                void exportBackup().catch(() => setBackupStatus('error'));
+              }}
+            >
+              <Download /> {copy.exportBackup}
+            </button>
+            <button
+              className="backup-button"
+              type="button"
+              onClick={() => backupFileRef.current?.click()}
+            >
+              <Upload /> {copy.importBackup}
+            </button>
+            <input
+              ref={backupFileRef}
+              type="file"
+              accept="application/json,.json"
+              hidden
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file === undefined) return;
+                void importBackup(file)
+                  .then(() => setBackupStatus('imported'))
+                  .catch(() => setBackupStatus('error'));
+                event.target.value = '';
+              }}
+            />
+            {backupStatus === 'imported' ? (
+              <span className="backup-status ok">
+                <Check /> {copy.backupImported}
+              </span>
+            ) : null}
+            {backupStatus === 'error' ? (
+              <span className="backup-status err">
+                <AlertCircle /> {copy.backupImportError}
+              </span>
+            ) : null}
           </div>
         </section>
 

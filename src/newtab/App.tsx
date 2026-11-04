@@ -7,13 +7,18 @@ import {
   CircleX,
   Clock3,
   Coffee,
+  Command,
   CopyMinus,
   ExternalLink,
   Globe2,
   Github,
   LoaderCircle,
   Link2,
+  Merge,
+  MoreHorizontal,
   Pencil,
+  Pin,
+  PinOff,
   Plus,
   RefreshCw,
   QrCode,
@@ -25,6 +30,7 @@ import {
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { useModalFocusTrap } from '../components/useModalFocusTrap';
 import { copyClipboardText } from '../clipboard/copyText';
@@ -40,7 +46,14 @@ import { useTheme } from '../hooks/useTheme';
 import { getLocalizedGroupDomain, getLocalizedGroupTitle } from '../i18n';
 import type { AppLanguage, NewTabMessages } from '../i18n';
 import { isCustomGroupKey } from './newTabLogic';
+import { searchCommandPalette } from './paletteLogic';
+import type { PaletteResult } from './paletteLogic';
 import { newTabService } from '../services/newTabService';
+import {
+  mirrorGroupRename,
+  mirrorTabAssignments,
+  mirrorUngroup,
+} from '../services/nativeGroupMirrorService';
 import { getSettings, normalizeSettings } from '../services/storageService';
 import {
   deleteClipboardHistoryRecord,
@@ -71,6 +84,7 @@ const INITIAL_SNAPSHOT: NewTabSnapshot = {
   duplicateNewTabCount: 0,
   savedTabs: [],
   quickLinks: [],
+  pinnedGroups: [],
 };
 
 interface ToastState {
@@ -87,8 +101,13 @@ interface DomainCardProps {
   expanded: boolean;
   busy: string | null;
   draggingTab: DashboardTab | null;
+  selectedTabIds: ReadonlySet<number>;
+  allGroups: readonly DashboardGroup[];
+  pinned: boolean;
+  renameGroupKey: string | null;
   onToggle: () => void;
   onFocus: (tab: DashboardTab) => void;
+  onToggleSelect: (tab: DashboardTab) => void;
   onClose: (tab: DashboardTab) => void;
   onSave: (tab: DashboardTab) => void;
   onCloseGroup: (group: DashboardGroup) => void;
@@ -97,7 +116,10 @@ interface DomainCardProps {
   onDragEndTab: () => void;
   onDropTab: (tab: DashboardTab, group: DashboardGroup) => void;
   onRenameGroup: (group: DashboardGroup, title: string) => void;
+  onRenameOpened: (key: string) => void;
   onDisbandGroup: (group: DashboardGroup) => void;
+  onTogglePin: (group: DashboardGroup) => void;
+  onCreateGroupWithTab: (tab: DashboardTab) => void;
 }
 
 interface SavedPanelProps {
@@ -105,10 +127,12 @@ interface SavedPanelProps {
   language: AppLanguage;
   tabs: SavedTab[];
   busy: string | null;
+  draggingTab: DashboardTab | null;
   onComplete: (tab: SavedTab) => void;
   onRestore: (tab: SavedTab) => void;
   onOpen: (tab: SavedTab) => void;
   onDelete: (tab: SavedTab) => void;
+  onDropSave: (tab: DashboardTab) => void;
 }
 
 /** Renders the cross-window tab command center. */
@@ -133,12 +157,19 @@ export function App(): React.JSX.Element {
   const [donationOpen, setDonationOpen] = useState(false);
   const [quickLinksOpen, setQuickLinksOpen] = useState(false);
   const [draggingTab, setDraggingTab] = useState<DashboardTab | null>(null);
+  const [selectedTabIds, setSelectedTabIds] = useState<ReadonlySet<number>>(
+    new Set(),
+  );
+  const [windowFilter, setWindowFilter] = useState<number | 'all'>('all');
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [renameGroupKey, setRenameGroupKey] = useState<string | null>(null);
   const [clipboardEnabled, setClipboardEnabled] = useState(true);
   const [clipboardRecords, setClipboardRecords] = useState<ClipboardRecord[]>(
     [],
   );
   const [clipboardLoading, setClipboardLoading] = useState(true);
   const loadGeneration = useRef(0);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const loadClipboard = useCallback(async (): Promise<void> => {
     setClipboardLoading(true);
@@ -233,6 +264,33 @@ export function App(): React.JSX.Element {
     chrome.storage.onChanged.addListener(handleClipboardChange);
     return () => chrome.storage.onChanged.removeListener(handleClipboardChange);
   }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      const target = event.target as HTMLElement | null;
+      const inField =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        (target?.isContentEditable ?? false);
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen(true);
+        return;
+      }
+      if (event.key === 'Escape') {
+        if (!inField && selectedTabIds.size > 0) {
+          setSelectedTabIds(new Set());
+        }
+        return;
+      }
+      if (event.key === '/' && !inField && !paletteOpen) {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [paletteOpen, selectedTabIds.size]);
 
   const deleteClipboardRecord = useCallback(
     async (record: ClipboardRecord): Promise<void> => {
@@ -425,29 +483,43 @@ export function App(): React.JSX.Element {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
+  const windowIds = useMemo(
+    () =>
+      [...new Set(snapshot.tabs.map((tab) => tab.windowId))].sort(
+        (left, right) => left - right,
+      ),
+    [snapshot.tabs],
+  );
+
   const visibleGroups = useMemo(() => {
     const normalized = query.trim().toLowerCase();
-    if (normalized.length === 0) {
-      return snapshot.groups;
-    }
-    return snapshot.groups.filter((group) => {
-      const localizedTitle = getLocalizedGroupTitle(
-        group.key,
-        group.title,
-        language,
-      );
-      return (
-        localizedTitle.toLowerCase().includes(normalized) ||
-        group.title.toLowerCase().includes(normalized) ||
-        group.domain.toLowerCase().includes(normalized) ||
-        group.tabs.some(
-          (tab) =>
-            tab.title.toLowerCase().includes(normalized) ||
-            tab.url.toLowerCase().includes(normalized),
-        )
-      );
-    });
-  }, [language, query, snapshot.groups]);
+    return snapshot.groups
+      .filter((group) =>
+        windowFilter === 'all'
+          ? true
+          : group.tabs.some((tab) => tab.windowId === windowFilter),
+      )
+      .filter((group) => {
+        if (normalized.length === 0) {
+          return true;
+        }
+        const localizedTitle = getLocalizedGroupTitle(
+          group.key,
+          group.title,
+          language,
+        );
+        return (
+          localizedTitle.toLowerCase().includes(normalized) ||
+          group.title.toLowerCase().includes(normalized) ||
+          group.domain.toLowerCase().includes(normalized) ||
+          group.tabs.some(
+            (tab) =>
+              tab.title.toLowerCase().includes(normalized) ||
+              tab.url.toLowerCase().includes(normalized),
+          )
+        );
+      });
+  }, [language, query, snapshot.groups, windowFilter]);
 
   const runAction = useCallback(
     async (
@@ -481,7 +553,14 @@ export function App(): React.JSX.Element {
   const handleDropTab = useCallback(
     (tab: DashboardTab, target: DashboardGroup): void => {
       setDraggingTab(null);
-      if (target.tabs.some((member) => member.id === tab.id)) {
+      const movingTabs = selectedTabIds.has(tab.id)
+        ? snapshot.tabs.filter((candidate) => selectedTabIds.has(candidate.id))
+        : [tab];
+      const movers = movingTabs.filter(
+        (candidate) =>
+          !target.tabs.some((member) => member.id === candidate.id),
+      );
+      if (movers.length === 0) {
         return;
       }
       const targetTitle = getLocalizedGroupTitle(
@@ -490,12 +569,18 @@ export function App(): React.JSX.Element {
         language,
       );
       void runAction(
-        `assign-${tab.id}-${target.key}`,
-        () => newTabService.assignDashboardTabToGroup(tab.url, target.key),
+        `assign-${target.key}-${movers.length}`,
+        async () => {
+          for (const mover of movers) {
+            await newTabService.assignDashboardTabToGroup(mover.url, target.key);
+          }
+          await mirrorTabAssignments(movers, targetTitle);
+        },
         copyRef.current.tabMovedToGroup(targetTitle),
       );
+      setSelectedTabIds(new Set());
     },
-    [language, runAction],
+    [language, runAction, selectedTabIds, snapshot.tabs],
   );
 
   const handleCreateGroupDrop = useCallback(
@@ -507,18 +592,28 @@ export function App(): React.JSX.Element {
         `create-group-${tab.id}`,
         async () => {
           await newTabService.createCustomGroupWithTab(groupId, title, tab.url);
+          await mirrorTabAssignments([tab], title);
         },
         copyRef.current.newGroupCreated(title),
-      );
+      ).then((succeeded) => {
+        if (succeeded) {
+          // Jump straight into renaming so the new group gets a real name.
+          setRenameGroupKey(`custom:${groupId}`);
+        }
+      });
     },
     [runAction],
   );
 
   const handleRenameGroup = useCallback(
     (group: DashboardGroup, title: string): void => {
+      const previousTitle = group.title;
       void runAction(
         `rename-${group.key}`,
-        () => newTabService.renameDashboardCustomGroup(group.key, title),
+        async () => {
+          await newTabService.renameDashboardCustomGroup(group.key, title);
+          await mirrorGroupRename(previousTitle, title);
+        },
         copyRef.current.groupRenamed,
       );
     },
@@ -531,12 +626,54 @@ export function App(): React.JSX.Element {
         `disband-${group.key}`,
         async () => {
           await newTabService.disbandDashboardCustomGroup(group.key);
+          await mirrorUngroup(group.tabs);
         },
         copyRef.current.groupDisbanded,
       );
     },
     [runAction],
   );
+
+  const handleTogglePin = useCallback(
+    (group: DashboardGroup): void => {
+      const pinned = snapshot.pinnedGroups.includes(group.key);
+      const label = getLocalizedGroupTitle(group.key, group.title, language);
+      void runAction(
+        `pin-${group.key}`,
+        async () => {
+          await newTabService.toggleDashboardGroupPin(group.key);
+        },
+        pinned
+          ? copyRef.current.unpinGroup(label)
+          : copyRef.current.pinGroup(label),
+      );
+    },
+    [language, runAction, snapshot.pinnedGroups],
+  );
+
+  const handleDropSave = useCallback(
+    (tab: DashboardTab): void => {
+      setDraggingTab(null);
+      setSelectedTabIds(new Set());
+      void runAction(
+        `save-drop-${tab.id}`,
+        async () => {
+          await newTabService.saveTabForLater(tab);
+        },
+        copyRef.current.savedForLater,
+      );
+    },
+    [runAction],
+  );
+
+  const handleToggleSelect = useCallback((tab: DashboardTab): void => {
+    setSelectedTabIds((current) => {
+      const next = new Set(current);
+      if (next.has(tab.id)) next.delete(tab.id);
+      else next.add(tab.id);
+      return next;
+    });
+  }, []);
 
   const date = useMemo(
     () =>
@@ -562,9 +699,21 @@ export function App(): React.JSX.Element {
         <label className="command-search">
           <Search aria-hidden="true" />
           <input
+            ref={searchInputRef}
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter') return;
+              const first = visibleGroups[0]?.tabs[0];
+              if (first === undefined) return;
+              event.preventDefault();
+              void runAction(
+                `search-focus-${first.id}`,
+                () => newTabService.focusDashboardTab(first),
+                copy.tabFocused,
+              );
+            }}
             placeholder={copy.searchOpenTabs}
             aria-label={copy.searchOpenTabs}
           />
@@ -581,6 +730,15 @@ export function App(): React.JSX.Element {
         </label>
         <div className="header-meta">
           <span>{date}</span>
+          <button
+            className="icon-button"
+            type="button"
+            title={copy.openCommandPalette}
+            aria-label={copy.openCommandPalette}
+            onClick={() => setPaletteOpen(true)}
+          >
+            <Command />
+          </button>
           <a
             className="icon-button"
             href="https://github.com/cuiyuanS/Tabloom"
@@ -648,6 +806,24 @@ export function App(): React.JSX.Element {
           </div>
         </dl>
         <div className="rail-actions">
+          {windowIds.length > 1 ? (
+            <button
+              className="rail-action"
+              type="button"
+              disabled={busy !== null}
+              onClick={() => {
+                void runAction(
+                  'merge-windows',
+                  async () => {
+                    await newTabService.mergeAllWindows();
+                  },
+                  copy.windowsMerged,
+                );
+              }}
+            >
+              <Merge /> {copy.mergeWindows}
+            </button>
+          ) : null}
           {snapshot.duplicateCount > 0 ? (
             <button
               className="rail-action accent"
@@ -700,9 +876,30 @@ export function App(): React.JSX.Element {
             <span className="eyebrow">{copy.liveWorkspace}</span>
             <h1 id="open-tabs-heading">{copy.openTabsByDomain}</h1>
           </div>
-          <span className="result-count">
-            {visibleGroups.length} / {snapshot.groups.length}
-          </span>
+          <div className="heading-tools">
+            {windowIds.length > 1 ? (
+              <label className="window-filter">
+                <select
+                  value={windowFilter === 'all' ? 'all' : String(windowFilter)}
+                  aria-label={copy.allWindows}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setWindowFilter(value === 'all' ? 'all' : Number(value));
+                  }}
+                >
+                  <option value="all">{copy.allWindows}</option>
+                  {windowIds.map((id, index) => (
+                    <option key={id} value={id}>
+                      {copy.windowN(index + 1)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+            <span className="result-count">
+              {visibleGroups.length} / {snapshot.groups.length}
+            </span>
+          </div>
         </div>
 
         {loading ? (
@@ -732,6 +929,10 @@ export function App(): React.JSX.Element {
                 expanded={expandedGroups.has(group.key)}
                 busy={busy}
                 draggingTab={draggingTab}
+                selectedTabIds={selectedTabIds}
+                allGroups={visibleGroups}
+                pinned={snapshot.pinnedGroups.includes(group.key)}
+                renameGroupKey={renameGroupKey}
                 onToggle={() => {
                   setExpandedGroups((current) => {
                     const next = new Set(current);
@@ -747,6 +948,7 @@ export function App(): React.JSX.Element {
                     copy.tabFocused,
                   );
                 }}
+                onToggleSelect={handleToggleSelect}
                 onClose={(tab) => {
                   void runAction(
                     `close-${tab.id}`,
@@ -790,7 +992,10 @@ export function App(): React.JSX.Element {
                 onDragEndTab={() => setDraggingTab(null)}
                 onDropTab={handleDropTab}
                 onRenameGroup={handleRenameGroup}
+                onRenameOpened={() => setRenameGroupKey(null)}
                 onDisbandGroup={handleDisbandGroup}
+                onTogglePin={handleTogglePin}
+                onCreateGroupWithTab={handleCreateGroupDrop}
               />
             ))}
             <NewGroupDrop
@@ -827,6 +1032,8 @@ export function App(): React.JSX.Element {
           language={language}
           tabs={snapshot.savedTabs}
           busy={busy}
+          draggingTab={draggingTab}
+          onDropSave={handleDropSave}
           onComplete={(tab) => {
             void runAction(
               `complete-${tab.id}`,
@@ -912,6 +1119,35 @@ export function App(): React.JSX.Element {
               },
               copy.quickLinksSaved,
             );
+          }}
+        />
+      ) : null}
+      {paletteOpen ? (
+        <CommandPalette
+          copy={copy}
+          tabs={snapshot.tabs}
+          savedTabs={snapshot.savedTabs}
+          quickLinks={snapshot.quickLinks}
+          onClose={() => setPaletteOpen(false)}
+          onOpenTab={(tab) => {
+            setPaletteOpen(false);
+            void runAction(
+              `palette-focus-${tab.id}`,
+              () => newTabService.focusDashboardTab(tab),
+              copy.tabFocused,
+            );
+          }}
+          onOpenSaved={(tab) => {
+            setPaletteOpen(false);
+            void runAction(
+              `palette-open-${tab.id}`,
+              () => newTabService.openSavedTab(tab),
+              copy.openedInNewTab,
+            );
+          }}
+          onOpenLink={(link) => {
+            setPaletteOpen(false);
+            void newTabService.openQuickLink(link);
           }}
         />
       ) : null}
@@ -1247,6 +1483,242 @@ function isDragEventInside(
   );
 }
 
+interface CommandPaletteProps {
+  copy: NewTabMessages;
+  tabs: readonly DashboardTab[];
+  savedTabs: readonly SavedTab[];
+  quickLinks: readonly QuickLink[];
+  onClose: () => void;
+  onOpenTab: (tab: DashboardTab) => void;
+  onOpenSaved: (tab: SavedTab) => void;
+  onOpenLink: (link: QuickLink) => void;
+}
+
+/** Ctrl+K modal searching tabs, saved pages, and quick links in one place. */
+function CommandPalette({
+  copy,
+  tabs,
+  savedTabs,
+  quickLinks,
+  onClose,
+  onOpenTab,
+  onOpenSaved,
+  onOpenLink,
+}: CommandPaletteProps): React.JSX.Element {
+  const [query, setQuery] = useState('');
+  const [activeIndex, setActiveIndex] = useState(0);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
+  const activeRef = useRef<HTMLButtonElement | null>(null);
+  useModalFocusTrap(backdropRef, dialogRef, onClose);
+
+  const results = useMemo(
+    () => searchCommandPalette(query, tabs, savedTabs, quickLinks),
+    [query, savedTabs, quickLinks, tabs],
+  );
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [query]);
+
+  useEffect(() => {
+    activeRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [activeIndex]);
+
+  const commit = (result: PaletteResult): void => {
+    if (result.kind === 'tab') {
+      const id = Number(result.id.slice(4));
+      const tab = tabs.find((candidate) => candidate.id === id);
+      if (tab !== undefined) onOpenTab(tab);
+      return;
+    }
+    if (result.kind === 'saved') {
+      const id = result.id.slice(6);
+      const tab = savedTabs.find((candidate) => candidate.id === id);
+      if (tab !== undefined) onOpenSaved(tab);
+      return;
+    }
+    const id = result.id.slice(5);
+    const link = quickLinks.find((candidate) => candidate.id === id);
+    if (link !== undefined) onOpenLink(link);
+  };
+
+  return (
+    <div
+      ref={backdropRef}
+      className="palette-backdrop"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <section
+        ref={dialogRef}
+        className="palette-dialog"
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={copy.openCommandPalette}
+      >
+        <input
+          className="palette-input"
+          value={query}
+          placeholder={copy.palettePlaceholder}
+          aria-label={copy.palettePlaceholder}
+          autoFocus
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowDown') {
+              event.preventDefault();
+              setActiveIndex((index) =>
+                results.length === 0 ? 0 : (index + 1) % results.length,
+              );
+            } else if (event.key === 'ArrowUp') {
+              event.preventDefault();
+              setActiveIndex((index) =>
+                results.length === 0
+                  ? 0
+                  : (index - 1 + results.length) % results.length,
+              );
+            } else if (event.key === 'Enter') {
+              event.preventDefault();
+              const result = results[activeIndex];
+              if (result !== undefined) commit(result);
+            }
+          }}
+        />
+        <div className="palette-results">
+          {results.length === 0 ? (
+            <p className="palette-empty">{copy.paletteEmpty}</p>
+          ) : (
+            results.map((result, index) => (
+              <button
+                className={`palette-item${index === activeIndex ? ' active' : ''}`}
+                type="button"
+                key={result.id}
+                ref={index === activeIndex ? activeRef : undefined}
+                onMouseEnter={() => setActiveIndex(index)}
+                onClick={() => commit(result)}
+              >
+                <span className={`palette-kind ${result.kind}`}>
+                  {result.kind === 'link'
+                    ? copy.quickLaunch
+                    : result.kind === 'tab'
+                      ? copy.openTabs
+                      : copy.saved}
+                </span>
+                <span className="palette-text">
+                  <strong>{result.title}</strong>
+                  <small>{result.subtitle}</small>
+                </span>
+              </button>
+            ))
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+interface TabMoveMenuState {
+  tab: DashboardTab;
+  x: number;
+  y: number;
+}
+
+interface TabMoveMenuProps {
+  copy: NewTabMessages;
+  language: AppLanguage;
+  groups: readonly DashboardGroup[];
+  currentKey: string;
+  position: TabMoveMenuState;
+  onPick: (tab: DashboardTab, group: DashboardGroup) => void;
+  onCreate: (tab: DashboardTab) => void;
+  onClose: () => void;
+}
+
+/** Fixed-position portal menu so cards with overflow:hidden cannot clip it. */
+function TabMoveMenu({
+  copy,
+  language,
+  groups,
+  currentKey,
+  position,
+  onPick,
+  onCreate,
+  onClose,
+}: TabMoveMenuProps): React.JSX.Element {
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handlePointer = (event: MouseEvent): void => {
+      if (
+        menuRef.current !== null &&
+        !menuRef.current.contains(event.target as Node)
+      ) {
+        onClose();
+      }
+    };
+    const handleKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('mousedown', handlePointer);
+    window.addEventListener('keydown', handleKey);
+    window.addEventListener('resize', onClose);
+    return () => {
+      window.removeEventListener('mousedown', handlePointer);
+      window.removeEventListener('keydown', handleKey);
+      window.removeEventListener('resize', onClose);
+    };
+  }, [onClose]);
+
+  const targets = groups.filter((group) => group.key !== currentKey);
+  const estimatedHeight = (targets.length + 1) * 34 + 16;
+  const left = Math.min(
+    position.x,
+    window.innerWidth - 232,
+  );
+  const top =
+    position.y + estimatedHeight > window.innerHeight
+      ? Math.max(8, position.y - estimatedHeight - 28)
+      : position.y + 4;
+
+  return createPortal(
+    <div
+      ref={menuRef}
+      className="tab-move-menu"
+      style={{ left, top }}
+      role="menu"
+      aria-label={copy.moveTabTo}
+    >
+      {targets.map((group) => {
+        const title = getLocalizedGroupTitle(group.key, group.title, language);
+        return (
+          <button
+            type="button"
+            role="menuitem"
+            key={group.key}
+            title={title}
+            onClick={() => onPick(position.tab, group)}
+          >
+            <span className="move-menu-dot" aria-hidden="true" />
+            {title}
+          </button>
+        );
+      })}
+      <button
+        type="button"
+        role="menuitem"
+        className="move-menu-create"
+        onClick={() => onCreate(position.tab)}
+      >
+        <Plus /> {copy.defaultCustomGroupTitle}
+      </button>
+    </div>,
+    document.body,
+  );
+}
+
 function NewGroupDrop({
   copy,
   active,
@@ -1290,8 +1762,13 @@ function DomainCard({
   expanded,
   busy,
   draggingTab,
+  selectedTabIds,
+  allGroups,
+  pinned,
+  renameGroupKey,
   onToggle,
   onFocus,
+  onToggleSelect,
   onClose,
   onSave,
   onCloseGroup,
@@ -1300,11 +1777,15 @@ function DomainCard({
   onDragEndTab,
   onDropTab,
   onRenameGroup,
+  onRenameOpened,
   onDisbandGroup,
+  onTogglePin,
+  onCreateGroupWithTab,
 }: DomainCardProps): React.JSX.Element {
   const [isDropTarget, setIsDropTarget] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [renameDraft, setRenameDraft] = useState('');
+  const [moveMenu, setMoveMenu] = useState<TabMoveMenuState | null>(null);
   const renameCommitted = useRef(false);
   const shownTabs = expanded ? group.tabs : group.tabs.slice(0, 8);
   const groupTitle = getLocalizedGroupTitle(group.key, group.title, language);
@@ -1334,6 +1815,13 @@ function DomainCard({
     const next = renameDraft.trim();
     if (next.length > 0 && next !== groupTitle) onRenameGroup(group, next);
   };
+
+  // A freshly created group jumps straight into rename mode.
+  useEffect(() => {
+    if (renameGroupKey !== group.key || renaming) return;
+    startRename();
+    onRenameOpened(group.key);
+  });
 
   return (
     <article
@@ -1398,6 +1886,16 @@ function DomainCard({
             </span>
           ) : null}
           <span>{group.tabs.length}</span>
+          <button
+            className={`icon-button${pinned ? ' pinned' : ''}`}
+            type="button"
+            title={pinned ? copy.unpinGroup(groupTitle) : copy.pinGroup(groupTitle)}
+            aria-label={pinned ? copy.unpinGroup(groupTitle) : copy.pinGroup(groupTitle)}
+            disabled={busy !== null}
+            onClick={() => onTogglePin(group)}
+          >
+            {pinned ? <Pin /> : <PinOff />}
+          </button>
           {group.duplicateCount > 0 ? (
             <button
               className="icon-button"
@@ -1449,12 +1947,21 @@ function DomainCard({
       <div className="tab-list">
         {shownTabs.map((tab) => (
           <div
-            className={`tab-row${draggingTab?.id === tab.id ? ' dragging-source' : ''}`}
+            className={`tab-row${draggingTab?.id === tab.id ? ' dragging-source' : ''}${selectedTabIds.has(tab.id) ? ' selected' : ''}`}
             key={tab.id}
             draggable={busy === null}
             onDragStart={(event) => {
               event.dataTransfer.setData('text/plain', tab.url);
               event.dataTransfer.effectAllowed = 'move';
+              // Custom drag preview: a small title chip (with multi-select count).
+              const ghost = document.createElement('div');
+              ghost.className = 'drag-ghost';
+              const label = tab.title || tab.hostname;
+              const extra = selectedTabIds.has(tab.id) ? selectedTabIds.size - 1 : 0;
+              ghost.textContent = extra > 0 ? `${label} +${extra}` : label;
+              document.body.append(ghost);
+              event.dataTransfer.setDragImage(ghost, 16, 16);
+              window.setTimeout(() => ghost.remove(), 100);
               onDragStartTab(tab);
             }}
             onDragEnd={onDragEndTab}
@@ -1463,7 +1970,14 @@ function DomainCard({
               className="tab-main"
               type="button"
               title={tab.url}
-              onClick={() => onFocus(tab)}
+              onClick={(event) => {
+                if (event.ctrlKey || event.metaKey) {
+                  event.preventDefault();
+                  onToggleSelect(tab);
+                  return;
+                }
+                onFocus(tab);
+              }}
             >
               {tab.faviconUrl.length > 0 ? (
                 <img
@@ -1483,6 +1997,18 @@ function DomainCard({
               <ArrowUpRight />
             </button>
             <div className="tab-actions">
+              <button
+                type="button"
+                title={copy.moveTabTo}
+                aria-label={copy.moveTabTo}
+                disabled={busy !== null}
+                onClick={(event) => {
+                  const rect = event.currentTarget.getBoundingClientRect();
+                  setMoveMenu({ tab, x: rect.right - 180, y: rect.bottom });
+                }}
+              >
+                <MoreHorizontal />
+              </button>
               <button
                 type="button"
                 title={copy.savedForLater}
@@ -1511,6 +2037,24 @@ function DomainCard({
           {expanded ? copy.showLess : copy.showMore(group.tabs.length - 8)}
         </button>
       ) : null}
+      {moveMenu !== null ? (
+        <TabMoveMenu
+          copy={copy}
+          language={language}
+          groups={allGroups}
+          currentKey={group.key}
+          position={moveMenu}
+          onPick={(tab, target) => {
+            setMoveMenu(null);
+            onDropTab(tab, target);
+          }}
+          onCreate={(tab) => {
+            setMoveMenu(null);
+            onCreateGroupWithTab(tab);
+          }}
+          onClose={() => setMoveMenu(null)}
+        />
+      ) : null}
     </article>
   );
 }
@@ -1520,19 +2064,42 @@ function SavedPanel({
   language,
   tabs,
   busy,
+  draggingTab,
   onComplete,
   onRestore,
   onOpen,
   onDelete,
+  onDropSave,
 }: SavedPanelProps): React.JSX.Element {
   const [view, setView] = useState<SavedTabView>('queue');
   const [query, setQuery] = useState('');
+  const [isDropTarget, setIsDropTarget] = useState(false);
   const queueCount = tabs.filter((tab) => !tab.completed).length;
   const archiveCount = tabs.length - queueCount;
   const shown = filterSavedTabs(tabs, view === 'archive', query);
+  const isDragActive = draggingTab !== null;
 
   return (
-    <aside className="saved-panel" aria-labelledby="saved-heading">
+    <aside
+      className={`saved-panel${isDragActive && isDropTarget ? ' drop-target' : ''}`}
+      aria-labelledby="saved-heading"
+      onDragOver={(event) => {
+        if (!isDragActive) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        setIsDropTarget(true);
+      }}
+      onDragLeave={(event) => {
+        if (isDragEventInside(event)) return;
+        setIsDropTarget(false);
+      }}
+      onDrop={(event) => {
+        event.preventDefault();
+        setIsDropTarget(false);
+        if (draggingTab === null) return;
+        onDropSave(draggingTab);
+      }}
+    >
       <div className="section-heading compact">
         <div>
           <span className="eyebrow">{copy.readingQueue}</span>

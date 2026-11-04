@@ -44,6 +44,8 @@ export interface CustomGroup {
 export interface CustomGroupLayout {
   groups: CustomGroup[];
   assignments: Record<string, string>;
+  /** Group keys pinned to the top of the dashboard, in pin order. */
+  pinned?: string[];
 }
 
 export type ThemeMode = 'auto' | 'light' | 'dark';
@@ -91,6 +93,8 @@ export interface ExtensionSettings {
   autoFreezeTabs: boolean;
   quickLinks: QuickLink[];
   clipboardEnabled: boolean;
+  /** Apply drag-and-drop dashboard group changes to native Chrome tab groups. */
+  mirrorNativeGroups: boolean;
 }
 
 export interface GroupingSummary {

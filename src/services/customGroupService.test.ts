@@ -13,6 +13,7 @@ import {
   getCustomGroupLayout,
   normalizeCustomGroupLayout,
   renameCustomGroup,
+  toggleGroupPin,
 } from './customGroupService';
 
 describe('custom group layout normalization', () => {
@@ -20,15 +21,18 @@ describe('custom group layout normalization', () => {
     expect(normalizeCustomGroupLayout(undefined)).toEqual({
       groups: [],
       assignments: {},
+      pinned: [],
     });
     expect(normalizeCustomGroupLayout('broken')).toEqual({
       groups: [],
       assignments: {},
+      pinned: [],
     });
     expect(normalizeCustomGroupLayout({ groups: 'no', assignments: 4 })).toEqual(
       {
         groups: [],
         assignments: {},
+        pinned: [],
       },
     );
   });
@@ -242,5 +246,29 @@ describe('layout pruning', () => {
     expect(layout.groups.map((group) => group.id)).toEqual(['keep-1']);
     expect(layout.assignments['https://example.com/a']).toBe('github.com');
     expect(layout.assignments['https://example.com/b']).toBe('custom:keep-1');
+  });
+});
+
+describe('group pinning', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('pins and unpins a group key in order', async () => {
+    stubSync({ groups: [], assignments: {}, pinned: [] });
+
+    await toggleGroupPin('github.com');
+    await toggleGroupPin('custom:a');
+    let layout = await getCustomGroupLayout();
+    expect(layout.pinned).toEqual(['github.com', 'custom:a']);
+
+    await toggleGroupPin('github.com');
+    layout = await getCustomGroupLayout();
+    expect(layout.pinned).toEqual(['custom:a']);
+  });
+
+  it('rejects pinning beyond the limit', async () => {
+    const pinned = Array.from({ length: 12 }, (_, index) => `g-${index}`);
+    stubSync({ groups: [], assignments: {}, pinned });
+
+    await expect(toggleGroupPin('one-more')).rejects.toThrow('limit');
   });
 });

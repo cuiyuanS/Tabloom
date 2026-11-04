@@ -32,6 +32,7 @@ export const DEFAULT_SETTINGS: Readonly<ExtensionSettings> = {
     { id: 'baidu', title: '百度', url: 'https://www.baidu.com/' },
   ],
   clipboardEnabled: true,
+  mirrorNativeGroups: false,
 };
 
 export const STORAGE_KEYS = {
@@ -48,9 +49,11 @@ export const MAX_CUSTOM_GROUPS = 24;
 export const MAX_TAB_ASSIGNMENTS = 150;
 export const CUSTOM_GROUP_TITLE_LIMIT = 60;
 export const MAX_URL_LENGTH = 2048;
+export const MAX_PINNED_GROUPS = 12;
 export const EMPTY_CUSTOM_GROUP_LAYOUT: Readonly<CustomGroupLayout> = {
   groups: [],
   assignments: {},
+  pinned: [],
 };
 
 export const LANGUAGE_STORAGE_KEY = 'smartTabGroups.uiLanguage';

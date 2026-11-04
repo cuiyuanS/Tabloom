@@ -9,6 +9,7 @@ import {
   disbandCustomGroup,
   getCustomGroupLayout,
   renameCustomGroup,
+  toggleGroupPin,
 } from './customGroupService';
 import {
   addQuickLink as addQuickLinkRequest,
@@ -43,10 +44,46 @@ export async function getNewTabSnapshot(): Promise<NewTabSnapshot> {
       duplicateNewTabCount: Math.max(0, ownNewTabIds.length - 1),
       savedTabs,
       quickLinks: settings.quickLinks,
+      pinnedGroups: layout.pinned ?? [],
     };
   } catch (error: unknown) {
     throw normalizeError(error, 'NEW_TAB_SNAPSHOT_FAILED');
   }
+}
+
+/** Moves every movable tab from other windows into the current window. */
+export async function mergeAllWindows(): Promise<number> {
+  try {
+    const [tabs, current] = await Promise.all([
+      chrome.tabs.query({}),
+      chrome.windows.getCurrent(),
+    ]);
+    const movable = tabs.filter(
+      (tab) =>
+        tab.id !== undefined &&
+        tab.windowId !== current.id &&
+        tab.url !== undefined &&
+        !isOwnNewTab(tab) &&
+        (tab.url.startsWith('http:') ||
+          tab.url.startsWith('https:') ||
+          tab.url.startsWith('file:')),
+    );
+    const ids = movable.map((tab) => tab.id as number);
+    if (ids.length === 0) {
+      return 0;
+    }
+    await chrome.tabs.move(ids, { windowId: current.id, index: -1 });
+    return ids.length;
+  } catch (error: unknown) {
+    throw normalizeError(error, 'WINDOW_MERGE_FAILED');
+  }
+}
+
+/** Pins or unpins one dashboard group key. */
+export async function toggleDashboardGroupPin(
+  key: string,
+): Promise<readonly string[]> {
+  return toggleGroupPin(key);
 }
 
 /** Creates a custom dashboard group holding the dropped tab. */
@@ -314,4 +351,6 @@ export const newTabService = {
   assignDashboardTabToGroup,
   renameDashboardCustomGroup,
   disbandDashboardCustomGroup,
+  mergeAllWindows,
+  toggleDashboardGroupPin,
 };

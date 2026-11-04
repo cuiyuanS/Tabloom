@@ -34,6 +34,8 @@ export interface NewTabSnapshot {
   duplicateNewTabCount: number;
   savedTabs: SavedTab[];
   quickLinks: QuickLink[];
+  /** Group keys pinned to the top of the dashboard, in pin order. */
+  pinnedGroups: readonly string[];
 }
 
 export type SavedTabView = 'queue' | 'archive';

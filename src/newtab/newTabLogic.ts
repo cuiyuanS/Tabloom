@@ -141,6 +141,7 @@ export function groupDashboardTabs(
     existing.tabs.push(tab);
   }
 
+  const pinned = new Set(layout.pinned ?? []);
   return [...grouped.values()]
     .map((group) => ({
       ...group,
@@ -148,6 +149,7 @@ export function groupDashboardTabs(
     }))
     .sort(
       (left, right) =>
+        Number(pinned.has(right.key)) - Number(pinned.has(left.key)) ||
         right.tabs.length - left.tabs.length ||
         left.title.localeCompare(right.title),
     );

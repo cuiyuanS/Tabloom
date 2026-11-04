@@ -186,6 +186,10 @@ export function normalizeSettings(value: unknown): ExtensionSettings {
       settings.clipboardEnabled,
       DEFAULT_SETTINGS.clipboardEnabled,
     ),
+    mirrorNativeGroups: booleanOrDefault(
+      settings.mirrorNativeGroups,
+      DEFAULT_SETTINGS.mirrorNativeGroups,
+    ),
   });
 }
 
