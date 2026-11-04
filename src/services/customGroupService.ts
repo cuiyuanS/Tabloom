@@ -4,6 +4,8 @@ import {
   MAX_AUTO_RULES,
   MAX_CARD_ORDER,
   MAX_CUSTOM_GROUPS,
+  MAX_HINT_SOURCES,
+  MAX_HINT_TARGETS,
   MAX_PINNED_GROUPS,
   MAX_TAB_ASSIGNMENTS,
   MAX_URL_LENGTH,
@@ -290,30 +292,17 @@ export async function assignTabToGroup(
       );
     }
     const layout = await getCustomGroupLayout();
-    if (layout.assignments[url] === targetKey) {
-      return { ruleRemoved: false };
-    }
     const naturalKey = getGroupIdentity(url)?.key;
+    // Dropping the tab onto its own domain group: clear any override so the
+    // assignment map stays free of redundant entries, and cancel an auto rule
+    // for that domain — dragging back is the opt-out gesture. This branch must
+    // run even when a legacy redundant assignment already equals the target,
+    // or the rule-cancel gesture would be silently swallowed.
     if (naturalKey === targetKey) {
-      // Dropping the tab onto its own domain group: clear any override so the
-      // assignment map stays free of redundant entries, and cancel an auto
-      // rule for that domain — dragging back is the opt-out gesture.
-      if (layout.assignments[url] === undefined) {
-        const hadRule = layout.rules?.[naturalKey] !== undefined;
-        if (hadRule) {
-          await writeLayout({
-            groups: layout.groups,
-            assignments: layout.assignments,
-            pinned: layout.pinned,
-            rules: Object.fromEntries(
-              Object.entries(layout.rules ?? {}).filter(
-                ([source]) => source !== naturalKey,
-              ),
-            ),
-            cardOrder: layout.cardOrder,
-          });
-        }
-        return { ruleRemoved: hadRule };
+      const hadAssignment = layout.assignments[url] !== undefined;
+      const hadRule = layout.rules?.[naturalKey] !== undefined;
+      if (!hadAssignment && !hadRule) {
+        return { ruleRemoved: false };
       }
       const cleared = {
         groups: layout.groups,
@@ -323,14 +312,12 @@ export async function assignTabToGroup(
         cardOrder: layout.cardOrder,
       };
       delete cleared.assignments[url];
-      const existingRule = cleared.rules?.[naturalKey];
-      let ruleRemoved = false;
-      if (existingRule !== undefined) {
-        delete cleared.rules?.[naturalKey];
-        ruleRemoved = true;
-      }
+      delete cleared.rules?.[naturalKey];
       await writeLayout(pruneEmptyGroups(cleared));
-      return { ruleRemoved };
+      return { ruleRemoved: hadRule };
+    }
+    if (layout.assignments[url] === targetKey) {
+      return { ruleRemoved: false };
     }
     if (isCustomGroupKey(targetKey)) {
       const groupId = targetKey.slice(CUSTOM_GROUP_KEY_PREFIX.length);
@@ -547,10 +534,28 @@ export async function evaluateRuleSuggestion(
     const previous =
       typeof perSource[targetKey] === 'number' ? perSource[targetKey] : 0;
     const count = previous + 1;
+    // The hint store grows with every manual drag: bound both dimensions so
+    // years of use cannot bloat local storage (oldest entries drop first).
+    const boundedEntries: [string, unknown][] = Object.entries(raw)
+      .map(([source, targets]): [string, unknown] => [
+        source,
+        isObject(targets)
+          ? Object.fromEntries(
+              Object.entries(targets).slice(-MAX_HINT_TARGETS),
+            )
+          : targets,
+      ])
+      .slice(-MAX_HINT_SOURCES);
+    const boundedRaw: Record<string, unknown> = Object.fromEntries(
+      boundedEntries
+    );
     await chrome.storage.local.set({
       [STORAGE_KEYS.assignmentHints]: {
-        ...raw,
-        [sourceKey]: { ...perSource, [targetKey]: count },
+        ...boundedRaw,
+        [sourceKey]: {
+          ...(isObject(boundedRaw[sourceKey]) ? boundedRaw[sourceKey] : {}),
+          [targetKey]: count,
+        },
       },
     });
 

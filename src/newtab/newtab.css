@@ -111,6 +111,7 @@ button:disabled {
 }
 .saved-toolbar .saved-search {
   flex: 1;
+  margin: 0;
 }
 .saved-stale-button {
   flex: 0 0 auto;
@@ -338,7 +339,9 @@ button:disabled {
   font-size: 12px;
 }
 .metric-list dd {
+  min-width: 0;
   margin: 0;
+  text-align: right;
   font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;

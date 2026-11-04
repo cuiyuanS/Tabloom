@@ -267,3 +267,32 @@ describe('group pinning', () => {
     await expect(toggleGroupPin('one-more')).rejects.toThrow('limit');
   });
 });
+
+describe('drag-back cancels auto rules', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('removes the rule even when a redundant assignment already exists', async () => {
+    stubSync({
+      groups: [{ id: 'work', title: 'Work' }],
+      assignments: {
+        // Legacy redundant entry: assignment equals the natural domain.
+        'https://example.com/a': 'example.com',
+      },
+      rules: { 'example.com': 'custom:work' },
+      cardOrder: [],
+    });
+
+    const result = await assignTabToGroup('https://example.com/a', 'example.com');
+    expect(result).toEqual({ ruleRemoved: true });
+    const layout = await getCustomGroupLayout();
+    expect(layout.rules).toEqual({});
+    expect(layout.assignments['https://example.com/a']).toBeUndefined();
+  });
+
+  it('keeps the no-op silent when nothing exists to cancel', async () => {
+    const { set } = stubSync({ groups: [], assignments: {}, rules: {}, cardOrder: [] });
+    const result = await assignTabToGroup('https://example.com/a', 'example.com');
+    expect(result).toEqual({ ruleRemoved: false });
+    expect(set).not.toHaveBeenCalled();
+  });
+});
