@@ -25,7 +25,11 @@ export function crc32(buffer) {
 const DOS_TIME = 0x6000; // 12:00:00
 const DOS_DATE = 0x5c21; // 2026-01-01 — fixed so archives are reproducible.
 
-function zipEntry(name, data, unixMode = 0) {
+function zipEntry(name, rawData, unixMode = 0) {
+  // Normalize strings too (symlink targets come back from readlink as text).
+  const data = Buffer.isBuffer(rawData)
+    ? rawData
+    : Buffer.from(String(rawData), 'utf8');
   const nameBytes = Buffer.from(name, 'utf8');
   const crc = crc32(data);
   let method = 0;
