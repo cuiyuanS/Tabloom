@@ -274,7 +274,7 @@ export function App(): React.JSX.Element {
         (target?.isContentEditable ?? false);
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        setPaletteOpen(true);
+        setPaletteOpen((open) => !open);
         return;
       }
       if (event.key === 'Escape') {
@@ -283,7 +283,14 @@ export function App(): React.JSX.Element {
         }
         return;
       }
-      if (event.key === '/' && !inField && !paletteOpen) {
+      if (
+        event.key === '/' &&
+        !inField &&
+        !paletteOpen &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey
+      ) {
         event.preventDefault();
         searchInputRef.current?.focus();
       }
@@ -491,6 +498,23 @@ export function App(): React.JSX.Element {
     [snapshot.tabs],
   );
 
+  // Drop the window filter once its window no longer exists (closed/merged).
+  useEffect(() => {
+    if (windowFilter !== 'all' && !windowIds.includes(windowFilter)) {
+      setWindowFilter('all');
+    }
+  }, [windowFilter, windowIds]);
+
+  // Prune selected ids that no longer exist so counts and drags stay honest.
+  useEffect(() => {
+    setSelectedTabIds((current) => {
+      if (current.size === 0) return current;
+      const live = new Set(snapshot.tabs.map((tab) => tab.id));
+      const next = new Set([...current].filter((id) => live.has(id)));
+      return next.size === current.size ? current : next;
+    });
+  }, [snapshot.tabs]);
+
   const visibleGroups = useMemo(() => {
     const normalized = query.trim().toLowerCase();
     return snapshot.groups
@@ -654,16 +678,21 @@ export function App(): React.JSX.Element {
   const handleDropSave = useCallback(
     (tab: DashboardTab): void => {
       setDraggingTab(null);
+      const saving = selectedTabIds.has(tab.id)
+        ? snapshot.tabs.filter((candidate) => selectedTabIds.has(candidate.id))
+        : [tab];
       setSelectedTabIds(new Set());
       void runAction(
         `save-drop-${tab.id}`,
         async () => {
-          await newTabService.saveTabForLater(tab);
+          for (const candidate of saving) {
+            await newTabService.saveTabForLater(candidate);
+          }
         },
         copyRef.current.savedForLater,
       );
     },
-    [runAction],
+    [runAction, selectedTabIds, snapshot.tabs],
   );
 
   const handleToggleSelect = useCallback((tab: DashboardTab): void => {
@@ -1827,10 +1856,16 @@ function DomainCard({
     <article
       className={`domain-card accent-${accentIndex}${isDragActive && isDropTarget ? ' drop-target' : ''}`}
       onDragOver={(event) => {
-        if (!isDragActive) return;
+        if (isDragActive) {
+          event.preventDefault();
+          event.dataTransfer.dropEffect = 'move';
+          setIsDropTarget(true);
+          return;
+        }
+        // Shield the dashboard: an external link/text drop must not navigate
+        // this page away, so cancel it without offering a drop target.
         event.preventDefault();
-        event.dataTransfer.dropEffect = 'move';
-        setIsDropTarget(true);
+        event.dataTransfer.dropEffect = 'none';
       }}
       onDragLeave={(event) => {
         if (isDragEventInside(event)) return;
@@ -1952,6 +1987,10 @@ function DomainCard({
             draggable={busy === null}
             onDragStart={(event) => {
               event.dataTransfer.setData('text/plain', tab.url);
+              event.dataTransfer.setData(
+                'application/x-tabloom-tab',
+                String(tab.id),
+              );
               event.dataTransfer.effectAllowed = 'move';
               // Custom drag preview: a small title chip (with multi-select count).
               const ghost = document.createElement('div');
@@ -2002,7 +2041,14 @@ function DomainCard({
                 title={copy.moveTabTo}
                 aria-label={copy.moveTabTo}
                 disabled={busy !== null}
+                // Keep the window-level outside-mousedown closer from firing so
+                // the button can toggle the menu closed again.
+                onMouseDown={(event) => event.stopPropagation()}
                 onClick={(event) => {
+                  if (moveMenu !== null) {
+                    setMoveMenu(null);
+                    return;
+                  }
                   const rect = event.currentTarget.getBoundingClientRect();
                   setMoveMenu({ tab, x: rect.right - 180, y: rect.bottom });
                 }}
@@ -2084,10 +2130,15 @@ function SavedPanel({
       className={`saved-panel${isDragActive && isDropTarget ? ' drop-target' : ''}`}
       aria-labelledby="saved-heading"
       onDragOver={(event) => {
-        if (!isDragActive) return;
+        if (isDragActive) {
+          event.preventDefault();
+          event.dataTransfer.dropEffect = 'move';
+          setIsDropTarget(true);
+          return;
+        }
+        // Same external-drop shield as the domain cards.
         event.preventDefault();
-        event.dataTransfer.dropEffect = 'move';
-        setIsDropTarget(true);
+        event.dataTransfer.dropEffect = 'none';
       }}
       onDragLeave={(event) => {
         if (isDragEventInside(event)) return;

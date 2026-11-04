@@ -141,18 +141,27 @@ export function groupDashboardTabs(
     existing.tabs.push(tab);
   }
 
-  const pinned = new Set(layout.pinned ?? []);
+  const pinnedOrder = new Map(
+    (layout.pinned ?? []).map((key, index) => [key, index]),
+  );
+  const UNPINNED_RANK = Number.MAX_SAFE_INTEGER;
+  const pinRank = (group: DashboardGroup): number =>
+    pinnedOrder.get(group.key) ?? UNPINNED_RANK;
+
   return [...grouped.values()]
     .map((group) => ({
       ...group,
       duplicateCount: countDuplicateTabs(group.tabs),
     }))
-    .sort(
-      (left, right) =>
-        Number(pinned.has(right.key)) - Number(pinned.has(left.key)) ||
+    .sort((left, right) => {
+      const leftRank = pinRank(left);
+      const rightRank = pinRank(right);
+      if (leftRank !== rightRank) return leftRank - rightRank;
+      return (
         right.tabs.length - left.tabs.length ||
-        left.title.localeCompare(right.title),
-    );
+        left.title.localeCompare(right.title)
+      );
+    });
 }
 
 /** Resolves a tab URL into its effective group identity, overrides applied. */

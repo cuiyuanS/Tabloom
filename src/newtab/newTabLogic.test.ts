@@ -191,4 +191,29 @@ describe('drag-and-drop group layout', () => {
     expect(groups).toHaveLength(1);
     expect(groups[0]?.key).toBe('example.com');
   });
+
+  it('orders pinned groups by pin order ahead of unpinned ones', () => {
+    const layout = {
+      groups: [],
+      assignments: {},
+      pinned: ['small.test', 'big.test'],
+    };
+    const groups = groupDashboardTabs(
+      [
+        tab(1, 'https://big.test/1'),
+        tab(2, 'https://big.test/2'),
+        tab(3, 'https://big.test/3'),
+        tab(4, 'https://small.test/1'),
+        tab(5, 'https://other.test/1'),
+        tab(6, 'https://other.test/2'),
+      ],
+      layout,
+    );
+
+    expect(groups.map((group) => group.key)).toEqual([
+      'small.test',
+      'big.test',
+      'other.test',
+    ]);
+  });
 });

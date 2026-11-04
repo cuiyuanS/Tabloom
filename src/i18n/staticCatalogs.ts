@@ -8,9 +8,14 @@ import { injectCatalog } from './index';
  * content script, whose execution context cannot rely on dynamic chunk
  * imports the way the extension pages can.
  */
+let injectedLanguage: AppLanguage | null = null;
+
+/** Injects the static catalog for a language once per language change. */
 export function ensureStaticMessages(language: AppLanguage): void {
+  if (language === injectedLanguage) return;
   const catalog: MessageCatalog | undefined = CATALOGS[language];
   if (catalog !== undefined) {
     injectCatalog(language, catalog);
+    injectedLanguage = language;
   }
 }
