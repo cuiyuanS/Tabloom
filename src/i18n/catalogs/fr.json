@@ -185,7 +185,15 @@
     "cancel": "Cancel",
     "restoreDefaults": "Restore defaults",
     "restoreDefaultsConfirm": "Reset all settings to defaults? Custom groups, saved pages, and clipboard history are kept.",
-    "confirmReset": "Reset settings"
+    "confirmReset": "Reset settings",
+    "shortcutsTitle": "Keyboard shortcuts",
+    "shortcutsDescription": "Review the shortcuts Tabloom uses. You can customize them anytime in Chrome's shortcut settings.",
+    "shortcutsManage": "Manage shortcuts",
+    "shortcutsNotSet": "Not set",
+    "shortcutSaveCurrentTab": "Save current page for later",
+    "shortcutGroupCurrentWindow": "Group tabs in current window",
+    "shortcutFreezeIdleTabs": "Freeze idle tabs",
+    "shortcutOpenDashboard": "Open the Tabloom dashboard"
   },
   "newTab": {
     "appName": "Tabloom",
@@ -402,9 +410,12 @@
     "bookmarksEmpty": "No new HTTP(S) bookmarks found in the bookmarks bar",
     "statsWeek": "Last 7 days",
     "statsTrendClosed": "Closed",
-    "statsTrendSaved": "Saved"
+    "statsTrendSaved": "Saved",
+    "saveCurrentPageForLater": "Save current page for later",
+    "alreadySavedForLater": "This page is already saved for later",
+    "savePageUnsupported": "This page can't be saved for later"
   },
   "_meta": {
-    "sourceHash": "35d6e411d806d8a8586aa48fc2827088bf168ec48e1118c7c77df7cd62306790"
+    "sourceHash": "890de9858864f170a3b6a88d23f95911cadd7244f8dc530d65a60c361e0d6cf7"
   }
 }

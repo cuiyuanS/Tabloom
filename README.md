@@ -59,6 +59,8 @@ A focused new-tab command center for Chrome: group tabs across windows, manage q
 - 仪表盘在窗口重新聚焦或标签页变化时自动刷新；指标栏显示今日关闭/保存计数和近 7 日关闭/保存趋势；专注模式一键隐藏侧栏纯看网格
 - 原生侧边栏：从工具栏弹窗或新标签页顶栏一键打开，按域名查看当前窗口标签，支持搜索、跳转、保存到稍后阅读、关闭和冻结空闲标签
 - 工具栏弹窗支持一键把当前页收藏到快捷入口；快捷入口管理支持从书签栏批量导入 HTTP(S) 书签（自动去重，最多 50 个）
+- 工具栏弹窗和侧边栏支持一键“保存当前页到稍后阅读”（不关闭当前标签），重复保存会提示；通过快捷键或右键菜单保存页面也计入今日统计
+- 设置页新增“键盘快捷键”区块，展示当前生效的快捷键并可一键打开 Chrome 快捷键设置
 - 设置页支持设置、规则、快捷入口、自定义分组、稍后阅读和命名会话的 JSON 备份导出/导入（导入前确认），支持恢复默认设置，可选把分组镜像到 Chrome 原生标签组
 - 单独显示 localhost 端口，方便区分同时运行的本地开发项目
 - 每组默认展示前 8 个标签页，可点击展开其余内容
@@ -193,6 +195,8 @@ https://github.com/cuiyuanS/Tabloom
 - The dashboard refreshes automatically when it regains focus or tabs change; the metrics rail tracks today's closed/saved counts and a 7-day closed/saved trend; focus mode hides the side panels
 - Native side panel: open it from the toolbar popup or the new-tab header to review the current window's tabs by domain, with search, focus, save-for-later, close, and freeze-idle actions
 - Save the current page to Quick Links from the toolbar popup in one click; import HTTP(S) bookmarks from the bookmark bar in Quick Links management (deduplicated, up to 50)
+- Save the current page for later from both the toolbar popup and side panel without closing the tab, with duplicate feedback; saves from shortcuts or the context menu now count toward today's stats
+- Options includes a Keyboard shortcuts section listing active shortcuts and opening Chrome's shortcut settings in one click
 - Options page backs up settings, rules, quick links, custom groups, saved pages, and named sessions as JSON with import confirmation, supports restoring defaults, and offers an optional mirror onto native Chrome tab groups
 - Keep localhost ports visible so local development projects are easy to tell apart
 - Show the first eight tabs in each group and expand the rest on demand

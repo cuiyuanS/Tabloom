@@ -237,6 +237,9 @@ export interface NewTabMessages {
   openSidePanel: string;
   openDashboard: string;
   addCurrentPageToQuickLinks: string;
+  saveCurrentPageForLater: string;
+  alreadySavedForLater: string;
+  savePageUnsupported: string;
   quickLinkAdded: string;
   quickLinkDuplicate: string;
   quickLinkUnsupported: string;
@@ -401,6 +404,14 @@ export interface OptionsMessages {
   confirmReset: string;
   mirrorTitle: string;
   mirrorDescription: string;
+  shortcutsTitle: string;
+  shortcutsDescription: string;
+  shortcutsManage: string;
+  shortcutsNotSet: string;
+  shortcutSaveCurrentTab: string;
+  shortcutGroupCurrentWindow: string;
+  shortcutFreezeIdleTabs: string;
+  shortcutOpenDashboard: string;
   languageLabel: string;
   languageDescription: string;
 }

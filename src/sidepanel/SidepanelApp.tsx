@@ -19,8 +19,12 @@ import { useTheme } from '../hooks/useTheme';
 import { getLocalizedGroupTitle } from '../i18n';
 import type { NewTabMessages } from '../i18n';
 import { createQuickLink, hasDuplicateQuickLink } from '../newtab/quickLinkLogic';
+import {
+  isSupportedSavedTabUrl,
+  SAVED_TAB_TITLE_LIMIT,
+} from '../newtab/savedTabLogic';
+import { freezeIdleTabs, getSavedTabs, addSavedTab } from '../popup/runtimeClient';
 import type { DashboardGroup, DashboardTab } from '../newtab/types';
-import { freezeIdleTabs } from '../popup/runtimeClient';
 import { newTabService } from '../services/newTabService';
 import { recordRecentlyClosedEntry } from '../services/recentlyClosedService';
 import { bumpTodayStats } from '../services/statsService';
@@ -246,6 +250,39 @@ export function SidepanelApp(): React.JSX.Element {
     })();
   };
 
+  const saveCurrentPageForLater = (): void => {
+    void (async () => {
+      setBusy('save-current');
+      try {
+        if (
+          activeTab === undefined ||
+          !isSupportedSavedTabUrl(activeTab.url)
+        ) {
+          notify(copyRef.current.savePageUnsupported, 'error');
+          return;
+        }
+        const saved = await getSavedTabs();
+        if (saved.some((tab) => tab.url === activeTab.url && !tab.completed)) {
+          notify(copyRef.current.alreadySavedForLater);
+          return;
+        }
+        await addSavedTab(
+          (activeTab.title.trim() || activeTab.url).slice(
+            0,
+            SAVED_TAB_TITLE_LIMIT,
+          ),
+          activeTab.url,
+        );
+        await bumpTodayStats({ saved: 1 });
+        notify(copyRef.current.savedForLater);
+      } catch {
+        notify(copyRef.current.actionError, 'error');
+      } finally {
+        setBusy(null);
+      }
+    })();
+  };
+
   const freezeIdle = (): void => {
     void (async () => {
       setBusy('freeze');
@@ -278,6 +315,15 @@ export function SidepanelApp(): React.JSX.Element {
           </div>
         </div>
         <div className="sp-header-actions">
+          <button
+            type="button"
+            title={copy.saveCurrentPageForLater}
+            aria-label={copy.saveCurrentPageForLater}
+            disabled={busy !== null}
+            onClick={saveCurrentPageForLater}
+          >
+            <Clock3 aria-hidden="true" />
+          </button>
           <button
             type="button"
             title={copy.addCurrentPageToQuickLinks}

@@ -185,7 +185,15 @@
     "mirrorTitle": "将分组镜像到 Chrome 标签组",
     "mirrorDescription": "把拖拽分组的更改同时应用到浏览器窗口中的 Chrome 原生标签组。",
     "languageLabel": "界面语言",
-    "languageDescription": "跟随 Chrome 或选择页序的界面语言。"
+    "languageDescription": "跟随 Chrome 或选择页序的界面语言。",
+    "shortcutsTitle": "键盘快捷键",
+    "shortcutsDescription": "查看页序当前使用的快捷键，也可以随时前往 Chrome 快捷键设置中自定义。",
+    "shortcutsManage": "管理快捷键",
+    "shortcutsNotSet": "未设置",
+    "shortcutSaveCurrentTab": "保存当前页到稍后阅读",
+    "shortcutGroupCurrentWindow": "整理当前窗口标签",
+    "shortcutFreezeIdleTabs": "冻结空闲标签",
+    "shortcutOpenDashboard": "打开页序指挥中心"
   },
   "newTab": {
     "appName": "页序",
@@ -402,9 +410,12 @@
     "bookmarksEmpty": "书签栏里没有可导入的新 HTTP(S) 链接",
     "statsWeek": "近 7 日趋势",
     "statsTrendClosed": "关闭",
-    "statsTrendSaved": "保存"
+    "statsTrendSaved": "保存",
+    "saveCurrentPageForLater": "保存当前页到稍后阅读",
+    "alreadySavedForLater": "当前页已在稍后阅读中",
+    "savePageUnsupported": "当前页面无法保存到稍后阅读"
   },
   "_meta": {
-    "sourceHash": "35d6e411d806d8a8586aa48fc2827088bf168ec48e1118c7c77df7cd62306790"
+    "sourceHash": "890de9858864f170a3b6a88d23f95911cadd7244f8dc530d65a60c361e0d6cf7"
   }
 }

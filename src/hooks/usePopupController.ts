@@ -11,11 +11,13 @@ import { downloadClipboardExport } from '../clipboard/downloadClipboardExport';
 import { STORAGE_KEYS } from '../constants';
 import {
   addQuickLink as addQuickLinkRequest,
+  addSavedTab as addSavedTabRequest,
   deleteClipboardHistoryRecord,
   freezeIdleTabs as freezeIdleTabsRequest,
   getClipboardHistory as fetchClipboardHistory,
   getExtensionSettings,
   getPopupState,
+  getSavedTabs,
   groupCurrentWindow,
   openClipboardHistorySource,
   restoreClipboardHistoryRecord,
@@ -29,7 +31,12 @@ import { getMessages } from '../i18n';
 import type { PopupMessages } from '../i18n';
 import type { AppLanguage } from '../i18n';
 import { createQuickLink, hasDuplicateQuickLink } from '../newtab/quickLinkLogic';
+import {
+  isSupportedSavedTabUrl,
+  SAVED_TAB_TITLE_LIMIT,
+} from '../newtab/savedTabLogic';
 import type { PopupSettings } from '../popup/types';
+import { bumpTodayStats } from '../services/statsService';
 import { openTabloomSidePanel } from '../utils/sidePanel';
 
 const NOTICE_DURATION_MS = 2800;
@@ -65,6 +72,7 @@ export function usePopupController(copy: PopupMessages, language: AppLanguage) {
   const copyRef = useRef(copy);
   copyRef.current = copy;
   const [isSavingQuickLink, setIsSavingQuickLink] = useState(false);
+  const [isSavingForLater, setIsSavingForLater] = useState(false);
 
   const showNotice = useCallback(
     (
@@ -242,6 +250,37 @@ export function usePopupController(copy: PopupMessages, language: AppLanguage) {
       showNotice('error', newTabCopy.actionError);
     } finally {
       setIsSavingQuickLink(false);
+    }
+  }, [language, showNotice]);
+
+  const saveCurrentPageForLater = useCallback(async (): Promise<void> => {
+    const newTabCopy = getMessages(language).newTab;
+    setIsSavingForLater(true);
+    try {
+      const [activeTab] = await chrome.tabs.query({
+        active: true,
+        currentWindow: true,
+      });
+      const url = activeTab?.url ?? activeTab?.pendingUrl ?? '';
+      if (activeTab === undefined || !isSupportedSavedTabUrl(url)) {
+        showNotice('error', newTabCopy.savePageUnsupported);
+        return;
+      }
+      const saved = await getSavedTabs();
+      if (saved.some((tab) => tab.url === url && !tab.completed)) {
+        showNotice('success', newTabCopy.alreadySavedForLater);
+        return;
+      }
+      await addSavedTabRequest(
+        (activeTab.title?.trim() || url).slice(0, SAVED_TAB_TITLE_LIMIT),
+        url,
+      );
+      await bumpTodayStats({ saved: 1 });
+      showNotice('success', newTabCopy.savedForLater);
+    } catch {
+      showNotice('error', newTabCopy.actionError);
+    } finally {
+      setIsSavingForLater(false);
     }
   }, [language, showNotice]);
 
@@ -430,6 +469,8 @@ export function usePopupController(copy: PopupMessages, language: AppLanguage) {
     openSidePanel,
     addCurrentPageToQuickLink,
     isSavingQuickLink,
+    saveCurrentPageForLater,
+    isSavingForLater,
     updateSetting,
     clipboardRecords,
     panelView,

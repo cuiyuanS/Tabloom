@@ -4,7 +4,9 @@ import {
   DatabaseBackup,
   Check,
   Download,
+  ExternalLink,
   EyeOff,
+  Keyboard,
   LoaderCircle,
   PauseCircle,
   Plus,
@@ -51,6 +53,7 @@ import {
   createSettingsPatch,
   mergeSettingsPreservingDirtyFields,
 } from './settingsDraftLogic';
+import { buildShortcutRows } from './shortcutLogic';
 
 type DomainListKey =
   | 'ignoredDomains'
@@ -561,6 +564,8 @@ export function App(): React.JSX.Element {
           </div>
         </section>
 
+        <ShortcutsSection copy={copy} />
+
         <DomainRuleSection
           icon={<EyeOff />}
           title={copy.ignoredTitle}
@@ -700,6 +705,81 @@ export function App(): React.JSX.Element {
         </footer>
       </div>
     </main>
+  );
+}
+
+const SHORTCUT_DEFINITIONS = [
+  { key: 'save-current-tab', labelKey: 'shortcutSaveCurrentTab' },
+  { key: 'group-current-window', labelKey: 'shortcutGroupCurrentWindow' },
+  { key: 'freeze-idle-tabs', labelKey: 'shortcutFreezeIdleTabs' },
+  { key: 'open-dashboard', labelKey: 'shortcutOpenDashboard' },
+] as const satisfies readonly {
+  key: string;
+  labelKey: keyof OptionsMessages;
+}[];
+
+function ShortcutsSection({ copy }: { copy: OptionsMessages }): React.JSX.Element {
+  const [commands, setCommands] = useState<chrome.commands.Command[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    const loadCommands = (): void => {
+      void chrome.commands.getAll().then(
+        (items) => {
+          if (active) setCommands(items);
+        },
+        () => {
+          if (active) setCommands([]);
+        },
+      );
+    };
+    loadCommands();
+    window.addEventListener('focus', loadCommands);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', loadCommands);
+    };
+  }, []);
+
+  const definitions = SHORTCUT_DEFINITIONS.map(({ key, labelKey }) => ({
+    name: key,
+    label: copy[labelKey],
+  }));
+  const rows = buildShortcutRows(commands, definitions, copy.shortcutsNotSet);
+
+  return (
+    <section className="rule-section shortcuts-section">
+      <div className="rule-heading">
+        <span className="section-icon appearance" aria-hidden="true">
+          <Keyboard />
+        </span>
+        <div>
+          <h2>{copy.shortcutsTitle}</h2>
+          <p>{copy.shortcutsDescription}</p>
+        </div>
+      </div>
+      <ul className="shortcut-list">
+        {rows.map((row) => (
+          <li key={row.name}>
+            <span>{row.label}</span>
+            <kbd>{row.shortcut}</kbd>
+          </li>
+        ))}
+      </ul>
+      <div className="backup-actions">
+        <button
+          className="backup-button"
+          type="button"
+          onClick={() => {
+            void chrome.tabs
+              .create({ url: 'chrome://extensions/shortcuts' })
+              .catch(() => undefined);
+          }}
+        >
+          <ExternalLink /> {copy.shortcutsManage}
+        </button>
+      </div>
+    </section>
   );
 }
 

@@ -295,7 +295,10 @@
     "bookmarksEmpty": "No new HTTP(S) bookmarks found in the bookmarks bar",
     "statsWeek": "Last 7 days",
     "statsTrendClosed": "Closed",
-    "statsTrendSaved": "Saved"
+    "statsTrendSaved": "Saved",
+    "saveCurrentPageForLater": "Save current page for later",
+    "alreadySavedForLater": "This page is already saved for later",
+    "savePageUnsupported": "This page can't be saved for later"
   },
   "options": {
     "eyebrow": "Rules and exceptions",
@@ -373,7 +376,15 @@
     "mirrorTitle": "Mirror groups to Chrome tab groups",
     "mirrorDescription": "Also apply drag-and-drop group changes to Chrome's native tab groups in your windows.",
     "languageLabel": "Interface language",
-    "languageDescription": "Follow Chrome or choose a language for Tabloom."
+    "languageDescription": "Follow Chrome or choose a language for Tabloom.",
+    "shortcutsTitle": "Keyboard shortcuts",
+    "shortcutsDescription": "Review the shortcuts Tabloom uses. You can customize them anytime in Chrome's shortcut settings.",
+    "shortcutsManage": "Manage shortcuts",
+    "shortcutsNotSet": "Not set",
+    "shortcutSaveCurrentTab": "Save current page for later",
+    "shortcutGroupCurrentWindow": "Group tabs in current window",
+    "shortcutFreezeIdleTabs": "Freeze idle tabs",
+    "shortcutOpenDashboard": "Open the Tabloom dashboard"
   },
   "selectionClipboard": {
     "title": "Tabloom Selection Clipboard: choose a color to highlight, copy, and save",

@@ -20,6 +20,8 @@ import type {
   ExtensionSettings,
   GroupingSummary,
 } from '../types';
+import type { SavedTab } from '../newtab/types';
+import { bumpTodayStats } from '../services/statsService';
 import {
   isSupportedSavedTabUrl,
   SAVED_TAB_TITLE_LIMIT,
@@ -118,13 +120,19 @@ async function savePageForLater(title: string, url: string): Promise<void> {
     flashBadge('!', '#c83842');
     return;
   }
-  responseData(
+  const before = responseData<SavedTab[]>(
+    await handleExtensionRequest({ type: 'GET_SAVED_TABS' }),
+  );
+  const after = responseData<SavedTab[]>(
     await handleExtensionRequest({
       type: 'ADD_SAVED_TAB',
       title: (title.trim() || url).slice(0, SAVED_TAB_TITLE_LIMIT),
       url,
     }),
   );
+  if (after.length > before.length) {
+    await bumpTodayStats({ saved: 1 });
+  }
   flashBadge('✓');
 }
 

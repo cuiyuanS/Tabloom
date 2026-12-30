@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   BookmarkPlus,
+  Clock3,
   Inbox,
   Layers3,
   PanelRight,
@@ -49,6 +50,8 @@ export function App() {
     openSidePanel,
     addCurrentPageToQuickLink,
     isSavingQuickLink,
+    saveCurrentPageForLater,
+    isSavingForLater,
     updateSetting,
     clipboardRecords,
     isClipboardLoading,
@@ -243,6 +246,23 @@ export function App() {
                 {isSavingQuickLink
                   ? newTabCopy.working
                   : newTabCopy.addCurrentPageToQuickLinks}
+              </span>
+            </button>
+            <button
+              className="save-page-button"
+              type="button"
+              disabled={!hasLoaded || isLoading || isSavingForLater}
+              onClick={() => void saveCurrentPageForLater()}
+            >
+              {isSavingForLater ? (
+                <Spinner label={newTabCopy.working} />
+              ) : (
+                <Clock3 className="button-icon" aria-hidden="true" />
+              )}
+              <span>
+                {isSavingForLater
+                  ? newTabCopy.working
+                  : newTabCopy.saveCurrentPageForLater}
               </span>
             </button>
           </section>

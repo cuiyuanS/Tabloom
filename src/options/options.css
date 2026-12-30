@@ -896,6 +896,41 @@ button:disabled {
   color: #c0392b;
 }
 
+.shortcut-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 8px 18px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.shortcut-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface-raised);
+  font-size: 11px;
+}
+.shortcut-list kbd {
+  padding: 3px 7px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  color: var(--ink);
+  background: var(--surface);
+  white-space: nowrap;
+  font-family: 'Consolas', 'SFMono-Regular', monospace;
+  font-size: 10px;
+  font-weight: 650;
+}
+.shortcuts-section .backup-actions {
+  margin-top: 14px;
+}
+
 .options-setting-row {
   padding: 12px 4px;
   border-bottom: 1px solid var(--line);
