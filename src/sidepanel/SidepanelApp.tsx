@@ -176,14 +176,14 @@ export function SidepanelApp(): React.JSX.Element {
   const runAction = useCallback(
     async (
       key: string,
-      action: () => Promise<void>,
+      action: () => Promise<string | void>,
       success: string,
     ): Promise<void> => {
       setBusy(key);
       try {
-        await action();
+        const result = await action();
         await load(false);
-        notify(success);
+        notify(typeof result === 'string' ? result : success);
       } catch {
         notify(copyRef.current.actionError, 'error');
       } finally {
@@ -460,8 +460,13 @@ export function SidepanelApp(): React.JSX.Element {
                             void runAction(
                               `save-${tab.id}`,
                               async () => {
-                                await newTabService.saveTabForLater(tab);
-                                await bumpTodayStats({ saved: 1 });
+                                const added =
+                                  await newTabService.saveTabForLater(tab);
+                                if (added) {
+                                  await bumpTodayStats({ saved: 1 });
+                                  return;
+                                }
+                                return copyRef.current.alreadySavedForLater;
                               },
                               copyRef.current.savedForLater,
                             )

@@ -148,6 +148,60 @@ export async function updateSavedTabCompleted(
   }
 }
 
+/** Updates several saved items' queue/archive state in one storage write. */
+export async function updateSavedTabsCompleted(
+  ids: readonly string[],
+  completed: boolean,
+): Promise<SavedTab[]> {
+  try {
+    const idSet = new Set(ids);
+    const current = await readSavedTabStorage();
+    const completedAt = completed ? new Date().toISOString() : null;
+    const updated = current.tabs.map((tab) =>
+      idSet.has(tab.id) ? { ...tab, completed, completedAt } : tab,
+    );
+    const next = normalizeSavedTabs(updated);
+    if (!hasSameSavedTabIds(current.tabs, next)) {
+      throw new ExtensionError(
+        'SAVED_TAB_QUOTA_EXCEEDED',
+        'Saved tabs have reached the synchronized storage limit.',
+      );
+    }
+    const changed = next.filter((tab) => idSet.has(tab.id));
+    await writeSavedTabEntries(
+      current.legacyPresent ? next : changed,
+      current.legacyPresent ? [SAVED_TABS_KEY] : [],
+    );
+    return next;
+  } catch (error: unknown) {
+    throw normalizeError(error, 'SAVED_TAB_UPDATE_FAILED');
+  }
+}
+
+/** Permanently removes several saved items in one storage operation. */
+export async function removeSavedTabs(ids: readonly string[]): Promise<SavedTab[]> {
+  try {
+    const idSet = new Set(ids);
+    const current = await readSavedTabStorage();
+    const next = normalizeSavedTabs(
+      current.tabs.filter((tab) => !idSet.has(tab.id)),
+    );
+    const removedKeys = current.tabs
+      .filter((tab) => idSet.has(tab.id))
+      .map((tab) => getSavedTabStorageKey(tab.id));
+    await writeSavedTabEntries(
+      current.legacyPresent ? next : [],
+      [
+        ...removedKeys,
+        ...(current.legacyPresent ? [SAVED_TABS_KEY] : []),
+      ],
+    );
+    return next;
+  } catch (error: unknown) {
+    throw normalizeError(error, 'SAVED_TAB_DELETE_FAILED');
+  }
+}
+
 /** Permanently removes one saved item. */
 export async function removeSavedTab(id: string): Promise<SavedTab[]> {
   try {

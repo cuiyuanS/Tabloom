@@ -10,6 +10,7 @@ import {
   Coffee,
   Command,
   CopyMinus,
+  Download,
   ExternalLink,
   Focus,
   Globe2,
@@ -82,10 +83,17 @@ import {
   restoreClipboardHistoryRecord,
   toggleClipboardHistoryPin,
   updateClipboardHistoryNote,
+  updateExtensionSettings,
 } from '../popup/runtimeClient';
 import type { ClipboardRecord } from '../types';
 import { filterSavedTabs, shouldReloadNewTabSnapshot } from './newTabLogic';
-import { createQuickLink, hasDuplicateQuickLink } from './quickLinkLogic';
+import {
+  createQuickLink,
+  hasDuplicateQuickLink,
+  moveQuickLink,
+  updateQuickLink,
+} from './quickLinkLogic';
+import { downloadSavedTabsMarkdown } from './savedTabExport';
 import { restoreClipboardRecordLocally } from '../popup/clipboardHistoryLogic';
 import type {
   DashboardGroup,
@@ -169,6 +177,9 @@ interface SavedPanelProps {
   onDelete: (tab: SavedTab) => void;
   onDropSave: (tab: DashboardTab) => void;
   onArchiveStale: (ids: readonly string[]) => void;
+  onBulkComplete: (ids: readonly string[], completed: boolean) => void;
+  onBulkDelete: (ids: readonly string[]) => void;
+  onToast: (message: string) => void;
 }
 
 /** Renders the cross-window tab command center. */
@@ -684,19 +695,19 @@ export function App(): React.JSX.Element {
   const runAction = useCallback(
     async (
       key: string,
-      action: () => Promise<void>,
+      action: () => Promise<string | void>,
       success: string | null,
       failure = copy.actionError,
       toastAction?: { label: string; onAction: () => void },
     ): Promise<boolean> => {
       setBusy(key);
       try {
-        await action();
+        const override = await action();
         const refreshed = await load(false);
         if (refreshed && success !== null) {
           setToast({
             id: Date.now(),
-            message: success,
+            message: typeof override === 'string' ? override : success,
             tone: 'success',
             action: toastAction,
           });
@@ -912,12 +923,34 @@ export function App(): React.JSX.Element {
     (ids: readonly string[]): void => {
       void runAction(
         'archive-stale',
-        async () => {
-          for (const id of ids) {
-            await newTabService.setSavedTabCompleted(id, true);
-          }
-        },
+        () => newTabService.setSavedTabsCompleted(ids, true),
         copyRef.current.staleArchived(ids.length),
+      );
+    },
+    [runAction],
+  );
+
+  const handleBulkCompleteSaved = useCallback(
+    (ids: readonly string[], completed: boolean): void => {
+      if (ids.length === 0) return;
+      void runAction(
+        `saved-bulk-${completed ? 'archive' : 'restore'}-${ids.length}`,
+        () => newTabService.setSavedTabsCompleted(ids, completed),
+        completed
+          ? copyRef.current.savedBulkArchived(ids.length)
+          : copyRef.current.savedBulkRestored(ids.length),
+      );
+    },
+    [runAction],
+  );
+
+  const handleBulkDeleteSaved = useCallback(
+    (ids: readonly string[]): void => {
+      if (ids.length === 0) return;
+      void runAction(
+        `saved-bulk-delete-${ids.length}`,
+        () => newTabService.deleteSavedTabs(ids),
+        copyRef.current.savedBulkDeleted(ids.length),
       );
     },
     [runAction],
@@ -1017,10 +1050,13 @@ export function App(): React.JSX.Element {
       void runAction(
         `save-drop-${tab.id}`,
         async () => {
+          let added = 0;
           for (const candidate of saving) {
-            await newTabService.saveTabForLater(candidate);
+            if (await newTabService.saveTabForLater(candidate)) added += 1;
           }
-          await bumpTodayStats({ saved: saving.length });
+          if (added > 0) await bumpTodayStats({ saved: added });
+          if (added === 0) return copyRef.current.alreadySavedForLater;
+          return;
         },
         copyRef.current.savedForLater,
       );
@@ -1586,10 +1622,16 @@ export function App(): React.JSX.Element {
                   );
                 }}
                 onSave={(tab) => {
-                  void bumpTodayStats({ saved: 1 });
                   void runAction(
                     `save-${tab.id}`,
-                    () => newTabService.saveTabForLater(tab),
+                    async () => {
+                      const added = await newTabService.saveTabForLater(tab);
+                      if (added) {
+                        await bumpTodayStats({ saved: 1 });
+                        return;
+                      }
+                      return copyRef.current.alreadySavedForLater;
+                    },
                     copy.savedForLater,
                   );
                 }}
@@ -1721,6 +1763,9 @@ export function App(): React.JSX.Element {
           draggingTab={draggingTab}
           onDropSave={handleDropSave}
           onArchiveStale={handleArchiveStale}
+          onBulkComplete={handleBulkCompleteSaved}
+          onBulkDelete={handleBulkDeleteSaved}
+          onToast={showModalToast}
           onComplete={(tab) => {
             void runAction(
               `complete-${tab.id}`,
@@ -1795,17 +1840,43 @@ export function App(): React.JSX.Element {
           busy={busy !== null}
           onClose={() => setQuickLinksOpen(false)}
           onChange={async (links) => {
+            const existing = snapshot.quickLinks;
             const added = links.filter(
               (link) =>
-                !snapshot.quickLinks.some(
-                  (candidate) => candidate.id === link.id,
-                ),
+                !existing.some((candidate) => candidate.id === link.id),
             );
-            const removed = snapshot.quickLinks.filter(
+            const removed = existing.filter(
               (link) => !links.some((candidate) => candidate.id === link.id),
             );
-            if (added.length === 0 && removed.length === 0) {
-              return Promise.resolve(true);
+            const edited = links.some((link) => {
+              const previous = existing.find(
+                (candidate) => candidate.id === link.id,
+              );
+              return (
+                previous !== undefined &&
+                (previous.title !== link.title || previous.url !== link.url)
+              );
+            });
+            const existingOrder = existing
+              .filter((link) =>
+                links.some((candidate) => candidate.id === link.id),
+              )
+              .map((link) => link.id)
+              .join('\u0000');
+            const nextOrder = links
+              .filter((link) =>
+                existing.some((candidate) => candidate.id === link.id),
+              )
+              .map((link) => link.id)
+              .join('\u0000');
+            const reordered = existingOrder !== nextOrder;
+            if (
+              added.length === 0 &&
+              removed.length === 0 &&
+              !edited &&
+              !reordered
+            ) {
+              return true;
             }
             return runAction(
               'quick-links',
@@ -1815,6 +1886,11 @@ export function App(): React.JSX.Element {
                 }
                 for (const link of removed) {
                   await newTabService.deleteQuickLink(link.id);
+                }
+                if (edited || reordered) {
+                  await updateExtensionSettings({
+                    quickLinks: links.map((link) => ({ ...link })),
+                  });
                 }
               },
               copy.quickLinksSaved,
@@ -2134,11 +2210,62 @@ function QuickLinksModal({
   const [title, setTitle] = useState('');
   const [url, setUrl] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editUrl, setEditUrl] = useState('');
+  const [editError, setEditError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const [importStatus, setImportStatus] = useState<string | null>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
   useModalFocusTrap(backdropRef, dialogRef, onClose);
+
+  const startEdit = (link: QuickLink): void => {
+    setEditingId(link.id);
+    setEditTitle(link.title);
+    setEditUrl(link.url);
+    setEditError(null);
+    setError(null);
+    setImportStatus(null);
+  };
+
+  const cancelEdit = (): void => {
+    setEditingId(null);
+    setEditError(null);
+  };
+
+  const saveEdit = async (): Promise<void> => {
+    if (editingId === null) return;
+    const candidate = createQuickLink(editingId, editTitle, editUrl);
+    if (candidate === null) {
+      setEditError(copy.invalidQuickLink);
+      return;
+    }
+    if (
+      hasDuplicateQuickLink(
+        links.filter((item) => item.id !== editingId),
+        candidate.url,
+      )
+    ) {
+      setEditError(copy.duplicateQuickLink);
+      return;
+    }
+    const updated = updateQuickLink(links, editingId, editTitle, editUrl);
+    if (updated === null) {
+      setEditError(copy.actionError);
+      return;
+    }
+    if (!(await onChange(updated))) return;
+    cancelEdit();
+  };
+
+  const move = async (id: string, direction: -1 | 1): Promise<void> => {
+    setError(null);
+    setImportStatus(null);
+    const next = moveQuickLink(links, id, direction);
+    if (!(await onChange(next))) return;
+    cancelEdit();
+  };
 
   const importBookmarks = async (): Promise<void> => {
     setImporting(true);
@@ -2265,23 +2392,108 @@ function QuickLinksModal({
           {links.length === 0 ? (
             <p>{copy.noQuickLinks}</p>
           ) : (
-            links.map((link) => (
-              <div className="quick-link-row" key={link.id}>
-                <span>{link.title}</span>
-                <small>{link.url}</small>
-                <button
-                  type="button"
-                  title={copy.removeQuickLink(link.title)}
-                  aria-label={copy.removeQuickLink(link.title)}
-                  disabled={busy}
-                  onClick={() =>
-                    void onChange(links.filter((item) => item.id !== link.id))
-                  }
-                >
-                  <Trash2 />
-                </button>
-              </div>
-            ))
+            links.map((link, index) =>
+              editingId === link.id ? (
+                <div className="quick-link-row editing" key={link.id}>
+                  <form
+                    className="quick-link-edit-form"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void saveEdit();
+                    }}
+                  >
+                    <input
+                      value={editTitle}
+                      placeholder={copy.quickLinkName}
+                      aria-label={copy.quickLinkName}
+                      onChange={(event) => {
+                        setEditTitle(event.target.value);
+                        setEditError(null);
+                      }}
+                    />
+                    <input
+                      value={editUrl}
+                      placeholder={copy.quickLinkUrl}
+                      aria-label={copy.quickLinkUrl}
+                      onChange={(event) => {
+                        setEditUrl(event.target.value);
+                        setEditError(null);
+                      }}
+                    />
+                    <div className="quick-link-actions">
+                      <button
+                        type="submit"
+                        title={copy.saveQuickLinkEdit}
+                        aria-label={copy.saveQuickLinkEdit}
+                        disabled={busy}
+                      >
+                        <Check />
+                      </button>
+                      <button
+                        type="button"
+                        title={copy.cancelQuickLinkEdit}
+                        aria-label={copy.cancelQuickLinkEdit}
+                        disabled={busy}
+                        onClick={cancelEdit}
+                      >
+                        <X />
+                      </button>
+                    </div>
+                    {editError !== null ? (
+                      <p className="quick-link-error">{editError}</p>
+                    ) : null}
+                  </form>
+                </div>
+              ) : (
+                <div className="quick-link-row" key={link.id}>
+                  <span>{link.title}</span>
+                  <small>{link.url}</small>
+                  <div className="quick-link-actions">
+                    <button
+                      type="button"
+                      title={copy.moveQuickLinkUp(link.title)}
+                      aria-label={copy.moveQuickLinkUp(link.title)}
+                      disabled={busy || index === 0}
+                      onClick={() => void move(link.id, -1)}
+                    >
+                      <ChevronUp />
+                    </button>
+                    <button
+                      type="button"
+                      title={copy.moveQuickLinkDown(link.title)}
+                      aria-label={copy.moveQuickLinkDown(link.title)}
+                      disabled={busy || index === links.length - 1}
+                      onClick={() => void move(link.id, 1)}
+                    >
+                      <ChevronDown />
+                    </button>
+                    <button
+                      type="button"
+                      title={copy.editQuickLink(link.title)}
+                      aria-label={copy.editQuickLink(link.title)}
+                      disabled={busy}
+                      onClick={() => startEdit(link)}
+                    >
+                      <Pencil />
+                    </button>
+                    <button
+                      type="button"
+                      title={copy.removeQuickLink(link.title)}
+                      aria-label={copy.removeQuickLink(link.title)}
+                      disabled={busy}
+                      onClick={() => {
+                        cancelEdit();
+                        void onChange(
+                          links.filter((item) => item.id !== link.id),
+                        );
+                      }}
+                    >
+                      <Trash2 />
+                    </button>
+                  </div>
+                </div>
+              ),
+            )
           )}
         </div>
       </section>
@@ -3049,7 +3261,7 @@ function DomainCard({
               </button>
               <button
                 type="button"
-                title={copy.savedForLater}
+                title={copy.saveTabForLater(tab.title)}
                 aria-label={copy.saveTabForLater(tab.title)}
                 disabled={busy !== null}
                 onClick={() => onSave(tab)}
@@ -3109,13 +3321,24 @@ function SavedPanel({
   onDelete,
   onDropSave,
   onArchiveStale,
+  onBulkComplete,
+  onBulkDelete,
+  onToast,
 }: SavedPanelProps): React.JSX.Element {
   const [view, setView] = useState<SavedTabView>('queue');
   const [query, setQuery] = useState('');
   const [isDropTarget, setIsDropTarget] = useState(false);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(
+    new Set(),
+  );
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const queueCount = tabs.filter((tab) => !tab.completed).length;
   const archiveCount = tabs.length - queueCount;
   const shown = filterSavedTabs(tabs, view === 'archive', query);
+  const selectedShown = shown.filter((tab) => selectedIds.has(tab.id));
+  const allShownSelected =
+    shown.length > 0 && selectedShown.length === shown.length;
   const staleIds = useMemo(
     () =>
       tabs
@@ -3124,6 +3347,74 @@ function SavedPanel({
     [tabs],
   );
   const isDragActive = draggingTab !== null;
+
+  useEffect(() => {
+    setSelectedIds((current) => {
+      const valid = new Set(tabs.map((tab) => tab.id));
+      const next = new Set([...current].filter((id) => valid.has(id)));
+      return next.size === current.size ? current : next;
+    });
+  }, [tabs]);
+
+  const exitSelection = (): void => {
+    setSelectionMode(false);
+    setSelectedIds(new Set());
+    setConfirmingDelete(false);
+  };
+
+  const changeView = (next: SavedTabView): void => {
+    setView(next);
+    exitSelection();
+  };
+
+  const toggleSelected = (id: string): void => {
+    setConfirmingDelete(false);
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAllShown = (): void => {
+    setConfirmingDelete(false);
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      for (const tab of shown) {
+        if (allShownSelected) next.delete(tab.id);
+        else next.add(tab.id);
+      }
+      return next;
+    });
+  };
+
+  const completeSelected = (): void => {
+    const ids = selectedShown.map((tab) => tab.id);
+    if (ids.length === 0) return;
+    onBulkComplete(ids, view === 'queue');
+    exitSelection();
+  };
+
+  const deleteSelected = (): void => {
+    const ids = selectedShown.map((tab) => tab.id);
+    if (ids.length === 0) return;
+    if (!confirmingDelete) {
+      setConfirmingDelete(true);
+      return;
+    }
+    onBulkDelete(ids);
+    exitSelection();
+  };
+
+  const exportMarkdown = (): void => {
+    downloadSavedTabsMarkdown(tabs, {
+      title: copy.savedForLaterTitle,
+      queue: copy.queue,
+      archive: copy.archive,
+    });
+    onToast(copy.savedExported);
+  };
 
   return (
     <aside
@@ -3168,7 +3459,7 @@ function SavedPanel({
           role="tab"
           aria-selected={view === 'queue'}
           className={view === 'queue' ? 'active' : ''}
-          onClick={() => setView('queue')}
+          onClick={() => changeView('queue')}
         >
           {copy.queue} <span>{queueCount}</span>
         </button>
@@ -3177,7 +3468,7 @@ function SavedPanel({
           role="tab"
           aria-selected={view === 'archive'}
           className={view === 'archive' ? 'active' : ''}
-          onClick={() => setView('archive')}
+          onClick={() => changeView('archive')}
         >
           {copy.archive} <span>{archiveCount}</span>
         </button>
@@ -3205,7 +3496,76 @@ function SavedPanel({
             {copy.archiveStaleItems(staleIds.length)}
           </button>
         ) : null}
+        <button
+          className="saved-export-button"
+          type="button"
+          title={copy.exportSavedMarkdown}
+          aria-label={copy.exportSavedMarkdown}
+          disabled={tabs.length === 0}
+          onClick={exportMarkdown}
+        >
+          <Download />
+        </button>
       </div>
+      {shown.length > 0 ? (
+        <div className="saved-bulk-bar">
+          <button
+            className="saved-bulk-toggle"
+            type="button"
+            onClick={() => {
+              if (selectionMode) exitSelection();
+              else setSelectionMode(true);
+            }}
+          >
+            {selectionMode ? copy.bulkDone : copy.bulkSelect}
+          </button>
+          {selectionMode ? (
+            <>
+              <button
+                className="saved-bulk-link"
+                type="button"
+                onClick={toggleSelectAllShown}
+              >
+                {allShownSelected
+                  ? copy.clearSavedSelection
+                  : copy.selectAllSaved}
+              </button>
+              <span className="saved-selected-count">
+                {copy.selectedSavedCount(selectedShown.length)}
+              </span>
+              <button
+                className="saved-bulk-action"
+                type="button"
+                disabled={busy !== null || selectedShown.length === 0}
+                onClick={completeSelected}
+              >
+                {view === 'queue'
+                  ? copy.archiveSelected
+                  : copy.restoreSelected}
+              </button>
+              <button
+                className={`saved-bulk-action${confirmingDelete ? ' danger' : ''}`}
+                type="button"
+                disabled={busy !== null || selectedShown.length === 0}
+                onClick={deleteSelected}
+              >
+                {confirmingDelete
+                  ? copy.confirmDeleteSelected(selectedShown.length)
+                  : copy.deleteSelected}
+              </button>
+              {confirmingDelete ? (
+                <button
+                  className="saved-bulk-link"
+                  type="button"
+                  onClick={() => setConfirmingDelete(false)}
+                >
+                  {copy.cancel}
+                </button>
+              ) : null}
+            </>
+          ) : null}
+        </div>
+      ) : null}
       <div className="saved-list">
         {shown.length === 0 ? (
           <div className="saved-empty">
@@ -3223,72 +3583,92 @@ function SavedPanel({
           shown.map((tab) => {
             const age = savedAgeDays(tab.savedAt);
             const stale = !tab.completed && age >= SAVED_STALE_THRESHOLD_DAYS;
+            const checked = selectedIds.has(tab.id);
             return (
-            <div
-              className={`saved-row${stale ? ' stale' : ''}`}
-              key={tab.id}
-            >
-              <button
-                className="saved-main"
-                type="button"
-                title={tab.url}
-                onClick={() => onOpen(tab)}
+              <div
+                className={`saved-row${stale ? ' stale' : ''}${selectionMode ? ' selecting' : ''}`}
+                key={tab.id}
               >
-                <span>{tab.title || tab.url}</span>
-                <small>
-                  {formatSavedDate(tab.savedAt, language)}
-                  {age >= SAVED_AGE_BADGE_DAYS ? (
-                    <span
-                      className={`saved-age${stale ? ' stale' : ''}`}
+                {selectionMode ? (
+                  <button
+                    className={`saved-select${checked ? ' selected' : ''}`}
+                    type="button"
+                    aria-pressed={checked}
+                    title={copy.selectSavedItem(tab.title || tab.url)}
+                    aria-label={copy.selectSavedItem(tab.title || tab.url)}
+                    disabled={busy !== null}
+                    onClick={() => toggleSelected(tab.id)}
+                  >
+                    {checked ? <Check /> : null}
+                  </button>
+                ) : null}
+                <button
+                  className="saved-main"
+                  type="button"
+                  title={tab.url}
+                  onClick={() => {
+                    if (selectionMode) {
+                      toggleSelected(tab.id);
+                      return;
+                    }
+                    onOpen(tab);
+                  }}
+                >
+                  <span>{tab.title || tab.url}</span>
+                  <small>
+                    {formatSavedDate(tab.savedAt, language)}
+                    {age >= SAVED_AGE_BADGE_DAYS ? (
+                      <span
+                        className={`saved-age${stale ? ' stale' : ''}`}
+                      >
+                        {copy.savedAgeShort(age)}
+                      </span>
+                    ) : null}
+                  </small>
+                </button>
+                <div className="saved-actions">
+                  {view === 'queue' ? (
+                    <button
+                      type="button"
+                      title={copy.markComplete(tab.title)}
+                      aria-label={copy.markComplete(tab.title)}
+                      disabled={busy !== null}
+                      onClick={() => onComplete(tab)}
                     >
-                      {copy.savedAgeShort(age)}
-                    </span>
-                  ) : null}
-                </small>
-              </button>
-              <div className="saved-actions">
-                {view === 'queue' ? (
+                      <Check />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      title={copy.restoreAndOpen(tab.title)}
+                      aria-label={copy.restoreAndOpen(tab.title)}
+                      disabled={busy !== null}
+                      onClick={() => onRestore(tab)}
+                    >
+                      <RotateCcw />
+                    </button>
+                  )}
                   <button
                     type="button"
-                    title={copy.markComplete(tab.title)}
-                    aria-label={copy.markComplete(tab.title)}
+                    title={copy.openInNewTab(tab.title)}
+                    aria-label={copy.openInNewTab(tab.title)}
                     disabled={busy !== null}
-                    onClick={() => onComplete(tab)}
+                    onClick={() => onOpen(tab)}
                   >
-                    <Check />
+                    <ExternalLink />
                   </button>
-                ) : (
                   <button
+                    className="danger-quiet"
                     type="button"
-                    title={copy.restoreAndOpen(tab.title)}
-                    aria-label={copy.restoreAndOpen(tab.title)}
+                    title={copy.deleteSavedItem(tab.title)}
+                    aria-label={copy.deleteSavedItem(tab.title)}
                     disabled={busy !== null}
-                    onClick={() => onRestore(tab)}
+                    onClick={() => onDelete(tab)}
                   >
-                    <RotateCcw />
+                    <Trash2 />
                   </button>
-                )}
-                <button
-                  type="button"
-                  title={copy.openInNewTab(tab.title)}
-                  aria-label={copy.openInNewTab(tab.title)}
-                  disabled={busy !== null}
-                  onClick={() => onOpen(tab)}
-                >
-                  <ExternalLink />
-                </button>
-                <button
-                  className="danger-quiet"
-                  type="button"
-                  title={copy.deleteSavedItem(tab.title)}
-                  aria-label={copy.deleteSavedItem(tab.title)}
-                  disabled={busy !== null}
-                  onClick={() => onDelete(tab)}
-                >
-                  <Trash2 />
-                </button>
+                </div>
               </div>
-            </div>
             );
           })
         )}

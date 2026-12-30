@@ -14,6 +14,7 @@ import {
   Snowflake,
   SunMoon,
   ShieldOff,
+  Sparkles,
   Tags,
   Trash2,
   Upload,
@@ -37,6 +38,7 @@ import {
   type TabloomBackup,
 } from '../services/backupService';
 import { getSettings, normalizeSettings } from '../services/storageService';
+import { markOnboardingPending } from '../services/onboardingService';
 import type {
   AccentTheme,
   CustomRule,
@@ -720,6 +722,15 @@ const SHORTCUT_DEFINITIONS = [
 
 function ShortcutsSection({ copy }: { copy: OptionsMessages }): React.JSX.Element {
   const [commands, setCommands] = useState<chrome.commands.Command[]>([]);
+  const [replayingOnboarding, setReplayingOnboarding] = useState(false);
+
+  const replayOnboarding = (): void => {
+    setReplayingOnboarding(true);
+    void markOnboardingPending()
+      .then(() => chrome.tabs.create({ active: true }))
+      .catch(() => undefined)
+      .finally(() => setReplayingOnboarding(false));
+  };
 
   useEffect(() => {
     let active = true;
@@ -777,6 +788,14 @@ function ShortcutsSection({ copy }: { copy: OptionsMessages }): React.JSX.Elemen
           }}
         >
           <ExternalLink /> {copy.shortcutsManage}
+        </button>
+        <button
+          className="backup-button"
+          type="button"
+          disabled={replayingOnboarding}
+          onClick={replayOnboarding}
+        >
+          <Sparkles /> {copy.replayOnboarding}
         </button>
       </div>
     </section>

@@ -174,8 +174,53 @@ describe('catalog adapter', () => {
         [title],
       ],
       [
+        'newTab.selectedSavedCount',
+        messages.newTab.selectedSavedCount(count),
+        [count],
+      ],
+      [
+        'newTab.selectSavedItem',
+        messages.newTab.selectSavedItem(title),
+        [title],
+      ],
+      [
+        'newTab.confirmDeleteSelected',
+        messages.newTab.confirmDeleteSelected(count),
+        [count],
+      ],
+      [
+        'newTab.savedBulkArchived',
+        messages.newTab.savedBulkArchived(count),
+        [count],
+      ],
+      [
+        'newTab.savedBulkRestored',
+        messages.newTab.savedBulkRestored(count),
+        [count],
+      ],
+      [
+        'newTab.savedBulkDeleted',
+        messages.newTab.savedBulkDeleted(count),
+        [count],
+      ],
+      [
         'newTab.removeQuickLink',
         messages.newTab.removeQuickLink(title),
+        [title],
+      ],
+      [
+        'newTab.editQuickLink',
+        messages.newTab.editQuickLink(title),
+        [title],
+      ],
+      [
+        'newTab.moveQuickLinkUp',
+        messages.newTab.moveQuickLinkUp(title),
+        [title],
+      ],
+      [
+        'newTab.moveQuickLinkDown',
+        messages.newTab.moveQuickLinkDown(title),
         [title],
       ],
       [
@@ -228,7 +273,7 @@ describe('catalog adapter', () => {
       ['options.ruleCount', messages.options.ruleCount(count), [count]],
     ];
 
-    expect(calls).toHaveLength(37);
+    expect(calls).toHaveLength(46);
     for (const [path, output, expectedValues] of calls) {
       for (const expectedValue of expectedValues) {
         expect(output, path).toContain(String(expectedValue));

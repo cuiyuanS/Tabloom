@@ -193,7 +193,8 @@
     "shortcutSaveCurrentTab": "Save current page for later",
     "shortcutGroupCurrentWindow": "Group tabs in current window",
     "shortcutFreezeIdleTabs": "Freeze idle tabs",
-    "shortcutOpenDashboard": "Open the Tabloom dashboard"
+    "shortcutOpenDashboard": "Open the Tabloom dashboard",
+    "replayOnboarding": "Replay onboarding tour"
   },
   "newTab": {
     "appName": "Tabloom",
@@ -413,9 +414,30 @@
     "statsTrendSaved": "Saved",
     "saveCurrentPageForLater": "Save current page for later",
     "alreadySavedForLater": "This page is already saved for later",
-    "savePageUnsupported": "This page can't be saved for later"
+    "savePageUnsupported": "This page can't be saved for later",
+    "cancel": "Cancel",
+    "bulkSelect": "Bulk actions",
+    "bulkDone": "Done",
+    "selectAllSaved": "Select all",
+    "clearSavedSelection": "Clear selection",
+    "selectedSavedCount": "{count} selected",
+    "selectSavedItem": "Select {title}",
+    "archiveSelected": "Archive selected",
+    "restoreSelected": "Move selected to queue",
+    "deleteSelected": "Delete selected",
+    "confirmDeleteSelected": "Confirm delete {count}",
+    "savedBulkArchived": "Archived {count} saved items",
+    "savedBulkRestored": "Moved {count} items to queue",
+    "savedBulkDeleted": "Deleted {count} saved items",
+    "exportSavedMarkdown": "Export Markdown",
+    "savedExported": "Saved items exported as Markdown",
+    "editQuickLink": "Edit {title}",
+    "saveQuickLinkEdit": "Save changes",
+    "cancelQuickLinkEdit": "Cancel editing",
+    "moveQuickLinkUp": "Move {title} up",
+    "moveQuickLinkDown": "Move {title} down"
   },
   "_meta": {
-    "sourceHash": "890de9858864f170a3b6a88d23f95911cadd7244f8dc530d65a60c361e0d6cf7"
+    "sourceHash": "813ccddae6898b43492b24cb89ee459d4be468b28260f086ab2a6d0f4530d14a"
   }
 }

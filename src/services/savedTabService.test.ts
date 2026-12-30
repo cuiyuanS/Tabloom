@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getSavedTabStorageKey } from '../newtab/savedTabLogic';
-import { addSavedTab, getSavedTabs, SAVED_TABS_KEY } from './savedTabService';
+import {
+  addSavedTab,
+  getSavedTabs,
+  removeSavedTabs,
+  SAVED_TABS_KEY,
+  updateSavedTabsCompleted,
+} from './savedTabService';
 
 const savedAt = '2026-07-18T05:00:00.000Z';
 
@@ -69,6 +75,29 @@ describe('saved tab synchronized storage', () => {
     for (const item of existing) {
       expect(storage[getSavedTabStorageKey(item.id)]).toEqual(item);
     }
+  });
+
+  it('archives and deletes several saved items in single operations', async () => {
+    storage[getSavedTabStorageKey('first')] = record('first');
+    storage[getSavedTabStorageKey('second')] = record('second');
+    storage[getSavedTabStorageKey('third')] = record('third');
+
+    const archived = await updateSavedTabsCompleted(['first', 'second'], true);
+    expect(archived.filter((item) => item.completed).map((item) => item.id))
+      .toEqual(['first', 'second']);
+    expect(storage[getSavedTabStorageKey('first')]).toMatchObject({
+      completed: true,
+    });
+    expect(storage[getSavedTabStorageKey('third')]).toMatchObject({
+      completed: false,
+    });
+    expect(setStorage).toHaveBeenCalledTimes(1);
+
+    const remaining = await removeSavedTabs(['first', 'third']);
+    expect(remaining.map((item) => item.id)).toEqual(['second']);
+    expect(storage[getSavedTabStorageKey('first')]).toBeUndefined();
+    expect(storage[getSavedTabStorageKey('third')]).toBeUndefined();
+    expect(storage[getSavedTabStorageKey('second')]).toBeDefined();
   });
 });
 

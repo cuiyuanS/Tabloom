@@ -134,9 +134,28 @@ export async function setSavedTabCompleted(
   });
 }
 
+/** Moves several saved tabs between the queue and archive together. */
+export async function setSavedTabsCompleted(
+  ids: readonly string[],
+  completed: boolean,
+): Promise<SavedTab[]> {
+  return sendMessage<SavedTab[]>({
+    type: 'SET_SAVED_TABS_COMPLETED',
+    ids: [...ids],
+    completed,
+  });
+}
+
 /** Deletes one synchronized saved tab. */
 export async function deleteSavedTab(id: string): Promise<SavedTab[]> {
   return sendMessage<SavedTab[]>({ type: 'DELETE_SAVED_TAB', id });
+}
+
+/** Deletes several synchronized saved tabs together. */
+export async function deleteSavedTabs(
+  ids: readonly string[],
+): Promise<SavedTab[]> {
+  return sendMessage<SavedTab[]>({ type: 'DELETE_SAVED_TABS', ids: [...ids] });
 }
 
 /** Adds one quick link through the serialized settings mutation queue. */

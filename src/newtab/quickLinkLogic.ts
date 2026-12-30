@@ -42,3 +42,36 @@ export function hasDuplicateQuickLink(
   const normalized = normalizeQuickLinkUrl(candidateUrl);
   return normalized !== null && links.some((link) => link.url === normalized);
 }
+
+/** Updates one quick link in place, rejecting invalid or duplicate targets. */
+export function updateQuickLink(
+  links: readonly QuickLink[],
+  id: string,
+  title: string,
+  url: string,
+): QuickLink[] | null {
+  if (!links.some((link) => link.id === id)) return null;
+  const updated = createQuickLink(id, title, url);
+  if (updated === null) return null;
+  const others = links.filter((link) => link.id !== id);
+  if (hasDuplicateQuickLink(others, updated.url)) return null;
+  return links.map((link) => (link.id === id ? updated : link));
+}
+
+/** Moves one quick link one slot up or down without mutating the input. */
+export function moveQuickLink(
+  links: readonly QuickLink[],
+  id: string,
+  direction: -1 | 1,
+): QuickLink[] {
+  const index = links.findIndex((link) => link.id === id);
+  const target = index + direction;
+  if (index === -1 || target < 0 || target >= links.length) return [...links];
+  const next = [...links];
+  const current = next[index];
+  const swap = next[target];
+  if (current === undefined || swap === undefined) return [...links];
+  next[index] = swap;
+  next[target] = current;
+  return next;
+}

@@ -153,8 +153,26 @@ export function createMessages(catalog: MessageCatalog): Messages {
         interpolate(catalog.newTab.openInNewTab, { title }),
       deleteSavedItem: (title: string) =>
         interpolate(catalog.newTab.deleteSavedItem, { title }),
+      selectedSavedCount: (count: number) =>
+        interpolate(catalog.newTab.selectedSavedCount, { count }),
+      selectSavedItem: (title: string) =>
+        interpolate(catalog.newTab.selectSavedItem, { title }),
+      confirmDeleteSelected: (count: number) =>
+        interpolate(catalog.newTab.confirmDeleteSelected, { count }),
+      savedBulkArchived: (count: number) =>
+        interpolate(catalog.newTab.savedBulkArchived, { count }),
+      savedBulkRestored: (count: number) =>
+        interpolate(catalog.newTab.savedBulkRestored, { count }),
+      savedBulkDeleted: (count: number) =>
+        interpolate(catalog.newTab.savedBulkDeleted, { count }),
       removeQuickLink: (title: string) =>
         interpolate(catalog.newTab.removeQuickLink, { title }),
+      editQuickLink: (title: string) =>
+        interpolate(catalog.newTab.editQuickLink, { title }),
+      moveQuickLinkUp: (title: string) =>
+        interpolate(catalog.newTab.moveQuickLinkUp, { title }),
+      moveQuickLinkDown: (title: string) =>
+        interpolate(catalog.newTab.moveQuickLinkDown, { title }),
       tabMovedToGroup: (title: string) =>
         interpolate(catalog.newTab.tabMovedToGroup, { title }),
       newGroupCreated: (title: string) =>

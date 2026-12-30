@@ -115,6 +115,31 @@ describe('extension clipboard request handler', () => {
         record: { ...recordInput('text'), text: 12 },
       }),
     ).toBe(false);
+    expect(
+      isExtensionRequest({
+        type: 'SET_SAVED_TABS_COMPLETED',
+        ids: [],
+        completed: true,
+      }),
+    ).toBe(false);
+    expect(
+      isExtensionRequest({
+        type: 'DELETE_SAVED_TABS',
+        ids: ['same', 'same'],
+      }),
+    ).toBe(false);
+    expect(
+      isExtensionRequest({
+        type: 'DELETE_SAVED_TABS',
+        ids: ['a'.repeat(129)],
+      }),
+    ).toBe(false);
+    expect(
+      isExtensionRequest({
+        type: 'DELETE_SAVED_TABS',
+        ids: ['first', 'second'],
+      }),
+    ).toBe(true);
   });
 
   it('serializes concurrent record writes without losing history', async () => {

@@ -298,7 +298,28 @@
     "statsTrendSaved": "Saved",
     "saveCurrentPageForLater": "Save current page for later",
     "alreadySavedForLater": "This page is already saved for later",
-    "savePageUnsupported": "This page can't be saved for later"
+    "savePageUnsupported": "This page can't be saved for later",
+    "cancel": "Cancel",
+    "bulkSelect": "Bulk actions",
+    "bulkDone": "Done",
+    "selectAllSaved": "Select all",
+    "clearSavedSelection": "Clear selection",
+    "selectedSavedCount": "{count} selected",
+    "selectSavedItem": "Select {title}",
+    "archiveSelected": "Archive selected",
+    "restoreSelected": "Move selected to queue",
+    "deleteSelected": "Delete selected",
+    "confirmDeleteSelected": "Confirm delete {count}",
+    "savedBulkArchived": "Archived {count} saved items",
+    "savedBulkRestored": "Moved {count} items to queue",
+    "savedBulkDeleted": "Deleted {count} saved items",
+    "exportSavedMarkdown": "Export Markdown",
+    "savedExported": "Saved items exported as Markdown",
+    "editQuickLink": "Edit {title}",
+    "saveQuickLinkEdit": "Save changes",
+    "cancelQuickLinkEdit": "Cancel editing",
+    "moveQuickLinkUp": "Move {title} up",
+    "moveQuickLinkDown": "Move {title} down"
   },
   "options": {
     "eyebrow": "Rules and exceptions",
@@ -384,7 +405,8 @@
     "shortcutSaveCurrentTab": "Save current page for later",
     "shortcutGroupCurrentWindow": "Group tabs in current window",
     "shortcutFreezeIdleTabs": "Freeze idle tabs",
-    "shortcutOpenDashboard": "Open the Tabloom dashboard"
+    "shortcutOpenDashboard": "Open the Tabloom dashboard",
+    "replayOnboarding": "Replay onboarding tour"
   },
   "selectionClipboard": {
     "title": "Tabloom Selection Clipboard: choose a color to highlight, copy, and save",

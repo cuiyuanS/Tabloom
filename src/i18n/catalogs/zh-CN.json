@@ -193,7 +193,8 @@
     "shortcutSaveCurrentTab": "保存当前页到稍后阅读",
     "shortcutGroupCurrentWindow": "整理当前窗口标签",
     "shortcutFreezeIdleTabs": "冻结空闲标签",
-    "shortcutOpenDashboard": "打开页序指挥中心"
+    "shortcutOpenDashboard": "打开页序指挥中心",
+    "replayOnboarding": "重新查看上手指引"
   },
   "newTab": {
     "appName": "页序",
@@ -413,9 +414,30 @@
     "statsTrendSaved": "保存",
     "saveCurrentPageForLater": "保存当前页到稍后阅读",
     "alreadySavedForLater": "当前页已在稍后阅读中",
-    "savePageUnsupported": "当前页面无法保存到稍后阅读"
+    "savePageUnsupported": "当前页面无法保存到稍后阅读",
+    "cancel": "取消",
+    "bulkSelect": "批量管理",
+    "bulkDone": "完成",
+    "selectAllSaved": "全选",
+    "clearSavedSelection": "取消全选",
+    "selectedSavedCount": "已选 {count} 项",
+    "selectSavedItem": "选择 {title}",
+    "archiveSelected": "归档所选",
+    "restoreSelected": "移回队列",
+    "deleteSelected": "删除所选",
+    "confirmDeleteSelected": "确认删除 {count} 项",
+    "savedBulkArchived": "已归档 {count} 项",
+    "savedBulkRestored": "已将 {count} 项移回队列",
+    "savedBulkDeleted": "已删除 {count} 项",
+    "exportSavedMarkdown": "导出 Markdown",
+    "savedExported": "已导出稍后阅读 Markdown",
+    "editQuickLink": "编辑 {title}",
+    "saveQuickLinkEdit": "保存修改",
+    "cancelQuickLinkEdit": "取消编辑",
+    "moveQuickLinkUp": "上移 {title}",
+    "moveQuickLinkDown": "下移 {title}"
   },
   "_meta": {
-    "sourceHash": "890de9858864f170a3b6a88d23f95911cadd7244f8dc530d65a60c361e0d6cf7"
+    "sourceHash": "813ccddae6898b43492b24cb89ee459d4be468b28260f086ab2a6d0f4530d14a"
   }
 }

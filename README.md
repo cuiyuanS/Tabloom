@@ -51,16 +51,16 @@ A focused new-tab command center for Chrome: group tabs across windows, manage q
 - Ctrl+K 命令面板一键搜索并打开标签页、稍后阅读和快捷入口；“/”快速聚焦搜索，支持关键词高亮与匹配计数
 - 命令面板输入 `>` 可执行操作：关闭重复标签、归档过期稍后阅读、冻结空闲标签、保存当前窗口为会话、切换专注模式、打开最近关闭或设置
 - 顶栏“最近关闭”保留从页序关闭的标签页与分组（最多 30 条），支持一键恢复或转存到稍后阅读
-- 首次安装时显示三步上手指引，介绍 Ctrl+K 命令面板、拖拽分组和划词剪切板
+- 首次安装时显示三步上手指引，介绍 Ctrl+K 命令面板、拖拽分组和划词剪切板；设置页可随时“重新查看上手指引”
 - 剪切板历史支持按划词文本、来源标题、网址或备注搜索，并可只查看置顶记录
 - 命名会话：把所有窗口保存为命名快照，之后一键按原窗口结构恢复
 - 窗口过滤器与“合并所有窗口”；Ctrl/Cmd+点击多选标签批量拖动或批量保存
-- 稍后阅读显示保存天数，过期项一键归档；快捷入口显示真实站点图标
+- 稍后阅读显示保存天数，过期项一键归档；支持批量选择归档/移回队列/删除（删除需二次确认），并可一键导出 Markdown；快捷入口显示真实站点图标
 - 仪表盘在窗口重新聚焦或标签页变化时自动刷新；指标栏显示今日关闭/保存计数和近 7 日关闭/保存趋势；专注模式一键隐藏侧栏纯看网格
 - 原生侧边栏：从工具栏弹窗或新标签页顶栏一键打开，按域名查看当前窗口标签，支持搜索、跳转、保存到稍后阅读、关闭和冻结空闲标签
-- 工具栏弹窗支持一键把当前页收藏到快捷入口；快捷入口管理支持从书签栏批量导入 HTTP(S) 书签（自动去重，最多 50 个）
-- 工具栏弹窗和侧边栏支持一键“保存当前页到稍后阅读”（不关闭当前标签），重复保存会提示；通过快捷键或右键菜单保存页面也计入今日统计
-- 设置页新增“键盘快捷键”区块，展示当前生效的快捷键并可一键打开 Chrome 快捷键设置
+- 工具栏弹窗支持一键把当前页收藏到快捷入口；快捷入口管理支持编辑名称/网址、上下移调整顺序，以及从书签栏批量导入 HTTP(S) 书签（自动去重，最多 50 个）
+- 所有“保存到稍后阅读”入口（工具栏弹窗、侧边栏、仪表盘、快捷键和右键菜单）行为统一：保存当前页但**不关闭标签页**，重复保存会提示；通过快捷键或右键菜单保存页面也计入今日统计
+- 设置页新增“键盘快捷键”区块，展示当前生效的快捷键并可一键打开 Chrome 快捷键设置，也可重新查看上手指引
 - 设置页支持设置、规则、快捷入口、自定义分组、稍后阅读和命名会话的 JSON 备份导出/导入（导入前确认），支持恢复默认设置，可选把分组镜像到 Chrome 原生标签组
 - 单独显示 localhost 端口，方便区分同时运行的本地开发项目
 - 每组默认展示前 8 个标签页，可点击展开其余内容
@@ -187,16 +187,16 @@ https://github.com/cuiyuanS/Tabloom
 - Ctrl+K command palette searches and opens tabs, saved pages, and quick links; '/' focuses search with match highlighting and counts
 - Type `>` in the command palette to run actions: close duplicates, archive stale saved items, freeze idle tabs, save the current windows as a session, toggle focus mode, open recently closed, or open settings
 - The header's Recently closed view keeps tabs and groups closed from Tabloom (up to 30 entries) so you can restore them or save them for later
-- A three-step onboarding tour appears on first install, covering Ctrl+K, drag-and-drop grouping, and the selection clipboard
+- A three-step onboarding tour appears on first install, covering Ctrl+K, drag-and-drop grouping, and the selection clipboard; replay it anytime from the Options page
 - Clipboard history can be searched by text, source title, URL, or note, with an optional pinned-only filter
 - Named sessions snapshot every window and restore them later as real Chrome windows
 - Window filter plus merge-all-windows; Ctrl/Cmd+click multi-select for bulk drag or bulk save
-- Saved items show their age with one-click stale archiving; quick links show real site favicons
+- Saved items show their age with one-click stale archiving and offer bulk selection to archive, restore, or delete (with confirmation), plus one-click Markdown export; quick links show real site favicons
 - The dashboard refreshes automatically when it regains focus or tabs change; the metrics rail tracks today's closed/saved counts and a 7-day closed/saved trend; focus mode hides the side panels
 - Native side panel: open it from the toolbar popup or the new-tab header to review the current window's tabs by domain, with search, focus, save-for-later, close, and freeze-idle actions
-- Save the current page to Quick Links from the toolbar popup in one click; import HTTP(S) bookmarks from the bookmark bar in Quick Links management (deduplicated, up to 50)
-- Save the current page for later from both the toolbar popup and side panel without closing the tab, with duplicate feedback; saves from shortcuts or the context menu now count toward today's stats
-- Options includes a Keyboard shortcuts section listing active shortcuts and opening Chrome's shortcut settings in one click
+- Save the current page to Quick Links from the toolbar popup in one click; Quick Links management supports editing names/URLs, moving entries up or down, and importing HTTP(S) bookmarks from the bookmark bar (deduplicated, up to 50)
+- Every “save for later” entry point (popup, side panel, dashboard, shortcuts, and context menu) saves the page without closing the tab, with duplicate feedback; saves from shortcuts or the context menu count toward today's stats
+- Options includes a Keyboard shortcuts section listing active shortcuts, opening Chrome's shortcut settings in one click, and replaying the onboarding tour
 - Options page backs up settings, rules, quick links, custom groups, saved pages, and named sessions as JSON with import confirmation, supports restoring defaults, and offers an optional mirror onto native Chrome tab groups
 - Keep localhost ports visible so local development projects are easy to tell apart
 - Show the first eight tabs in each group and expand the rest on demand
@@ -272,7 +272,7 @@ Open a new tab
   -> Homepages such as Gmail and X move into Launchpads
   -> Click a title to jump to its existing tab
   -> Remove duplicates or close groups you no longer need
-  -> Save pages for later before closing them
+  -> Save pages for later (tabs stay open) or close them afterward
 ```
 
 The toolbar popup also provides current-window statistics and manual tab grouping.

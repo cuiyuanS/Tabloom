@@ -24,8 +24,10 @@ import {
   addSavedTab,
   deleteQuickLink as deleteQuickLinkRequest,
   deleteSavedTab as deleteSavedTabRequest,
+  deleteSavedTabs as deleteSavedTabsRequest,
   getSavedTabs,
   setSavedTabCompleted as setSavedTabCompletedRequest,
+  setSavedTabsCompleted as setSavedTabsCompletedRequest,
 } from '../popup/runtimeClient';
 import {
   isSupportedSavedTabUrl,
@@ -386,15 +388,20 @@ export async function closeExtraNewTabs(): Promise<number> {
   }
 }
 
-/** Saves a tab to synchronized storage, then closes the open tab. */
-export async function saveTabForLater(tab: DashboardTab): Promise<void> {
+/** Saves a tab to synchronized storage without closing it and reports whether
+ *  a new queue entry was added. */
+export async function saveTabForLater(tab: DashboardTab): Promise<boolean> {
   try {
+    const current = await getSavedTabs();
+    if (current.some((saved) => saved.url === tab.url && !saved.completed)) {
+      return false;
+    }
     const title = (tab.title.trim() || tab.hostname || tab.url).slice(
       0,
       SAVED_TAB_TITLE_LIMIT,
     );
     await addSavedTab(title, tab.url);
-    await closeDashboardTabs([tab.id]);
+    return true;
   } catch (error: unknown) {
     throw normalizeError(error, 'SAVE_FOR_LATER_FAILED');
   }
@@ -407,6 +414,18 @@ export async function setSavedTabCompleted(
 ): Promise<void> {
   try {
     await setSavedTabCompletedRequest(id, completed);
+  } catch (error: unknown) {
+    throw normalizeError(error, 'SAVED_TAB_UPDATE_FAILED');
+  }
+}
+
+/** Moves several saved items between the queue and archive in one write. */
+export async function setSavedTabsCompleted(
+  ids: readonly string[],
+  completed: boolean,
+): Promise<void> {
+  try {
+    await setSavedTabsCompletedRequest(ids, completed);
   } catch (error: unknown) {
     throw normalizeError(error, 'SAVED_TAB_UPDATE_FAILED');
   }
@@ -437,6 +456,15 @@ export async function openSavedTab(tab: SavedTab): Promise<void> {
 export async function deleteSavedTab(id: string): Promise<void> {
   try {
     await deleteSavedTabRequest(id);
+  } catch (error: unknown) {
+    throw normalizeError(error, 'SAVED_TAB_DELETE_FAILED');
+  }
+}
+
+/** Permanently removes several saved items in one storage operation. */
+export async function deleteSavedTabs(ids: readonly string[]): Promise<void> {
+  try {
+    await deleteSavedTabsRequest(ids);
   } catch (error: unknown) {
     throw normalizeError(error, 'SAVED_TAB_DELETE_FAILED');
   }
@@ -492,9 +520,11 @@ export const newTabService = {
   closeExtraNewTabs,
   saveTabForLater,
   setSavedTabCompleted,
+  setSavedTabsCompleted,
   restoreSavedTab,
   openSavedTab,
   deleteSavedTab,
+  deleteSavedTabs,
   openQuickLink,
   addQuickLink,
   deleteQuickLink,

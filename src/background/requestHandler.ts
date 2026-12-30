@@ -21,7 +21,9 @@ import {
   addSavedTab,
   getSavedTabs,
   removeSavedTab,
+  removeSavedTabs,
   updateSavedTabCompleted,
+  updateSavedTabsCompleted,
 } from '../services/savedTabService';
 import {
   isSupportedSavedTabUrl,
@@ -70,6 +72,14 @@ function isValidRecordId(value: unknown): value is string {
     value.trim().length > 0 &&
     value.length <= CLIPBOARD_RECORD_ID_LIMIT
   );
+}
+
+function isValidRecordIdList(value: unknown): value is string[] {
+  if (!Array.isArray(value) || value.length === 0 || value.length > 100) {
+    return false;
+  }
+  const ids = value.filter((item): item is string => isValidRecordId(item));
+  return ids.length === value.length && new Set(ids).size === ids.length;
 }
 
 function isClipboardRecordInput(value: unknown): value is ClipboardRecordInput {
@@ -170,8 +180,15 @@ export function isExtensionRequest(
       return (
         isValidRecordId(message.id) && typeof message.completed === 'boolean'
       );
+    case 'SET_SAVED_TABS_COMPLETED':
+      return (
+        isValidRecordIdList(message.ids) &&
+        typeof message.completed === 'boolean'
+      );
     case 'DELETE_SAVED_TAB':
       return isValidRecordId(message.id);
+    case 'DELETE_SAVED_TABS':
+      return isValidRecordIdList(message.ids);
     case 'ADD_QUICK_LINK': {
       if (!isObject(message.link)) return false;
       const normalized = normalizeSettings({ quickLinks: [message.link] })
@@ -278,10 +295,24 @@ export async function handleExtensionRequest(
             updateSavedTabCompleted(request.id, request.completed),
           ),
         };
+      case 'SET_SAVED_TABS_COMPLETED':
+        return {
+          ok: true,
+          data: await enqueueSavedTabMutation(() =>
+            updateSavedTabsCompleted(request.ids, request.completed),
+          ),
+        };
       case 'DELETE_SAVED_TAB':
         return {
           ok: true,
           data: await enqueueSavedTabMutation(() => removeSavedTab(request.id)),
+        };
+      case 'DELETE_SAVED_TABS':
+        return {
+          ok: true,
+          data: await enqueueSavedTabMutation(() =>
+            removeSavedTabs(request.ids),
+          ),
         };
       case 'ADD_QUICK_LINK':
         return {
