@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tabloom - Tabs and highlights</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 1280px;
+        height: 800px;
+        margin: 0;
+        overflow: hidden;
+      }
+
+      body {
+        color: #f5f8f7;
+        background: #17332d;
+        font-family: Arial, Helvetica, sans-serif;
+        letter-spacing: 0;
+      }
+
+      main {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        padding: 50px 58px;
+      }
+
+      header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 40px;
+      }
+
+      .eyebrow {
+        margin-bottom: 11px;
+        color: #80d2c5;
+        font-size: 14px;
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 46px;
+        line-height: 1.06;
+        letter-spacing: 0;
+      }
+
+      header p {
+        width: 405px;
+        margin: 0 0 4px;
+        color: #c3d3ce;
+        font-size: 19px;
+        line-height: 1.45;
+        letter-spacing: 0;
+      }
+
+      .workspace-shot {
+        position: absolute;
+        bottom: -32px;
+        left: 58px;
+        width: 824px;
+        height: 574px;
+        overflow: hidden;
+        border: 1px solid #78958d;
+        border-radius: 8px;
+        background: #f2f5f3;
+        box-shadow: 0 24px 52px rgba(3, 17, 13, 0.3);
+      }
+
+      .workspace-shot img {
+        display: block;
+        width: 824px;
+        height: auto;
+      }
+
+      .selection-shot {
+        position: absolute;
+        right: 55px;
+        bottom: 70px;
+        width: 560px;
+        height: 230px;
+        overflow: hidden;
+        border: 5px solid #f5f8f7;
+        border-radius: 8px;
+        background: #ffffff;
+        box-shadow: 0 20px 45px rgba(3, 17, 13, 0.35);
+      }
+
+      .selection-shot img {
+        position: absolute;
+        top: -119px;
+        left: -198px;
+        display: block;
+        width: 1088px;
+        height: auto;
+      }
+
+      .selection-label {
+        position: absolute;
+        right: 76px;
+        bottom: 280px;
+        z-index: 2;
+        padding: 8px 11px;
+        color: #17332d;
+        background: #80d2c5;
+        font-size: 13px;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <div class="eyebrow">Tabloom</div>
+          <h1>Tabs organized. Ideas captured.</h1>
+        </div>
+        <p>A calmer way to browse, group, highlight, and return.</p>
+      </header>
+      <figure class="workspace-shot">
+        <img
+          src="../captures/command-center.png"
+          alt="Grouped tabs in the Tabloom workspace"
+        />
+      </figure>
+      <div class="selection-label">Select. Color. Keep.</div>
+      <figure class="selection-shot">
+        <img
+          src="../captures/selection-palette.png"
+          alt="Tabloom selection highlight palette"
+        />
+      </figure>
+    </main>
+  </body>
+</html>

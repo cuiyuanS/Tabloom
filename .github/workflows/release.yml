@@ -14,13 +14,40 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Generate icons
+        run: npm run generate:icons
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Validate locales
+        run: npm run i18n:validate
+      - name: Install zip and unzip for release validation
+        run: sudo apt-get update && sudo apt-get install -y zip unzip
+      - name: Build
+        run: npm run build
+      - name: Test
+        run: npm test
       - name: Determine version
         id: version
-        run: echo "version=$(node -p "require('./manifest.json').version")" >> "$GITHUB_OUTPUT"
-      - name: Verify release archive
+        run: echo "version=$(node -p "require('./public/manifest.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Pack release archive
         run: |
-          test -f "release/tabloom-${{ steps.version.outputs.version }}-chrome-web-store.zip"
+          node scripts/pack-release.mjs --no-build \
+            --out "release/tabloom-${{ steps.version.outputs.version }}-chrome-web-store.zip"
+      - name: Validate sources and dist
+        run: npm run release:validate -- --source-only
+      - name: Check archive integrity
+        run: |
           unzip -t "release/tabloom-${{ steps.version.outputs.version }}-chrome-web-store.zip"
+          unzip -l "release/tabloom-${{ steps.version.outputs.version }}-chrome-web-store.zip" | grep -q "manifest.json"
+          cat "release/tabloom-${{ steps.version.outputs.version }}-chrome-web-store.zip.sha256"
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -29,4 +56,4 @@ jobs:
           gh release create "$TAG" \
             --title "Tabloom ${{ steps.version.outputs.version }}" \
             --generate-notes \
-            "release/tabloom-${{ steps.version.outputs.version }}-chrome-web-store.zip"
+            release/tabloom-*.zip release/tabloom-*.zip.sha256
