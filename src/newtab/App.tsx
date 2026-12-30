@@ -18,6 +18,7 @@ import {
   History,
   LoaderCircle,
   Link2,
+  ListChecks,
   Merge,
   MoreHorizontal,
   PanelRight,
@@ -2446,8 +2447,18 @@ function QuickLinksModal({
                 </div>
               ) : (
                 <div className="quick-link-row" key={link.id}>
-                  <span>{link.title}</span>
-                  <small>{link.url}</small>
+                  <div className="quick-link-row-main">
+                    <span
+                      className={`quick-link-row-icon accent-${index % 4}`}
+                      aria-hidden="true"
+                    >
+                      <QuickLinkIcon url={link.url} title={link.title} />
+                    </span>
+                    <div className="quick-link-row-copy">
+                      <strong>{link.title}</strong>
+                      <small>{link.url}</small>
+                    </div>
+                  </div>
                   <div className="quick-link-actions">
                     <button
                       type="button"
@@ -2477,6 +2488,7 @@ function QuickLinksModal({
                       <Pencil />
                     </button>
                     <button
+                      className="danger-quiet"
                       type="button"
                       title={copy.removeQuickLink(link.title)}
                       aria-label={copy.removeQuickLink(link.title)}
@@ -3496,74 +3508,86 @@ function SavedPanel({
             {copy.archiveStaleItems(staleIds.length)}
           </button>
         ) : null}
-        <button
-          className="saved-export-button"
-          type="button"
-          title={copy.exportSavedMarkdown}
-          aria-label={copy.exportSavedMarkdown}
-          disabled={tabs.length === 0}
-          onClick={exportMarkdown}
-        >
-          <Download />
-        </button>
-      </div>
-      {shown.length > 0 ? (
-        <div className="saved-bulk-bar">
+        <div className="saved-tool-buttons">
           <button
-            className="saved-bulk-toggle"
+            className={`saved-tool-button${selectionMode ? ' active' : ''}`}
             type="button"
+            title={selectionMode ? copy.bulkDone : copy.bulkSelect}
+            aria-label={selectionMode ? copy.bulkDone : copy.bulkSelect}
+            aria-pressed={selectionMode}
+            disabled={shown.length === 0}
             onClick={() => {
               if (selectionMode) exitSelection();
               else setSelectionMode(true);
             }}
           >
-            {selectionMode ? copy.bulkDone : copy.bulkSelect}
+            <ListChecks />
           </button>
-          {selectionMode ? (
-            <>
+          <button
+            className="saved-tool-button"
+            type="button"
+            title={copy.exportSavedMarkdown}
+            aria-label={copy.exportSavedMarkdown}
+            disabled={tabs.length === 0}
+            onClick={exportMarkdown}
+          >
+            <Download />
+          </button>
+        </div>
+      </div>
+      {selectionMode && shown.length > 0 ? (
+        <div className="saved-bulk-bar">
+          <div className="saved-bulk-head">
+            <button
+              className="saved-bulk-link"
+              type="button"
+              onClick={toggleSelectAllShown}
+            >
+              {allShownSelected
+                ? copy.clearSavedSelection
+                : copy.selectAllSaved}
+            </button>
+            <span className="saved-bulk-count">
+              {copy.selectedSavedCount(selectedShown.length)}
+            </span>
+            {confirmingDelete ? (
               <button
                 className="saved-bulk-link"
                 type="button"
-                onClick={toggleSelectAllShown}
+                onClick={() => setConfirmingDelete(false)}
               >
-                {allShownSelected
-                  ? copy.clearSavedSelection
-                  : copy.selectAllSaved}
+                {copy.cancel}
               </button>
-              <span className="saved-selected-count">
-                {copy.selectedSavedCount(selectedShown.length)}
-              </span>
+            ) : (
               <button
-                className="saved-bulk-action"
+                className="saved-bulk-done"
                 type="button"
-                disabled={busy !== null || selectedShown.length === 0}
-                onClick={completeSelected}
+                onClick={exitSelection}
               >
-                {view === 'queue'
-                  ? copy.archiveSelected
-                  : copy.restoreSelected}
+                {copy.bulkDone}
               </button>
-              <button
-                className={`saved-bulk-action${confirmingDelete ? ' danger' : ''}`}
-                type="button"
-                disabled={busy !== null || selectedShown.length === 0}
-                onClick={deleteSelected}
-              >
-                {confirmingDelete
-                  ? copy.confirmDeleteSelected(selectedShown.length)
-                  : copy.deleteSelected}
-              </button>
-              {confirmingDelete ? (
-                <button
-                  className="saved-bulk-link"
-                  type="button"
-                  onClick={() => setConfirmingDelete(false)}
-                >
-                  {copy.cancel}
-                </button>
-              ) : null}
-            </>
-          ) : null}
+            )}
+          </div>
+          <div className="saved-bulk-actions">
+            <button
+              className="saved-bulk-action archive"
+              type="button"
+              disabled={busy !== null || selectedShown.length === 0}
+              onClick={completeSelected}
+            >
+              {view === 'queue' ? copy.archiveSelected : copy.restoreSelected}
+            </button>
+            <button
+              className={`saved-bulk-action danger${confirmingDelete ? ' confirming' : ''}`}
+              type="button"
+              disabled={busy !== null || selectedShown.length === 0}
+              onClick={deleteSelected}
+            >
+              {confirmingDelete
+                ? copy.confirmDeleteSelected(selectedShown.length)
+                : copy.deleteSelected}
+            </button>
+          </div>
         </div>
       ) : null}
       <div className="saved-list">
@@ -3586,7 +3610,7 @@ function SavedPanel({
             const checked = selectedIds.has(tab.id);
             return (
               <div
-                className={`saved-row${stale ? ' stale' : ''}${selectionMode ? ' selecting' : ''}`}
+                className={`saved-row${stale ? ' stale' : ''}${selectionMode ? ' selecting' : ''}${checked ? ' selected' : ''}`}
                 key={tab.id}
               >
                 {selectionMode ? (

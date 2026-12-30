@@ -769,34 +769,36 @@ function ShortcutsSection({ copy }: { copy: OptionsMessages }): React.JSX.Elemen
           <p>{copy.shortcutsDescription}</p>
         </div>
       </div>
-      <ul className="shortcut-list">
-        {rows.map((row) => (
-          <li key={row.name}>
-            <span>{row.label}</span>
-            <kbd>{row.shortcut}</kbd>
-          </li>
-        ))}
-      </ul>
-      <div className="backup-actions">
-        <button
-          className="backup-button"
-          type="button"
-          onClick={() => {
-            void chrome.tabs
-              .create({ url: 'chrome://extensions/shortcuts' })
-              .catch(() => undefined);
-          }}
-        >
-          <ExternalLink /> {copy.shortcutsManage}
-        </button>
-        <button
-          className="backup-button"
-          type="button"
-          disabled={replayingOnboarding}
-          onClick={replayOnboarding}
-        >
-          <Sparkles /> {copy.replayOnboarding}
-        </button>
+      <div className="shortcut-section-body">
+        <ul className="shortcut-list">
+          {rows.map((row) => (
+            <li key={row.name}>
+              <span>{row.label}</span>
+              <kbd>{row.shortcut}</kbd>
+            </li>
+          ))}
+        </ul>
+        <div className="backup-actions">
+          <button
+            className="backup-button"
+            type="button"
+            onClick={() => {
+              void chrome.tabs
+                .create({ url: 'chrome://extensions/shortcuts' })
+                .catch(() => undefined);
+            }}
+          >
+            <ExternalLink /> {copy.shortcutsManage}
+          </button>
+          <button
+            className="backup-button"
+            type="button"
+            disabled={replayingOnboarding}
+            onClick={replayOnboarding}
+          >
+            <Sparkles /> {copy.replayOnboarding}
+          </button>
+        </div>
       </div>
     </section>
   );

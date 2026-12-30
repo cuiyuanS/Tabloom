@@ -896,11 +896,15 @@ button:disabled {
   color: #c0392b;
 }
 
+.shortcut-section-body {
+  min-width: 0;
+}
+
 .shortcut-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: 8px 18px;
-  margin: 16px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -929,6 +933,10 @@ button:disabled {
 }
 .shortcuts-section .backup-actions {
   margin-top: 14px;
+}
+
+.shortcut-section-body .backup-actions {
+  padding: 0;
 }
 
 .options-setting-row {
