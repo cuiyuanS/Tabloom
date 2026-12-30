@@ -6,11 +6,20 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    # Only group minor and patch updates. Major upgrades arrive as individual
+    # PRs so they can be reviewed and migrated one at a time instead of in a
+    # single large, conflict-prone PR.
     groups:
       production-dependencies:
         dependency-type: production
+        update-types:
+          - minor
+          - patch
       development-dependencies:
         dependency-type: development
+        update-types:
+          - minor
+          - patch
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -20,3 +29,6 @@ updates:
       github-actions:
         patterns:
           - '*'
+        update-types:
+          - minor
+          - patch
