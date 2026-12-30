@@ -49,6 +49,10 @@ A focused new-tab command center for Chrome: group tabs across windows, manage q
 - 关闭标签或分组后可在提示条中一键撤销；也可用标签行的“移动到…”菜单免拖拽归组
 - 自定义分组可置顶、可拖动卡片排序、可导出为书签文件夹；反复手动归组会智能建议自动规则
 - Ctrl+K 命令面板一键搜索并打开标签页、稍后阅读和快捷入口；“/”快速聚焦搜索，支持关键词高亮与匹配计数
+- 命令面板输入 `>` 可执行操作：关闭重复标签、归档过期稍后阅读、冻结空闲标签、保存当前窗口为会话、切换专注模式、打开最近关闭或设置
+- 顶栏“最近关闭”保留从页序关闭的标签页与分组（最多 30 条），支持一键恢复或转存到稍后阅读
+- 首次安装时显示三步上手指引，介绍 Ctrl+K 命令面板、拖拽分组和划词剪切板
+- 剪切板历史支持按划词文本、来源标题、网址或备注搜索，并可只查看置顶记录
 - 命名会话：把所有窗口保存为命名快照，之后一键按原窗口结构恢复
 - 窗口过滤器与“合并所有窗口”；Ctrl/Cmd+点击多选标签批量拖动或批量保存
 - 稍后阅读显示保存天数，过期项一键归档；快捷入口显示真实站点图标
@@ -177,6 +181,10 @@ https://github.com/cuiyuanS/Tabloom
 - Undo tab or group closes from the toast, or use the per-row Move-to menu to regroup without dragging
 - Pin custom groups, drag cards to reorder them, and export a group as a bookmarks folder; repeated manual drags offer a one-click auto rule
 - Ctrl+K command palette searches and opens tabs, saved pages, and quick links; '/' focuses search with match highlighting and counts
+- Type `>` in the command palette to run actions: close duplicates, archive stale saved items, freeze idle tabs, save the current windows as a session, toggle focus mode, open recently closed, or open settings
+- The header's Recently closed view keeps tabs and groups closed from Tabloom (up to 30 entries) so you can restore them or save them for later
+- A three-step onboarding tour appears on first install, covering Ctrl+K, drag-and-drop grouping, and the selection clipboard
+- Clipboard history can be searched by text, source title, URL, or note, with an optional pinned-only filter
 - Named sessions snapshot every window and restore them later as real Chrome windows
 - Window filter plus merge-all-windows; Ctrl/Cmd+click multi-select for bulk drag or bulk save
 - Saved items show their age with one-click stale archiving; quick links show real site favicons

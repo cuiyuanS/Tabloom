@@ -60,8 +60,10 @@ import { getLocalizedGroupDomain, getLocalizedGroupTitle } from '../i18n';
 import type { AppLanguage, NewTabMessages } from '../i18n';
 import { getGroupIdentity, isCustomGroupKey, splitHighlight } from './newTabLogic';
 import { searchCommandPalette } from './paletteLogic';
-import type { PaletteResult } from './paletteLogic';
+import type { PaletteAction, PaletteResult } from './paletteLogic';
 import { newTabService } from '../services/newTabService';
+import { completeOnboarding, shouldShowOnboarding } from '../services/onboardingService';
+import { recordRecentlyClosedEntry } from '../services/recentlyClosedService';
 import {
   mirrorGroupRename,
   mirrorTabAssignments,
@@ -72,6 +74,7 @@ import { bumpTodayStats } from '../services/statsService';
 import { getSettings, normalizeSettings } from '../services/storageService';
 import {
   deleteClipboardHistoryRecord,
+  freezeIdleTabs,
   getClipboardHistory,
   openClipboardHistorySource,
   restoreClipboardHistoryRecord,
@@ -91,6 +94,8 @@ import type {
 } from './types';
 import type { NamedSession, QuickLink } from '../types';
 import { ClipboardPanel } from './ClipboardPanel';
+import { OnboardingModal } from './OnboardingModal';
+import { RecentlyClosedModal } from './RecentlyClosedModal';
 
 const INITIAL_SNAPSHOT: NewTabSnapshot = {
   tabs: [],
@@ -174,6 +179,13 @@ export function App(): React.JSX.Element {
     () => snapshot.savedTabs.filter((tab) => !tab.completed).length,
     [snapshot.savedTabs],
   );
+  const staleSavedIds = useMemo(
+    () =>
+      snapshot.savedTabs
+        .filter((tab) => !tab.completed && isStaleSavedTab(tab))
+        .map((tab) => tab.id),
+    [snapshot.savedTabs],
+  );
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -191,6 +203,8 @@ export function App(): React.JSX.Element {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [renameGroupKey, setRenameGroupKey] = useState<string | null>(null);
   const [sessionsOpen, setSessionsOpen] = useState(false);
+  const [recentlyClosedOpen, setRecentlyClosedOpen] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [draggingCardKey, setDraggingCardKey] = useState<string | null>(null);
   const [focusMode, setFocusMode] = useState(() => {
     try {
@@ -257,6 +271,30 @@ export function App(): React.JSX.Element {
     void load();
     void loadClipboard();
   }, [load, loadClipboard]);
+
+  useEffect(() => {
+    let active = true;
+    shouldShowOnboarding()
+      .then((show) => {
+        if (active && show) setOnboardingOpen(true);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const showModalToast = useCallback(
+    (message: string, tone: 'success' | 'error' = 'success'): void => {
+      setToast({ id: Date.now(), message, tone });
+    },
+    [],
+  );
+
+  const closeOnboarding = useCallback((): void => {
+    setOnboardingOpen(false);
+    void completeOnboarding();
+  }, []);
 
   // Keep the dashboard fresh while it stays open: reload when the page regains
   // focus or when tabs change in another window, coalescing bursts of events.
@@ -881,6 +919,44 @@ export function App(): React.JSX.Element {
     [runAction],
   );
 
+  const handleRemoveDuplicates = useCallback((): void => {
+    const closedHolder: {
+      url: string;
+      windowId: number;
+      title: string;
+    }[] = [];
+    void runAction(
+      'duplicates',
+      async () => {
+        const result = await newTabService.closeExactDuplicates();
+        closedHolder.push(...result.closed);
+        await bumpTodayStats({ closed: result.count });
+        void recordRecentlyClosedEntry({
+          kind: 'duplicates',
+          label: copyRef.current.removeDuplicates,
+          tabs: result.closed,
+        }).catch(() => undefined);
+      },
+      copyRef.current.exactDuplicatesClosed,
+      undefined,
+      {
+        label: copyRef.current.undo,
+        onAction: () => {
+          void newTabService
+            .reopenClosedTabs(closedHolder)
+            .then(() => load(false))
+            .catch(() => {
+              setToast({
+                id: Date.now(),
+                message: copyRef.current.actionError,
+                tone: 'error',
+              });
+            });
+        },
+      },
+    );
+  }, [load, runAction]);
+
   const handleCardDrop = useCallback(
     (draggedKey: string, target: DashboardGroup, before: boolean): void => {
       setDraggingCardKey(null);
@@ -969,6 +1045,141 @@ export function App(): React.JSX.Element {
     });
   }, []);
 
+  const paletteActions = useMemo<PaletteAction[]>(
+    () => [
+      {
+        id: 'dedupe',
+        title: copy.actionDedupe,
+        subtitle: copy.actionDedupeHint,
+        keywords: ['duplicate', 'cleanup', '去重', '清理'],
+      },
+      {
+        id: 'archive-stale',
+        title: copy.actionArchiveStale,
+        subtitle: copy.actionArchiveStaleHint,
+        keywords: ['stale', 'archive', '过期', '归档'],
+      },
+      {
+        id: 'freeze-idle',
+        title: copy.actionFreezeIdle,
+        subtitle: copy.actionFreezeIdleHint,
+        keywords: ['freeze', 'memory', 'sleep', '冻结', '内存'],
+      },
+      {
+        id: 'save-session',
+        title: copy.actionSaveSession,
+        subtitle: copy.actionSaveSessionHint,
+        keywords: ['session', 'snapshot', 'save', '会话', '快照'],
+      },
+      {
+        id: 'toggle-focus',
+        title: copy.actionToggleFocus,
+        subtitle: copy.actionToggleFocusHint,
+        keywords: ['focus', 'zen', '专注'],
+      },
+      {
+        id: 'open-recent',
+        title: copy.actionOpenRecent,
+        subtitle: copy.actionOpenRecentHint,
+        keywords: ['recent', 'closed', 'restore', '最近', '恢复'],
+      },
+      {
+        id: 'open-settings',
+        title: copy.actionOpenSettings,
+        subtitle: copy.actionOpenSettingsHint,
+        keywords: ['settings', 'options', 'preferences', '设置'],
+      },
+    ],
+    [copy],
+  );
+
+  const handlePaletteAction = useCallback(
+    (actionId: string): void => {
+      setPaletteOpen(false);
+      if (actionId === 'dedupe') {
+        handleRemoveDuplicates();
+        return;
+      }
+      if (actionId === 'archive-stale') {
+        if (staleSavedIds.length === 0) {
+          setToast({
+            id: Date.now(),
+            message: copyRef.current.noStaleSaved,
+            tone: 'success',
+          });
+          return;
+        }
+        handleArchiveStale(staleSavedIds);
+        return;
+      }
+      if (actionId === 'freeze-idle') {
+        void (async () => {
+          setBusy('palette-freeze');
+          try {
+            const count = await freezeIdleTabs();
+            await load(false);
+            setToast({
+              id: Date.now(),
+              message:
+                count > 0
+                  ? copyRef.current.freezeIdleDone(count)
+                  : copyRef.current.freezeIdleNone,
+              tone: 'success',
+            });
+          } catch {
+            setToast({
+              id: Date.now(),
+              message: copyRef.current.actionError,
+              tone: 'error',
+            });
+          } finally {
+            setBusy(null);
+          }
+        })();
+        return;
+      }
+      if (actionId === 'save-session') {
+        const fallback = new Intl.DateTimeFormat(language, {
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        }).format(new Date());
+        void runAction(
+          'palette-save-session',
+          async () => {
+            await newTabService.saveDashboardSession(
+              crypto.randomUUID(),
+              fallback,
+            );
+          },
+          copyRef.current.sessionSaved,
+        );
+        return;
+      }
+      if (actionId === 'toggle-focus') {
+        toggleFocusMode();
+        return;
+      }
+      if (actionId === 'open-recent') {
+        setRecentlyClosedOpen(true);
+        return;
+      }
+      if (actionId === 'open-settings') {
+        void chrome.runtime.openOptionsPage();
+      }
+    },
+    [
+      handleArchiveStale,
+      handleRemoveDuplicates,
+      language,
+      load,
+      runAction,
+      staleSavedIds,
+      toggleFocusMode,
+    ],
+  );
+
   const date = useMemo(
     () =>
       new Intl.DateTimeFormat(language, {
@@ -1042,6 +1253,15 @@ export function App(): React.JSX.Element {
             onClick={() => setPaletteOpen(true)}
           >
             <Command />
+          </button>
+          <button
+            className="icon-button"
+            type="button"
+            title={copy.recentlyClosedTitle}
+            aria-label={copy.recentlyClosedTitle}
+            onClick={() => setRecentlyClosedOpen(true)}
+          >
+            <Clock3 />
           </button>
           <a
             className="icon-button"
@@ -1148,37 +1368,7 @@ export function App(): React.JSX.Element {
               className="rail-action accent"
               type="button"
               disabled={busy !== null}
-              onClick={() => {
-                const closedHolder: {
-                  url: string;
-                  windowId: number;
-                }[] = [];
-                void runAction(
-                  'duplicates',
-                  async () => {
-                    const result = await newTabService.closeExactDuplicates();
-                    closedHolder.push(...result.closed);
-                    await bumpTodayStats({ closed: result.count });
-                  },
-                  copy.exactDuplicatesClosed,
-                  undefined,
-                  {
-                    label: copyRef.current.undo,
-                    onAction: () => {
-                      void newTabService
-                        .reopenClosedTabs(closedHolder)
-                        .then(() => load(false))
-                        .catch(() => {
-                          setToast({
-                            id: Date.now(),
-                            message: copyRef.current.actionError,
-                            tone: 'error',
-                          });
-                        });
-                    },
-                  },
-                );
-              }}
+              onClick={handleRemoveDuplicates}
             >
               <CopyMinus /> {copy.removeDuplicates}
             </button>
@@ -1299,7 +1489,20 @@ export function App(): React.JSX.Element {
                   void bumpTodayStats({ closed: 1 });
                   void runAction(
                     `close-${tab.id}`,
-                    () => newTabService.closeDashboardTabs([tab.id]),
+                    async () => {
+                      await newTabService.closeDashboardTabs([tab.id]);
+                      void recordRecentlyClosedEntry({
+                        kind: 'tab',
+                        label: tab.title || tab.hostname || tab.url,
+                        tabs: [
+                          {
+                            title: tab.title,
+                            url: tab.url,
+                            windowId: tab.windowId,
+                          },
+                        ],
+                      }).catch(() => undefined);
+                    },
                     copy.tabClosed,
                     undefined,
                     undoAction([{ url: tab.url, windowId: tab.windowId }]),
@@ -1314,13 +1517,28 @@ export function App(): React.JSX.Element {
                   );
                 }}
                 onCloseGroup={(selected) => {
+                  const groupLabel = getLocalizedGroupTitle(
+                    selected.key,
+                    selected.title,
+                    language,
+                  );
                   void bumpTodayStats({ closed: selected.tabs.length });
                   void runAction(
                     `group-${selected.key}`,
-                    () =>
-                      newTabService.closeDashboardTabs(
+                    async () => {
+                      await newTabService.closeDashboardTabs(
                         selected.tabs.map((tab) => tab.id),
-                      ),
+                      );
+                      void recordRecentlyClosedEntry({
+                        kind: 'group',
+                        label: groupLabel,
+                        tabs: selected.tabs.map(({ title, url, windowId }) => ({
+                          title,
+                          url,
+                          windowId,
+                        })),
+                      }).catch(() => undefined);
+                    },
                     copy.tabsClosed(selected.tabs.length),
                     undefined,
                     undoAction(
@@ -1335,7 +1553,13 @@ export function App(): React.JSX.Element {
                   const closedHolder: {
                     url: string;
                     windowId: number;
+                    title: string;
                   }[] = [];
+                  const groupLabel = getLocalizedGroupTitle(
+                    selected.key,
+                    selected.title,
+                    language,
+                  );
                   void runAction(
                     `dedupe-${selected.key}`,
                     async () => {
@@ -1344,14 +1568,13 @@ export function App(): React.JSX.Element {
                       );
                       closedHolder.push(...result.closed);
                       await bumpTodayStats({ closed: result.count });
+                      void recordRecentlyClosedEntry({
+                        kind: 'duplicates',
+                        label: groupLabel,
+                        tabs: result.closed,
+                      }).catch(() => undefined);
                     },
-                    copy.groupDuplicatesClosed(
-                      getLocalizedGroupTitle(
-                        selected.key,
-                        selected.title,
-                        language,
-                      ),
-                    ),
+                    copy.groupDuplicatesClosed(groupLabel),
                     undefined,
                     {
                       label: copyRef.current.undo,
@@ -1474,6 +1697,17 @@ export function App(): React.JSX.Element {
           ) : null}
         </div>
       ) : null}
+      {recentlyClosedOpen ? (
+        <RecentlyClosedModal
+          copy={copy}
+          language={language}
+          onClose={() => setRecentlyClosedOpen(false)}
+          onToast={showModalToast}
+        />
+      ) : null}
+      {onboardingOpen ? (
+        <OnboardingModal copy={copy} onClose={closeOnboarding} />
+      ) : null}
       {donationOpen ? (
         <DonationModal copy={copy} onClose={() => setDonationOpen(false)} />
       ) : null}
@@ -1529,7 +1763,9 @@ export function App(): React.JSX.Element {
           tabs={snapshot.tabs}
           savedTabs={snapshot.savedTabs}
           quickLinks={snapshot.quickLinks}
+          actions={paletteActions}
           onClose={() => setPaletteOpen(false)}
+          onAction={handlePaletteAction}
           onOpenTab={(tab) => {
             setPaletteOpen(false);
             void runAction(
@@ -2091,22 +2327,26 @@ interface CommandPaletteProps {
   tabs: readonly DashboardTab[];
   savedTabs: readonly SavedTab[];
   quickLinks: readonly QuickLink[];
+  actions: readonly PaletteAction[];
   onClose: () => void;
   onOpenTab: (tab: DashboardTab) => void;
   onOpenSaved: (tab: SavedTab) => void;
   onOpenLink: (link: QuickLink) => void;
+  onAction: (actionId: string) => void;
 }
 
-/** Ctrl+K modal searching tabs, saved pages, and quick links in one place. */
+/** Ctrl+K modal searching tabs, saved pages, quick links and actions. */
 function CommandPalette({
   copy,
   tabs,
   savedTabs,
   quickLinks,
+  actions,
   onClose,
   onOpenTab,
   onOpenSaved,
   onOpenLink,
+  onAction,
 }: CommandPaletteProps): React.JSX.Element {
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -2116,8 +2356,8 @@ function CommandPalette({
   useModalFocusTrap(backdropRef, dialogRef, onClose);
 
   const results = useMemo(
-    () => searchCommandPalette(query, tabs, savedTabs, quickLinks),
-    [query, savedTabs, quickLinks, tabs],
+    () => searchCommandPalette(query, tabs, savedTabs, quickLinks, actions),
+    [actions, query, savedTabs, quickLinks, tabs],
   );
 
   useEffect(() => {
@@ -2129,6 +2369,10 @@ function CommandPalette({
   }, [activeIndex]);
 
   const commit = (result: PaletteResult): void => {
+    if (result.kind === 'action') {
+      onAction(result.id.slice(7));
+      return;
+    }
     if (result.kind === 'tab') {
       const id = Number(result.id.slice(4));
       const tab = tabs.find((candidate) => candidate.id === id);
@@ -2204,11 +2448,13 @@ function CommandPalette({
                 onClick={() => commit(result)}
               >
                 <span className={`palette-kind ${result.kind}`}>
-                  {result.kind === 'link'
-                    ? copy.quickLaunch
-                    : result.kind === 'tab'
-                      ? copy.openTabs
-                      : copy.saved}
+                  {result.kind === 'action'
+                    ? copy.actionKind
+                    : result.kind === 'link'
+                      ? copy.quickLaunch
+                      : result.kind === 'tab'
+                        ? copy.openTabs
+                        : copy.saved}
                 </span>
                 <span className="palette-text">
                   <strong>{result.title}</strong>

@@ -52,6 +52,8 @@ export const STORAGE_KEYS = {
   namedSessions: 'namedSessions',
   dailyStats: 'dailyStats',
   assignmentHints: 'assignmentHints',
+  recentlyClosed: 'recentlyClosed',
+  onboarding: 'tabloomOnboarding',
 } as const;
 
 /** Prefix marking a dashboard group key as a user-created custom group. */
@@ -66,6 +68,8 @@ export const SUGGEST_RULE_THRESHOLD = 3;
 export const MAX_HINT_SOURCES = 120;
 export const MAX_HINT_TARGETS = 20;
 export const MAX_SESSIONS = 20;
+export const MAX_RECENTLY_CLOSED = 30;
+export const MAX_RECENTLY_CLOSED_TABS = 100;
 export const MAX_SESSION_TABS = 500;
 export const SESSION_NAME_LIMIT = 60;
 export const SESSION_TAB_TITLE_LIMIT = 200;

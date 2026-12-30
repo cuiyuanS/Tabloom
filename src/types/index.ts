@@ -148,6 +148,22 @@ export interface Classifier {
   ): ClassificationResult | null | Promise<ClassificationResult | null>;
 }
 
+export type RecentlyClosedKind = 'tab' | 'group' | 'duplicates';
+
+export interface RecentlyClosedTab {
+  title: string;
+  url: string;
+  windowId: number;
+}
+
+export interface RecentlyClosedEntry {
+  id: string;
+  kind: RecentlyClosedKind;
+  label: string;
+  tabs: RecentlyClosedTab[];
+  closedAt: number;
+}
+
 export type ExtensionRequest =
   | { type: 'GROUP_CURRENT_WINDOW'; settings?: Partial<ExtensionSettings> }
   | { type: 'FREEZE_IDLE_TABS' }

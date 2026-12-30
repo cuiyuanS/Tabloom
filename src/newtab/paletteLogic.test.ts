@@ -73,4 +73,45 @@ describe('command palette search', () => {
   it('returns nothing when nothing matches', () => {
     expect(searchCommandPalette('zzz', [tab(1, 'Docs', 'https://a.com')], SAVED, LINKS)).toEqual([]);
   });
+
+  it('lists all actions for a bare > prefix', () => {
+    const actions = [
+      { id: 'dedupe', title: 'Close duplicates', subtitle: 'Across windows' },
+      { id: 'freeze', title: 'Freeze idle tabs', subtitle: 'Save memory' },
+    ];
+    const results = searchCommandPalette('>', [], [], [], actions);
+    expect(results.map((entry) => entry.id)).toEqual([
+      'action:dedupe',
+      'action:freeze',
+    ]);
+    expect(results.every((entry) => entry.kind === 'action')).toBe(true);
+  });
+
+  it('filters actions by title, subtitle and keywords', () => {
+    const actions = [
+      {
+        id: 'dedupe',
+        title: '关闭重复标签页',
+        subtitle: '清理所有窗口',
+        keywords: ['duplicate', 'cleanup'],
+      },
+      { id: 'settings', title: '打开设置', subtitle: '扩展选项' },
+    ];
+    expect(
+      searchCommandPalette('> duplicate', [], [], [], actions).map(
+        (entry) => entry.id,
+      ),
+    ).toEqual(['action:dedupe']);
+    expect(
+      searchCommandPalette('> 设置', [], [], [], actions).map(
+        (entry) => entry.id,
+      ),
+    ).toEqual(['action:settings']);
+    expect(searchCommandPalette('> missing', [], [], [], actions)).toEqual([]);
+  });
+
+  it('does not mix actions into regular search queries', () => {
+    const actions = [{ id: 'dedupe', title: 'Git cleanup', subtitle: '' }];
+    expect(searchCommandPalette('git', [], [], [], actions)).toEqual([]);
+  });
 });

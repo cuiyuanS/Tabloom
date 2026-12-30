@@ -205,6 +205,25 @@ export function normalizeClipboardRecords(value: unknown): ClipboardRecord[] {
   return selected.sort((left, right) => right.createdAt - left.createdAt);
 }
 
+/** Filters clipboard records by text, page, URL or note and optional pin state. */
+export function filterClipboardRecords(
+  records: readonly ClipboardRecord[],
+  query: string,
+  pinnedOnly = false,
+): ClipboardRecord[] {
+  const normalized = query.trim().toLowerCase();
+  return records.filter((record) => {
+    if (pinnedOnly && !record.isPinned) return false;
+    if (normalized.length === 0) return true;
+    return (
+      record.text.toLowerCase().includes(normalized) ||
+      record.pageTitle.toLowerCase().includes(normalized) ||
+      record.url.toLowerCase().includes(normalized) ||
+      (record.note ?? '').toLowerCase().includes(normalized)
+    );
+  });
+}
+
 /** Groups clipboard records by local calendar day, newest first.
  *  Callers should pass records already normalized by {@link normalizeClipboardRecords}. */
 export function groupClipboardRecords(

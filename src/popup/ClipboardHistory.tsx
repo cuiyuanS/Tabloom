@@ -7,11 +7,15 @@ import {
   MessageSquareText,
   Pin,
   PinOff,
+  Search,
   Trash2,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import { groupClipboardRecords } from '../clipboard/clipboardLogic';
+import {
+  filterClipboardRecords,
+  groupClipboardRecords,
+} from '../clipboard/clipboardLogic';
 import type { ClipboardMessages, AppLanguage } from '../i18n';
 import type { ClipboardDateGroup, ClipboardRecord } from '../types';
 import { getRecentClipboardRecords } from './clipboardHistoryLogic';
@@ -328,6 +332,8 @@ export function ClipboardHistory({
   onSaveNote,
   onExport,
 }: ClipboardHistoryProps): React.JSX.Element {
+  const [query, setQuery] = useState('');
+  const [pinnedOnly, setPinnedOnly] = useState(false);
   const renderGroups = (groups: ClipboardDateGroup[]) => (
     <DateGroups
       copy={copy}
@@ -343,6 +349,8 @@ export function ClipboardHistory({
   );
 
   if (view === 'history') {
+    const filtering = query.trim().length > 0 || pinnedOnly;
+    const filteredRecords = filterClipboardRecords(records, query, pinnedOnly);
     return (
       <section
         className="clipboard-history-view"
@@ -351,7 +359,11 @@ export function ClipboardHistory({
         <header className="clipboard-history-header">
           <div>
             <h2 id="clipboard-history-title">{copy.historyTitle}</h2>
-            <span>{copy.recordCount(records.length)}</span>
+            <span>
+              {copy.recordCount(
+                filtering ? filteredRecords.length : records.length,
+              )}
+            </span>
           </div>
           <details className="clipboard-export-menu">
             <summary title={copy.exportTitle} aria-label={copy.exportTitle}>
@@ -367,6 +379,30 @@ export function ClipboardHistory({
             </div>
           </details>
         </header>
+        {!isLoading && records.length > 0 ? (
+          <div className="clipboard-tools">
+            <label className="clipboard-search">
+              <Search aria-hidden="true" />
+              <input
+                type="search"
+                value={query}
+                placeholder={copy.searchPlaceholder}
+                aria-label={copy.searchPlaceholder}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
+            <button
+              className={`clipboard-pin-toggle${pinnedOnly ? ' active' : ''}`}
+              type="button"
+              aria-pressed={pinnedOnly}
+              title={copy.pinnedTitle}
+              onClick={() => setPinnedOnly((current) => !current)}
+            >
+              <Pin aria-hidden="true" />
+              <span>{copy.pinnedTitle}</span>
+            </button>
+          </div>
+        ) : null}
         {isLoading ? (
           <div className="clipboard-empty-state">
             <LoaderCircle className="clipboard-spinner" aria-hidden="true" />
@@ -376,21 +412,28 @@ export function ClipboardHistory({
             <ClipboardList aria-hidden="true" />
             <span>{copy.empty}</span>
           </div>
+        ) : filteredRecords.length === 0 ? (
+          <div className="clipboard-empty-state">
+            <Search aria-hidden="true" />
+            <span>{copy.noSearchResults}</span>
+          </div>
         ) : (
           <div className="clipboard-history-scroll">
-            {records.some((record) => record.isPinned)
+            {filteredRecords.some((record) => record.isPinned)
               ? renderGroups([
                   {
                     key: 'pinned',
                     kind: 'date',
-                    date: records[0]?.createdAt ?? 0,
-                    records: records.filter((record) => record.isPinned),
+                    date: filteredRecords[0]?.createdAt ?? 0,
+                    records: filteredRecords.filter(
+                      (record) => record.isPinned,
+                    ),
                   },
                 ])
               : null}
             {renderGroups(
               groupClipboardRecords(
-                records.filter((record) => !record.isPinned),
+                filteredRecords.filter((record) => !record.isPinned),
               ),
             )}
           </div>

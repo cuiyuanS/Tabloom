@@ -192,6 +192,12 @@ export function createMessages(catalog: MessageCatalog): Messages {
         interpolate(catalog.newTab.todayClosed, { count }),
       todaySaved: (count: number) =>
         interpolate(catalog.newTab.todaySaved, { count }),
+      freezeIdleDone: (count: number) =>
+        interpolate(catalog.newTab.freezeIdleDone, { count }),
+      recentlyClosedRestored: (count: number) =>
+        interpolate(catalog.newTab.recentlyClosedRestored, { count }),
+      recentlyClosedSaved: (count: number) =>
+        interpolate(catalog.newTab.recentlyClosedSaved, { count }),
       clipboard: newTabClipboard,
     },
     options: {

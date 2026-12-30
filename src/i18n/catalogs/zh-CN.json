@@ -75,7 +75,9 @@
       "exportMarkdown": "下载 Markdown",
       "exportJson": "下载 JSON 备份",
       "exportSuccess": "剪切板导出已下载",
-      "exportError": "无法导出剪切板历史。"
+      "exportError": "无法导出剪切板历史。",
+      "searchPlaceholder": "搜索剪切板记录",
+      "noSearchResults": "没有匹配的划词"
     }
   },
   "selectionClipboard": {
@@ -283,7 +285,7 @@
     "windowN": "窗口 {n}",
     "mergeWindows": "合并所有窗口",
     "windowsMerged": "窗口已合并",
-    "palettePlaceholder": "搜索标签页、稍后阅读、快捷入口…",
+    "palettePlaceholder": "搜索标签页、稍后阅读、快捷入口，输入 > 执行操作…",
     "paletteEmpty": "没有匹配结果",
     "openCommandPalette": "打开命令面板 (Ctrl+K)",
     "undo": "撤销",
@@ -345,10 +347,52 @@
       "exportJson": "下载 JSON 备份",
       "exportSuccess": "剪切板导出已下载",
       "exportError": "无法导出剪切板历史。",
-      "loadError": "无法加载剪切板历史。"
-    }
+      "loadError": "无法加载剪切板历史。",
+      "searchPlaceholder": "搜索剪切板记录",
+      "noSearchResults": "没有匹配的划词"
+    },
+    "actionKind": "操作",
+    "actionDedupe": "关闭重复标签页",
+    "actionDedupeHint": "智能清理各窗口中的重复标签",
+    "actionArchiveStale": "归档过期稍后阅读",
+    "actionArchiveStaleHint": "把久未处理的保存页移到归档",
+    "actionFreezeIdle": "冻结空闲标签",
+    "actionFreezeIdleHint": "让不活跃标签休眠，释放内存",
+    "actionSaveSession": "保存当前窗口为会话",
+    "actionSaveSessionHint": "为所有打开的标签页拍个快照",
+    "actionToggleFocus": "切换专注模式",
+    "actionToggleFocusHint": "隐藏侧栏，让面板更安静",
+    "actionOpenSettings": "打开设置",
+    "actionOpenSettingsHint": "规则、外观、备份等",
+    "actionOpenRecent": "打开最近关闭",
+    "actionOpenRecentHint": "恢复关闭的标签，或转存到稍后阅读",
+    "noStaleSaved": "没有可归档的过期保存",
+    "freezeIdleDone": "已冻结 {count} 个空闲标签",
+    "freezeIdleNone": "没有可冻结的空闲标签",
+    "recentlyClosedTitle": "最近关闭",
+    "recentlyClosedSubtitle": "从 Tabloom 关闭的标签页和分组会保留在这里，可以恢复或转存到稍后阅读。",
+    "recentlyClosedEmpty": "最近没有关闭记录",
+    "recentlyClosedRestore": "恢复",
+    "recentlyClosedSave": "转存稍后阅读",
+    "recentlyClosedDelete": "从记录中移除",
+    "recentlyClosedClear": "清空记录",
+    "recentlyClosedRestored": "已恢复 {count} 个标签页",
+    "recentlyClosedSaved": "已转存 {count} 项到稍后阅读",
+    "recentlyClosedKindTab": "标签页",
+    "recentlyClosedKindGroup": "分组",
+    "recentlyClosedKindDuplicates": "重复清理",
+    "onboardingTitle": "欢迎使用 Tabloom",
+    "onboardingSubtitle": "更轻松地管理标签页，先了解三个实用小技巧：",
+    "onboardingStep1Title": "用 Ctrl+K 快速找到一切",
+    "onboardingStep1Desc": "跳转到已打开的标签页、稍后阅读或快捷入口；输入 > 可以执行关闭重复标签、冻结空闲标签等操作。",
+    "onboardingStep2Title": "拖拽即可分组",
+    "onboardingStep2Desc": "把标签页拖到另一张卡片上即可移动，拖到空位可以创建自己的分组。右键菜单和快捷键也能快速操作。",
+    "onboardingStep3Title": "划词内容随手留存",
+    "onboardingStep3Desc": "在网页上选中文字，即可复制并高亮保存到剪切板历史。也可以在右键菜单里按网站暂停或恢复。",
+    "onboardingStart": "开始使用",
+    "onboardingClose": "跳过"
   },
   "_meta": {
-    "sourceHash": "a21e447e4abb81631c7cc450f7665cdcc2d28e840484d2281467436ed9b5e44a"
+    "sourceHash": "c134b1a8d846308d0a8d386b9d6f69d6ab4a7b49708d270da38da76c30838d6c"
   }
 }

@@ -1116,3 +1116,88 @@ input {
     transition-duration: 1ms !important;
   }
 }
+
+.clipboard-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 9px;
+}
+
+.clipboard-search {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--muted);
+  background: var(--surface-hover);
+}
+
+.clipboard-search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.clipboard-search svg {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
+}
+
+.clipboard-search input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  outline: none;
+  color: var(--text);
+  background: transparent;
+  font-size: 10px;
+}
+
+.clipboard-search input::placeholder {
+  color: var(--subtle);
+}
+
+.clipboard-pin-toggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  max-width: 112px;
+  height: 30px;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--muted);
+  background: var(--surface-hover);
+  cursor: pointer;
+  font-size: 9.5px;
+  white-space: nowrap;
+}
+
+.clipboard-pin-toggle span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.clipboard-pin-toggle svg {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 auto;
+}
+
+.clipboard-pin-toggle:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.clipboard-pin-toggle.active {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}

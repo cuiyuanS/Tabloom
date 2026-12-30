@@ -70,7 +70,9 @@
       "exportMarkdown": "Pobierz Markdown",
       "exportJson": "Pobierz kopię zapasową JSON",
       "exportSuccess": "Eksport schowka pobrany",
-      "exportError": "Nie można wyeksportować historii schowka."
+      "exportError": "Nie można wyeksportować historii schowka.",
+      "searchPlaceholder": "Search clipboard history",
+      "noSearchResults": "No matching selections"
     },
     "freezeIdleTabs": "Freeze idle tabs",
     "freezingTabs": "Freezing tabs",
@@ -345,10 +347,52 @@
       "exportJson": "Pobierz kopię zapasową JSON",
       "exportSuccess": "Eksport schowka pobrany",
       "exportError": "Nie można wyeksportować historii schowka.",
-      "loadError": "Nie można załadować historii schowka."
-    }
+      "loadError": "Nie można załadować historii schowka.",
+      "searchPlaceholder": "Search clipboard history",
+      "noSearchResults": "No matching selections"
+    },
+    "actionKind": "Action",
+    "actionDedupe": "Close duplicate tabs",
+    "actionDedupeHint": "Remove exact duplicates smartly across windows",
+    "actionArchiveStale": "Archive stale saved items",
+    "actionArchiveStaleHint": "Move old saved pages to the archive",
+    "actionFreezeIdle": "Freeze idle tabs",
+    "actionFreezeIdleHint": "Put inactive tabs to sleep to save memory",
+    "actionSaveSession": "Save current windows as a session",
+    "actionSaveSessionHint": "Snapshot all open tabs for later",
+    "actionToggleFocus": "Toggle focus mode",
+    "actionToggleFocusHint": "Hide side panels and quiet the dashboard",
+    "actionOpenSettings": "Open settings",
+    "actionOpenSettingsHint": "Rules, appearance, backup and more",
+    "actionOpenRecent": "Open recently closed",
+    "actionOpenRecentHint": "Restore closed tabs or save them for later",
+    "noStaleSaved": "No stale saved items to archive",
+    "freezeIdleDone": "Froze {count} idle tabs",
+    "freezeIdleNone": "No idle tabs to freeze",
+    "recentlyClosedTitle": "Recently closed",
+    "recentlyClosedSubtitle": "Tabs and groups closed from Tabloom stay here so you can restore them or save them for later.",
+    "recentlyClosedEmpty": "Nothing closed recently",
+    "recentlyClosedRestore": "Restore",
+    "recentlyClosedSave": "Save for later",
+    "recentlyClosedDelete": "Remove from history",
+    "recentlyClosedClear": "Clear all",
+    "recentlyClosedRestored": "Restored {count} tabs",
+    "recentlyClosedSaved": "Saved {count} items for later",
+    "recentlyClosedKindTab": "Tab",
+    "recentlyClosedKindGroup": "Group",
+    "recentlyClosedKindDuplicates": "Duplicates",
+    "onboardingTitle": "Welcome to Tabloom",
+    "onboardingSubtitle": "A calmer way to manage your tabs. Three quick things to get started:",
+    "onboardingStep1Title": "Find anything with Ctrl+K",
+    "onboardingStep1Desc": "Jump to open tabs, saved pages or quick links. Type > to run actions like closing duplicates or freezing idle tabs.",
+    "onboardingStep2Title": "Group tabs by dragging",
+    "onboardingStep2Desc": "Drag a tab onto another card to move it, or drop it on the empty slot to create your own group. Right-click or use shortcuts for quick actions.",
+    "onboardingStep3Title": "Keep what you highlight",
+    "onboardingStep3Desc": "Select text on any page to copy it with a highlight and save it to clipboard history. Pause or resume per site from the right-click menu.",
+    "onboardingStart": "Get started",
+    "onboardingClose": "Skip"
   },
   "_meta": {
-    "sourceHash": "a21e447e4abb81631c7cc450f7665cdcc2d28e840484d2281467436ed9b5e44a"
+    "sourceHash": "c134b1a8d846308d0a8d386b9d6f69d6ab4a7b49708d270da38da76c30838d6c"
   }
 }

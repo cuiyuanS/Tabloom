@@ -6,11 +6,15 @@ import {
   MessageSquareText,
   Pin,
   PinOff,
+  Search,
   Trash2,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import { groupClipboardRecords } from '../clipboard/clipboardLogic';
+import {
+  filterClipboardRecords,
+  groupClipboardRecords,
+} from '../clipboard/clipboardLogic';
 import type { NewTabMessages, AppLanguage } from '../i18n';
 import type { ClipboardDateGroup, ClipboardRecord } from '../types';
 
@@ -278,10 +282,14 @@ export function ClipboardPanel({
   onExport,
   ...actions
 }: ClipboardPanelProps): React.JSX.Element {
+  const [query, setQuery] = useState('');
+  const [pinnedOnly, setPinnedOnly] = useState(false);
+  const filteredRecords = filterClipboardRecords(records, query, pinnedOnly);
+  const filtering = query.trim().length > 0 || pinnedOnly;
   const groups = groupClipboardRecords(
-    records.filter((record) => !record.isPinned),
+    filteredRecords.filter((record) => !record.isPinned),
   );
-  const pinnedRecords = records.filter((record) => record.isPinned);
+  const pinnedRecords = filteredRecords.filter((record) => record.isPinned);
   return (
     <aside
       className="newtab-clipboard-panel"
@@ -290,7 +298,9 @@ export function ClipboardPanel({
       <header className="newtab-clipboard-heading">
         <div>
           <span className="eyebrow">{copy.title}</span>
-          <h2 id="newtab-clipboard-title">{copy.count(records.length)}</h2>
+          <h2 id="newtab-clipboard-title">
+            {copy.count(filtering ? filteredRecords.length : records.length)}
+          </h2>
         </div>
         <details className="newtab-clipboard-export">
           <summary title={copy.exportTitle} aria-label={copy.exportTitle}>
@@ -306,6 +316,30 @@ export function ClipboardPanel({
           </div>
         </details>
       </header>
+      {!loading && records.length > 0 ? (
+        <div className="clipboard-tools">
+          <label className="clipboard-search">
+            <Search aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              placeholder={copy.searchPlaceholder}
+              aria-label={copy.searchPlaceholder}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+          <button
+            className={`clipboard-pin-toggle${pinnedOnly ? ' active' : ''}`}
+            type="button"
+            aria-pressed={pinnedOnly}
+            title={copy.pinnedTitle}
+            onClick={() => setPinnedOnly((current) => !current)}
+          >
+            <Pin aria-hidden="true" />
+            <span>{copy.pinnedTitle}</span>
+          </button>
+        </div>
+      ) : null}
       <div className="newtab-clipboard-scroll">
         {loading ? (
           <div className="newtab-clipboard-empty">{copy.loading}</div>
@@ -313,6 +347,11 @@ export function ClipboardPanel({
           <div className="newtab-clipboard-empty">
             <ClipboardList aria-hidden="true" />
             <span>{copy.empty}</span>
+          </div>
+        ) : filteredRecords.length === 0 ? (
+          <div className="newtab-clipboard-empty">
+            <Search aria-hidden="true" />
+            <span>{copy.noSearchResults}</span>
           </div>
         ) : (
           <>
