@@ -37,18 +37,19 @@ import {
   restoreNamedSession,
   saveNamedSession,
 } from './sessionService';
-import { getTodayStats } from './statsService';
+import { getStatsTrend, getTodayStats } from './statsService';
 
 /** Loads all open web tabs and synchronized saved items for the new-tab dashboard. */
 export async function getNewTabSnapshot(): Promise<NewTabSnapshot> {
   try {
-    const [chromeTabs, savedTabs, settings, layout, todayStats] =
+    const [chromeTabs, savedTabs, settings, layout, todayStats, weeklyStats] =
       await Promise.all([
         chrome.tabs.query({}),
         getSavedTabs(),
         getSettings(),
         getCustomGroupLayout(),
         getTodayStats(),
+        getStatsTrend(),
       ]);
     const ownNewTabIds = getOwnNewTabIds(chromeTabs);
     const tabs = chromeTabs.flatMap(toDashboardTab);
@@ -62,6 +63,7 @@ export async function getNewTabSnapshot(): Promise<NewTabSnapshot> {
       quickLinks: settings.quickLinks,
       pinnedGroups: layout.pinned ?? [],
       todayStats,
+      weeklyStats,
     };
   } catch (error: unknown) {
     throw normalizeError(error, 'NEW_TAB_SNAPSHOT_FAILED');

@@ -51,6 +51,7 @@ export const STORAGE_KEYS = {
   customGroups: 'customGroups',
   namedSessions: 'namedSessions',
   dailyStats: 'dailyStats',
+  statsHistory: 'statsHistory',
   assignmentHints: 'assignmentHints',
   recentlyClosed: 'recentlyClosed',
   onboarding: 'tabloomOnboarding',

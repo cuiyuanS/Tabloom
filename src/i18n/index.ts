@@ -234,6 +234,18 @@ export interface NewTabMessages {
   todaySaved: (count: number) => string;
   focusMode: string;
   openSettings: string;
+  openSidePanel: string;
+  openDashboard: string;
+  addCurrentPageToQuickLinks: string;
+  quickLinkAdded: string;
+  quickLinkDuplicate: string;
+  quickLinkUnsupported: string;
+  importBookmarks: string;
+  bookmarksImported: (count: number) => string;
+  bookmarksEmpty: string;
+  statsWeek: string;
+  statsTrendClosed: string;
+  statsTrendSaved: string;
   actionKind: string;
   actionDedupe: string;
   actionDedupeHint: string;

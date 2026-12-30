@@ -1,4 +1,4 @@
-import { mkdir } from 'node:fs/promises';
+import { access, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 import sharp from 'sharp';
@@ -23,16 +23,32 @@ const source = `
   <circle cx="91" cy="91" r="10" fill="#FDE047"/>
 </svg>`;
 
-/** Generate deterministic PNG extension icons from a single vector source. */
+async function fileExists(target) {
+  try {
+    await access(target);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Generate deterministic PNG extension icons from a single vector source.
+ * Existing committed icons are kept so routine builds do not dirty the tree;
+ * pass `--force` after changing the source artwork.
+ */
 async function generateIcons() {
   await mkdir(outputDirectory, { recursive: true });
+  const force = process.argv.includes('--force');
 
   await Promise.all(
     sizes.map(async (size) => {
+      const target = `${outputDirectory}/icon-${size}.png`;
+      if (!force && (await fileExists(target))) return;
       await sharp(Buffer.from(source))
         .resize(size, size)
         .png()
-        .toFile(`${outputDirectory}/icon-${size}.png`);
+        .toFile(target);
     }),
   );
 }

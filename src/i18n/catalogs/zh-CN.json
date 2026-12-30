@@ -390,9 +390,21 @@
     "onboardingStep3Title": "划词内容随手留存",
     "onboardingStep3Desc": "在网页上选中文字，即可复制并高亮保存到剪切板历史。也可以在右键菜单里按网站暂停或恢复。",
     "onboardingStart": "开始使用",
-    "onboardingClose": "跳过"
+    "onboardingClose": "跳过",
+    "openSidePanel": "打开侧边栏",
+    "openDashboard": "打开指挥中心",
+    "addCurrentPageToQuickLinks": "收藏当前页到快捷入口",
+    "quickLinkAdded": "已添加到快捷入口",
+    "quickLinkDuplicate": "当前页已在快捷入口中",
+    "quickLinkUnsupported": "当前页面无法添加到快捷入口",
+    "importBookmarks": "从书签栏导入",
+    "bookmarksImported": "已导入 {count} 个书签链接",
+    "bookmarksEmpty": "书签栏里没有可导入的新 HTTP(S) 链接",
+    "statsWeek": "近 7 日趋势",
+    "statsTrendClosed": "关闭",
+    "statsTrendSaved": "保存"
   },
   "_meta": {
-    "sourceHash": "c134b1a8d846308d0a8d386b9d6f69d6ab4a7b49708d270da38da76c30838d6c"
+    "sourceHash": "35d6e411d806d8a8586aa48fc2827088bf168ec48e1118c7c77df7cd62306790"
   }
 }

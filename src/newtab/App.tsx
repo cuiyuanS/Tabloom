@@ -19,6 +19,7 @@ import {
   Link2,
   Merge,
   MoreHorizontal,
+  PanelRight,
   Pencil,
   Pin,
   PinOff,
@@ -63,6 +64,7 @@ import { searchCommandPalette } from './paletteLogic';
 import type { PaletteAction, PaletteResult } from './paletteLogic';
 import { newTabService } from '../services/newTabService';
 import { completeOnboarding, shouldShowOnboarding } from '../services/onboardingService';
+import { getBookmarkBarImportLinks } from '../services/bookmarkImportService';
 import { recordRecentlyClosedEntry } from '../services/recentlyClosedService';
 import {
   mirrorGroupRename,
@@ -95,6 +97,7 @@ import type {
 import type { NamedSession, QuickLink } from '../types';
 import { ClipboardPanel } from './ClipboardPanel';
 import { OnboardingModal } from './OnboardingModal';
+import { openTabloomSidePanel } from '../utils/sidePanel';
 import { RecentlyClosedModal } from './RecentlyClosedModal';
 
 const INITIAL_SNAPSHOT: NewTabSnapshot = {
@@ -106,6 +109,7 @@ const INITIAL_SNAPSHOT: NewTabSnapshot = {
   quickLinks: [],
   pinnedGroups: [],
   todayStats: { day: '', closed: 0, saved: 0, opened: 0 },
+  weeklyStats: [],
 };
 
 interface ToastState {
@@ -1189,6 +1193,16 @@ export function App(): React.JSX.Element {
       }).format(new Date()),
     [language],
   );
+  const trendMax = useMemo(
+    () =>
+      Math.max(
+        1,
+        ...snapshot.weeklyStats.map((day) =>
+          Math.max(day.closed, day.saved),
+        ),
+      ),
+    [snapshot.weeklyStats],
+  );
 
   return (
     <main className={`command-center${focusMode ? ' focus-mode' : ''}`}>
@@ -1253,6 +1267,23 @@ export function App(): React.JSX.Element {
             onClick={() => setPaletteOpen(true)}
           >
             <Command />
+          </button>
+          <button
+            className="icon-button"
+            type="button"
+            title={copy.openSidePanel}
+            aria-label={copy.openSidePanel}
+            onClick={() => {
+              void openTabloomSidePanel().catch(() => {
+                setToast({
+                  id: Date.now(),
+                  message: copy.actionError,
+                  tone: 'error',
+                });
+              });
+            }}
+          >
+            <PanelRight />
           </button>
           <button
             className="icon-button"
@@ -1336,6 +1367,52 @@ export function App(): React.JSX.Element {
             </dd>
           </div>
         </dl>
+        {snapshot.weeklyStats.length > 0 ? (
+          <div className="rail-trend" aria-label={copy.statsWeek}>
+            <div className="rail-trend-head">
+              <span>{copy.statsWeek}</span>
+              <div className="rail-trend-legend" aria-hidden="true">
+                <span>
+                  <i className="closed" />
+                  {copy.statsTrendClosed}
+                </span>
+                <span>
+                  <i className="saved" />
+                  {copy.statsTrendSaved}
+                </span>
+              </div>
+            </div>
+            <div className="rail-trend-bars">
+              {snapshot.weeklyStats.map((day) => {
+                const label = `${day.day}: ${copy.todayClosed(day.closed)}, ${copy.todaySaved(day.saved)}`;
+                return (
+                  <div
+                    className="rail-trend-day"
+                    key={day.day}
+                    title={label}
+                    aria-label={label}
+                  >
+                    <div className="rail-trend-column" aria-hidden="true">
+                      <span
+                        className="rail-trend-bar closed"
+                        style={{
+                          height: `${Math.max(4, Math.round((day.closed / trendMax) * 100))}%`,
+                        }}
+                      />
+                      <span
+                        className="rail-trend-bar saved"
+                        style={{
+                          height: `${Math.max(4, Math.round((day.saved / trendMax) * 100))}%`,
+                        }}
+                      />
+                    </div>
+                    <small>{day.day.slice(5).replace('-', '/')}</small>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
         <div className="rail-actions">
           {windowIds.length > 1 ? (
             <button
@@ -2057,9 +2134,30 @@ function QuickLinksModal({
   const [title, setTitle] = useState('');
   const [url, setUrl] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [importStatus, setImportStatus] = useState<string | null>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
   useModalFocusTrap(backdropRef, dialogRef, onClose);
+
+  const importBookmarks = async (): Promise<void> => {
+    setImporting(true);
+    setImportStatus(null);
+    setError(null);
+    try {
+      const imported = await getBookmarkBarImportLinks(links);
+      if (imported.length === 0) {
+        setImportStatus(copy.bookmarksEmpty);
+        return;
+      }
+      if (!(await onChange([...links, ...imported]))) return;
+      setImportStatus(copy.bookmarksImported(imported.length));
+    } catch {
+      setError(copy.actionError);
+    } finally {
+      setImporting(false);
+    }
+  };
 
   const add = async (): Promise<void> => {
     const link = createQuickLink(crypto.randomUUID(), title, url);
@@ -2147,6 +2245,22 @@ function QuickLinksModal({
           </button>
         </form>
         {error !== null ? <p className="quick-link-error">{error}</p> : null}
+        <div className="quick-links-toolbar">
+          <button
+            className="quick-links-import"
+            type="button"
+            disabled={busy || importing}
+            onClick={() => void importBookmarks()}
+          >
+            <BookmarkPlus aria-hidden="true" />
+            {importing ? copy.working : copy.importBookmarks}
+          </button>
+          {importStatus !== null ? (
+            <p className="quick-link-success" role="status">
+              {importStatus}
+            </p>
+          ) : null}
+        </div>
         <div className="quick-link-list">
           {links.length === 0 ? (
             <p>{copy.noQuickLinks}</p>

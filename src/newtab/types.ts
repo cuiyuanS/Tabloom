@@ -38,6 +38,8 @@ export interface NewTabSnapshot {
   pinnedGroups: readonly string[];
   /** Today's dashboard counters for the metrics rail. */
   todayStats: DailyStats;
+  /** Oldest-to-newest daily counters for the seven-day rail trend. */
+  weeklyStats: DailyStats[];
 }
 
 export type SavedTabView = 'queue' | 'archive';

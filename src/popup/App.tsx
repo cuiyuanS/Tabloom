@@ -1,7 +1,9 @@
 import {
   ArrowRight,
+  BookmarkPlus,
   Inbox,
   Layers3,
+  PanelRight,
   Settings2,
   Snowflake,
 } from 'lucide-react';
@@ -33,6 +35,7 @@ export function App() {
   useTheme();
   const { language, messages } = useLanguage();
   const copy = messages.popup;
+  const newTabCopy = messages.newTab;
   const {
     stats,
     settings,
@@ -43,6 +46,9 @@ export function App() {
     notice,
     groupTabs,
     freezeIdleTabs,
+    openSidePanel,
+    addCurrentPageToQuickLink,
+    isSavingQuickLink,
     updateSetting,
     clipboardRecords,
     isClipboardLoading,
@@ -70,6 +76,15 @@ export function App() {
           </div>
         </div>
         <div className="header-controls">
+          <button
+            className="settings-button"
+            type="button"
+            title={newTabCopy.openSidePanel}
+            aria-label={newTabCopy.openSidePanel}
+            onClick={() => void openSidePanel()}
+          >
+            <PanelRight />
+          </button>
           <button
             className="settings-button"
             type="button"
@@ -213,6 +228,23 @@ export function App() {
                 </button>
               </div>
             )}
+            <button
+              className="save-page-button"
+              type="button"
+              disabled={!hasLoaded || isLoading || isSavingQuickLink}
+              onClick={() => void addCurrentPageToQuickLink()}
+            >
+              {isSavingQuickLink ? (
+                <Spinner label={newTabCopy.working} />
+              ) : (
+                <BookmarkPlus className="button-icon" aria-hidden="true" />
+              )}
+              <span>
+                {isSavingQuickLink
+                  ? newTabCopy.working
+                  : newTabCopy.addCurrentPageToQuickLinks}
+              </span>
+            </button>
           </section>
 
           <section

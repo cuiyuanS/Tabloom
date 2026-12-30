@@ -283,7 +283,19 @@
     "onboardingStep3Title": "Keep what you highlight",
     "onboardingStep3Desc": "Select text on any page to copy it with a highlight and save it to clipboard history. Pause or resume per site from the right-click menu.",
     "onboardingStart": "Get started",
-    "onboardingClose": "Skip"
+    "onboardingClose": "Skip",
+    "openSidePanel": "Open sidebar",
+    "openDashboard": "Open dashboard",
+    "addCurrentPageToQuickLinks": "Add current page to quick links",
+    "quickLinkAdded": "Added to quick links",
+    "quickLinkDuplicate": "This page is already a quick link",
+    "quickLinkUnsupported": "This page can't be added to quick links",
+    "importBookmarks": "Import from bookmarks bar",
+    "bookmarksImported": "Imported {count} bookmark links",
+    "bookmarksEmpty": "No new HTTP(S) bookmarks found in the bookmarks bar",
+    "statsWeek": "Last 7 days",
+    "statsTrendClosed": "Closed",
+    "statsTrendSaved": "Saved"
   },
   "options": {
     "eyebrow": "Rules and exceptions",
