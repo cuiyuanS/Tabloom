@@ -35,7 +35,7 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "tailwind-merge": "^2.6.0",
-    "tldts": "^6.1.71",
+    "tldts": "^7.6.10",
     "zustand": "^5.0.2"
   },
   "devDependencies": {
