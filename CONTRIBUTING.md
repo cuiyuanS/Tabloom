@@ -4,7 +4,7 @@ Thanks for your interest in Tabloom! Issues and pull requests are welcome. / 感
 
 ## Ground rules / 基本规则
 
-- `main` is protected: every change, including the maintainer's own, must go through a Pull Request and pass CI. Direct pushes are blocked. / `main` 分支受保护：所有改动（包括维护者自己的改动）都必须通过 PR 并让 CI 通过，不能直接推送。
+- `main` is protected: outside contributors must go through a Pull Request and pass CI before merging. The maintainer (`@cuiyuanS`) can push their own changes directly without a Pull Request. / `main` 分支受保护：外部贡献者的改动必须通过 PR 并让 CI 通过才能合并；维护者（`@cuiyuanS`）自己的改动无需经过 Pull Request，可直接推送。
 - Only the maintainer (`@cuiyuanS`) can merge Pull Requests. / 只有维护者（`@cuiyuanS`）可以合并 PR。
 - Keep pull requests focused; one logical change per PR is easier to review. / 一个 PR 尽量只做一件事，方便审查。
 - Be respectful and constructive in issues and reviews. / 在 Issue 与评审中保持尊重与建设性。
@@ -50,10 +50,12 @@ npm run build
 ```
 
 - When adding UI text, update `src/i18n/catalogs/en.json` and all other catalogs: `npm run i18n:validate` requires every non-English catalog to contain every English key. Use `npm run i18n:generate` after catalog changes. / 新增界面文案时需要同步所有语言目录并重新生成多语言清单。
-- `npm test` runs Vitest; tests under `scripts/validate-release.test.mjs` need the `unzip` CLI (preinstalled on GitHub-hosted Ubuntu runners, may be missing on Windows). / `validate-release.test.mjs` 依赖 `unzip` 命令，Linux CI 已自带，Windows 本地可能需要手动安装。
+- `npm test` runs Vitest; tests under `scripts/validate-release.test.mjs` need the `unzip` CLI and are skipped automatically when it is missing (preinstalled and fully run on GitHub-hosted Ubuntu runners). / `validate-release.test.mjs` 依赖 `unzip` 命令，缺少时会自动跳过，Linux CI 会完整运行。
 - Do not commit `dist/`, `node_modules/`, `*.tsbuildinfo`, or private notes. / 不要提交构建产物和依赖目录。
 
 ## Pull request process / PR 流程
+
+For outside contributors / 外部贡献者：
 
 1. Fork the repository or create a feature branch from `main` (for example `feat/…`, `fix/…`, `docs/…`). / 从 `main` 创建分支。
 2. Make your change and commit with a clear message (Conventional Commits style such as `fix: …`, `feat: …`, `docs: …` is appreciated). / 提交信息清晰说明改动。

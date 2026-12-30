@@ -148,7 +148,7 @@ https://github.com/cuiyuanS/Tabloom
 
 ### 参与贡献
 
-欢迎提交 Issue 和 Pull Request！`main` 分支受保护：所有改动（包括维护者自己的改动）都必须通过 Pull Request 进入，CI 通过并由维护者审查后才能合并，不能直接向 `main` 推送。开发环境、提交前检查和 PR 流程见 [CONTRIBUTING.md](CONTRIBUTING.md)；安全问题请按 [SECURITY.md](SECURITY.md) 私下报告，不要公开提交 Issue。
+欢迎提交 Issue 和 Pull Request！`main` 分支受保护：外部贡献者的改动必须通过 Pull Request，CI 通过并由维护者审查后才能合并；维护者（`@cuiyuanS`）自己的改动无需经过 Pull Request，可直接推送到 `main`。开发环境、提交前检查和 PR 流程见 [CONTRIBUTING.md](CONTRIBUTING.md)；安全问题请按 [SECURITY.md](SECURITY.md) 私下报告，不要公开提交 Issue。
 
 ### 开源协议
 
@@ -283,7 +283,7 @@ Automatic freezing uses Chrome's native `tabs.discard()` API and does not close 
 
 ### Contributing
 
-Issues and pull requests are welcome! The `main` branch is protected: every change (including the maintainer's own) must go through a pull request, pass CI, and be reviewed by the maintainer before merging — direct pushes to `main` are blocked. See [CONTRIBUTING.md](CONTRIBUTING.md) for the development setup, pre-submit checks, and PR process. For security issues, report privately as described in [SECURITY.md](SECURITY.md) instead of opening a public issue.
+Issues and pull requests are welcome! The `main` branch is protected: outside contributors must go through a pull request, pass CI, and have it reviewed by the maintainer before merging; the maintainer (`@cuiyuanS`) can push their own changes directly to `main` without a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md) for the development setup, pre-submit checks, and PR process. For security issues, report privately as described in [SECURITY.md](SECURITY.md) instead of opening a public issue.
 
 ### License
 
