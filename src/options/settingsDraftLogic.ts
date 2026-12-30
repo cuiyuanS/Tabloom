@@ -10,6 +10,9 @@ export const OPTIONS_SETTING_KEYS = [
   'collapseGroups',
   'autoGroupNewTabs',
   'autoFreezeTabs',
+  'autoFreezeDelayMinutes',
+  'autoFreezeIgnoredDomains',
+  'clipboardPausedDomains',
   'mirrorNativeGroups',
 ] as const satisfies readonly (keyof ExtensionSettings)[];
 

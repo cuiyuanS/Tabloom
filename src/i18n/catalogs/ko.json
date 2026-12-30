@@ -71,7 +71,12 @@
       "exportJson": "JSON 백업 다운로드",
       "exportSuccess": "클립보드 내보내기 다운로드됨",
       "exportError": "클립보드 기록을 내보낼 수 없습니다."
-    }
+    },
+    "freezeIdleTabs": "Freeze idle tabs",
+    "freezingTabs": "Freezing tabs",
+    "freezeDone": "Froze {count} idle tabs",
+    "freezeNone": "No idle tabs to freeze",
+    "freezeError": "Unable to freeze idle tabs."
   },
   "selectionClipboard": {
     "title": "Tabloom 선택 클립보드: 강조, 복사, 저장할 색상 선택",
@@ -162,7 +167,23 @@
     "mirrorTitle": "그룹을 Chrome 탭 그룹에 미러링",
     "mirrorDescription": "드래그로 그룹을 변경하면 창의 Chrome 기본 탭 그룹에도 적용합니다.",
     "languageLabel": "인터페이스 언어",
-    "languageDescription": "Chrome을 따르거나 Tabloom의 언어를 선택하세요."
+    "languageDescription": "Chrome을 따르거나 Tabloom의 언어를 선택하세요.",
+    "freezeDelayLabel": "Freeze after inactivity",
+    "freezeDelayDescription": "How long a tab stays inactive before it is frozen.",
+    "freezeDelayOption": "{minutes} min",
+    "freezeIgnoredTitle": "Freeze exceptions",
+    "freezeIgnoredDescription": "Sites that should never be frozen automatically, including subdomains.",
+    "emptyFreezeIgnored": "No freeze exceptions.",
+    "clipboardPausedTitle": "Paused selection clipboard sites",
+    "clipboardPausedDescription": "Selections on these sites and their subdomains will not show the highlight palette or be saved.",
+    "emptyClipboardPaused": "Selection clipboard is active on every site.",
+    "backupConfirmTitle": "Confirm backup import",
+    "backupConfirmDescription": "Importing will replace your current settings, custom groups, saved pages, and named sessions.",
+    "confirmImport": "Import",
+    "cancel": "Cancel",
+    "restoreDefaults": "Restore defaults",
+    "restoreDefaultsConfirm": "Reset all settings to defaults? Custom groups, saved pages, and clipboard history are kept.",
+    "confirmReset": "Reset settings"
   },
   "newTab": {
     "appName": "Tabloom",
@@ -328,6 +349,6 @@
     }
   },
   "_meta": {
-    "sourceHash": "f16cf668ab5fb5b59b9e3151156bc47b444c61d2e51ee3246f4caa85dc2d9d29"
+    "sourceHash": "a21e447e4abb81631c7cc450f7665cdcc2d28e840484d2281467436ed9b5e44a"
   }
 }

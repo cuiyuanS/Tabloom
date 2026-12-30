@@ -252,9 +252,60 @@ export function splitHighlight(
   return segments;
 }
 
-/** Counts the number of redundant tabs when URLs must match exactly. */
+const TRACKING_PARAMS = new Set([
+  'gclid',
+  'dclid',
+  'fbclid',
+  'msclkid',
+  'gbraid',
+  'wbraid',
+  'yclid',
+  'mc_cid',
+  'mc_eid',
+  'igshid',
+  '_hsenc',
+  '_hsmi',
+  'mkt_tok',
+  'rb_clickid',
+  's_cid',
+  'wickedid',
+  'vero_id',
+]);
+
+/**
+ * Returns a duplicate-detection key for an HTTP(S) URL. Normalizes away
+ * tracking parameters, `www.`, trailing slashes and HTTP/HTTPS differences,
+ * while keeping the hash so anchor links and hash-routed pages stay distinct.
+ */
+export function getDuplicateUrlKey(url: string): string {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return url;
+    }
+    const hostname = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    const port = parsed.port.length > 0 ? `:${parsed.port}` : '';
+    const pathname = parsed.pathname.replace(/\/+$/, '') || '/';
+    const params = [...parsed.searchParams.entries()]
+      .filter(([name]) => {
+        const lower = name.toLowerCase();
+        return !lower.startsWith('utm_') && !TRACKING_PARAMS.has(lower);
+      })
+      .sort(([leftName, leftValue], [rightName, rightValue]) =>
+        leftName === rightName
+          ? leftValue.localeCompare(rightValue)
+          : leftName.localeCompare(rightName),
+      );
+    const search = new URLSearchParams(params).toString();
+    return `${hostname}${port}${pathname}${search ? `?${search}` : ''}${parsed.hash}`;
+  } catch {
+    return url;
+  }
+}
+
+/** Counts redundant tabs after ignoring common URL differences. */
 export function countDuplicateTabs(tabs: readonly DashboardTab[]): number {
-  return [...countExactUrls(tabs).values()].reduce(
+  return [...countDuplicateKeys(tabs).values()].reduce(
     (total, count) => total + Math.max(0, count - 1),
     0,
   );
@@ -291,10 +342,13 @@ export function shouldReloadNewTabSnapshot(
   );
 }
 
-function countExactUrls(tabs: readonly DashboardTab[]): Map<string, number> {
+function countDuplicateKeys(
+  tabs: readonly DashboardTab[],
+): Map<string, number> {
   const counts = new Map<string, number>();
   for (const tab of tabs) {
-    counts.set(tab.url, (counts.get(tab.url) ?? 0) + 1);
+    const key = getDuplicateUrlKey(tab.url);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   return counts;
 }

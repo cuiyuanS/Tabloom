@@ -71,7 +71,12 @@
       "exportJson": "下載 JSON 備份",
       "exportSuccess": "剪貼簿匯出已下載",
       "exportError": "無法匯出剪貼簿歷程。"
-    }
+    },
+    "freezeIdleTabs": "Freeze idle tabs",
+    "freezingTabs": "Freezing tabs",
+    "freezeDone": "Froze {count} idle tabs",
+    "freezeNone": "No idle tabs to freeze",
+    "freezeError": "Unable to freeze idle tabs."
   },
   "selectionClipboard": {
     "title": "Tabloom 劃詞剪貼簿：選擇顏色以醒目提示、複製並儲存",
@@ -162,7 +167,23 @@
     "mirrorTitle": "將群組鏡像到 Chrome 分頁群組",
     "mirrorDescription": "將拖曳群組的變更同時套用到瀏覽器視窗中的 Chrome 原生分頁群組。",
     "languageLabel": "介面語言",
-    "languageDescription": "跟隨 Chrome 或為 Tabloom 選擇語言。"
+    "languageDescription": "跟隨 Chrome 或為 Tabloom 選擇語言。",
+    "freezeDelayLabel": "Freeze after inactivity",
+    "freezeDelayDescription": "How long a tab stays inactive before it is frozen.",
+    "freezeDelayOption": "{minutes} min",
+    "freezeIgnoredTitle": "Freeze exceptions",
+    "freezeIgnoredDescription": "Sites that should never be frozen automatically, including subdomains.",
+    "emptyFreezeIgnored": "No freeze exceptions.",
+    "clipboardPausedTitle": "Paused selection clipboard sites",
+    "clipboardPausedDescription": "Selections on these sites and their subdomains will not show the highlight palette or be saved.",
+    "emptyClipboardPaused": "Selection clipboard is active on every site.",
+    "backupConfirmTitle": "Confirm backup import",
+    "backupConfirmDescription": "Importing will replace your current settings, custom groups, saved pages, and named sessions.",
+    "confirmImport": "Import",
+    "cancel": "Cancel",
+    "restoreDefaults": "Restore defaults",
+    "restoreDefaultsConfirm": "Reset all settings to defaults? Custom groups, saved pages, and clipboard history are kept.",
+    "confirmReset": "Reset settings"
   },
   "newTab": {
     "appName": "Tabloom",
@@ -328,6 +349,6 @@
     }
   },
   "_meta": {
-    "sourceHash": "f16cf668ab5fb5b59b9e3151156bc47b444c61d2e51ee3246f4caa85dc2d9d29"
+    "sourceHash": "a21e447e4abb81631c7cc450f7665cdcc2d28e840484d2281467436ed9b5e44a"
   }
 }

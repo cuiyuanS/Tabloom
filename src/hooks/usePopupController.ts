@@ -11,6 +11,7 @@ import { downloadClipboardExport } from '../clipboard/downloadClipboardExport';
 import { STORAGE_KEYS } from '../constants';
 import {
   deleteClipboardHistoryRecord,
+  freezeIdleTabs as freezeIdleTabsRequest,
   getClipboardHistory as fetchClipboardHistory,
   getPopupState,
   groupCurrentWindow,
@@ -34,6 +35,7 @@ export function usePopupController(copy: PopupMessages, language: AppLanguage) {
   const settings = usePopupStore((state) => state.settings);
   const isLoading = usePopupStore((state) => state.isLoading);
   const isGrouping = usePopupStore((state) => state.isGrouping);
+  const isFreezing = usePopupStore((state) => state.isFreezing);
   const hasLoaded = usePopupStore((state) => state.hasLoaded);
   const notice = usePopupStore((state) => state.notice);
   const setStats = usePopupStore((state) => state.setStats);
@@ -41,6 +43,7 @@ export function usePopupController(copy: PopupMessages, language: AppLanguage) {
   const patchSetting = usePopupStore((state) => state.patchSetting);
   const setLoading = usePopupStore((state) => state.setLoading);
   const setGrouping = usePopupStore((state) => state.setGrouping);
+  const setFreezing = usePopupStore((state) => state.setFreezing);
   const setHasLoaded = usePopupStore((state) => state.setHasLoaded);
   const setNotice = usePopupStore((state) => state.setNotice);
   const clipboardRecords = useClipboardStore((state) => state.records);
@@ -174,6 +177,24 @@ export function usePopupController(copy: PopupMessages, language: AppLanguage) {
       await refreshStats();
     }
   }, [refreshStats, setGrouping, setStats, showNotice]);
+
+  const freezeIdleTabs = useCallback(async (): Promise<void> => {
+    setFreezing(true);
+    try {
+      const count = await freezeIdleTabsRequest();
+      showNotice(
+        'success',
+        count > 0
+          ? copyRef.current.freezeDone(count)
+          : copyRef.current.freezeNone,
+      );
+    } catch {
+      showNotice('error', copyRef.current.freezeError);
+    } finally {
+      setFreezing(false);
+      await refreshStats();
+    }
+  }, [refreshStats, setFreezing, showNotice]);
 
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -352,9 +373,11 @@ export function usePopupController(copy: PopupMessages, language: AppLanguage) {
     settings,
     isLoading,
     isGrouping,
+    isFreezing,
     hasLoaded,
     notice,
     groupTabs,
+    freezeIdleTabs,
     updateSetting,
     clipboardRecords,
     panelView,

@@ -1,4 +1,10 @@
-import { ArrowRight, Inbox, Layers3, Settings2 } from 'lucide-react';
+import {
+  ArrowRight,
+  Inbox,
+  Layers3,
+  Settings2,
+  Snowflake,
+} from 'lucide-react';
 
 import { BrandMark } from '../components/BrandMark';
 import { SettingToggle } from '../components/SettingToggle';
@@ -14,6 +20,14 @@ import {
   getVisiblePanelTabs,
 } from './clipboardHistoryLogic';
 
+const EXTENSION_VERSION = (() => {
+  try {
+    return chrome.runtime.getManifest().version;
+  } catch {
+    return '';
+  }
+})();
+
 /** Main popup interface for organizing the active Chrome window. */
 export function App() {
   useTheme();
@@ -25,8 +39,10 @@ export function App() {
     hasLoaded,
     isLoading,
     isGrouping,
+    isFreezing,
     notice,
     groupTabs,
+    freezeIdleTabs,
     updateSetting,
     clipboardRecords,
     isClipboardLoading,
@@ -153,27 +169,49 @@ export function App() {
                 </div>
               </div>
             ) : (
-              <button
-                className={
-                  isGrouping ? 'group-button is-working' : 'group-button'
-                }
-                type="button"
-                disabled={!hasLoaded || isLoading || isGrouping}
-                onClick={() => void groupTabs()}
-              >
-                {isGrouping ? (
-                  <>
-                    <Spinner label={copy.groupingTabs} />
-                    <span>{copy.organizing}</span>
-                  </>
-                ) : (
-                  <>
-                    <Layers3 className="button-icon" aria-hidden="true" />
-                    <span>{copy.groupTabs}</span>
-                    <ArrowRight className="button-arrow" aria-hidden="true" />
-                  </>
-                )}
-              </button>
+              <div className="action-buttons">
+                <button
+                  className={
+                    isGrouping ? 'group-button is-working' : 'group-button'
+                  }
+                  type="button"
+                  disabled={!hasLoaded || isLoading || isGrouping || isFreezing}
+                  onClick={() => void groupTabs()}
+                >
+                  {isGrouping ? (
+                    <>
+                      <Spinner label={copy.groupingTabs} />
+                      <span>{copy.organizing}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Layers3 className="button-icon" aria-hidden="true" />
+                      <span>{copy.groupTabs}</span>
+                      <ArrowRight className="button-arrow" aria-hidden="true" />
+                    </>
+                  )}
+                </button>
+                <button
+                  className={
+                    isFreezing ? 'freeze-button is-working' : 'freeze-button'
+                  }
+                  type="button"
+                  disabled={!hasLoaded || isLoading || isGrouping || isFreezing}
+                  onClick={() => void freezeIdleTabs()}
+                >
+                  {isFreezing ? (
+                    <>
+                      <Spinner label={copy.freezingTabs} />
+                      <span>{copy.freezingTabs}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Snowflake className="button-icon" aria-hidden="true" />
+                      <span>{copy.freezeIdleTabs}</span>
+                    </>
+                  )}
+                </button>
+              </div>
             )}
           </section>
 
@@ -232,7 +270,7 @@ export function App() {
 
       <footer className="app-footer">
         <span>{copy.appName}</span>
-        <span>v0.1.3</span>
+        <span>{EXTENSION_VERSION ? `v${EXTENSION_VERSION}` : null}</span>
       </footer>
 
       {notice ? (

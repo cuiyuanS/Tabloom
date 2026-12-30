@@ -6,7 +6,10 @@ import {
   Download,
   EyeOff,
   LoaderCircle,
+  PauseCircle,
   Plus,
+  RotateCcw,
+  Snowflake,
   SunMoon,
   ShieldOff,
   Tags,
@@ -19,9 +22,18 @@ import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { useLanguage } from '../hooks/useLanguage';
 import { useTheme } from '../hooks/useTheme';
 import type { LanguagePreference, OptionsMessages } from '../i18n';
-import { STORAGE_KEYS } from '../constants';
+import {
+  AUTO_FREEZE_DELAY_OPTIONS,
+  DEFAULT_SETTINGS,
+  STORAGE_KEYS,
+} from '../constants';
 import { updateExtensionSettings } from '../popup/runtimeClient';
-import { exportBackup, importBackup } from '../services/backupService';
+import {
+  applyBackup,
+  exportBackup,
+  parseBackupFile,
+  type TabloomBackup,
+} from '../services/backupService';
 import { getSettings, normalizeSettings } from '../services/storageService';
 import type {
   AccentTheme,
@@ -40,7 +52,11 @@ import {
   mergeSettingsPreservingDirtyFields,
 } from './settingsDraftLogic';
 
-type DomainListKey = 'ignoredDomains' | 'blockedDomains';
+type DomainListKey =
+  | 'ignoredDomains'
+  | 'blockedDomains'
+  | 'autoFreezeIgnoredDomains'
+  | 'clipboardPausedDomains';
 type Notice = 'saved' | 'error' | null;
 const MAX_SAVE_RETRIES = 2;
 
@@ -59,6 +75,12 @@ export function App(): React.JSX.Element {
   const [backupStatus, setBackupStatus] = useState<'imported' | 'error' | null>(
     null,
   );
+  const [pendingBackup, setPendingBackup] = useState<{
+    backup: TabloomBackup;
+    fileName: string;
+  } | null>(null);
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const [resetBusy, setResetBusy] = useState(false);
   const backupFileRef = useRef<HTMLInputElement>(null);
   const savedSettingsRef = useRef<ExtensionSettings | null>(null);
   const draftRef = useRef<ExtensionSettings | null>(null);
@@ -232,6 +254,52 @@ export function App(): React.JSX.Element {
     ...draft.customRules.map((rule) => rule.domain),
   ];
 
+  const handleBackupFile = async (file: File): Promise<void> => {
+    try {
+      const backup = await parseBackupFile(file);
+      setPendingBackup({ backup, fileName: file.name });
+      setBackupStatus(null);
+    } catch {
+      setPendingBackup(null);
+      setBackupStatus('error');
+    }
+  };
+
+  const confirmBackupImport = async (): Promise<void> => {
+    if (pendingBackup === null) return;
+    try {
+      await applyBackup(pendingBackup.backup);
+      setPendingBackup(null);
+      setResetConfirmOpen(false);
+      setBackupStatus('imported');
+    } catch {
+      setBackupStatus('error');
+    }
+  };
+
+  const confirmResetDefaults = async (): Promise<void> => {
+    if (resetBusy) return;
+    setResetBusy(true);
+    try {
+      const defaults = await updateExtensionSettings({ ...DEFAULT_SETTINGS });
+      dirtyRef.current = false;
+      lastFailedSignatureRef.current = null;
+      setRetryAttempt(0);
+      savedSettingsRef.current = defaults;
+      draftRef.current = defaults;
+      setSavedSettings(defaults);
+      setDraft(defaults);
+      setResetConfirmOpen(false);
+      setPendingBackup(null);
+      setBackupStatus(null);
+      setNotice('saved');
+    } catch {
+      setNotice('error');
+    } finally {
+      setResetBusy(false);
+    }
+  };
+
   return (
     <main className="options-shell">
       <header className="options-header">
@@ -328,6 +396,37 @@ export function App(): React.JSX.Element {
                 )
               }
             />
+            <div className="options-setting-row">
+              <span className="control-label">{copy.freezeDelayLabel}</span>
+              <p className="options-setting-hint">
+                {copy.freezeDelayDescription}
+              </p>
+              <div
+                className="theme-mode-control freeze-delay-control"
+                role="group"
+                aria-label={copy.freezeDelayLabel}
+              >
+                {AUTO_FREEZE_DELAY_OPTIONS.map((minutes) => (
+                  <button
+                    key={minutes}
+                    type="button"
+                    className={
+                      draft.autoFreezeDelayMinutes === minutes ? 'active' : ''
+                    }
+                    aria-pressed={draft.autoFreezeDelayMinutes === minutes}
+                    onClick={() =>
+                      setDraft((current) =>
+                        current === null
+                          ? current
+                          : { ...current, autoFreezeDelayMinutes: minutes },
+                      )
+                    }
+                  >
+                    {copy.freezeDelayOption(minutes)}
+                  </button>
+                ))}
+              </div>
+            </div>
             <OptionsSettingToggle
               label={copy.mirrorTitle}
               description={copy.mirrorDescription}
@@ -377,13 +476,41 @@ export function App(): React.JSX.Element {
               hidden
               onChange={(event) => {
                 const file = event.target.files?.[0];
-                if (file === undefined) return;
-                void importBackup(file)
-                  .then(() => setBackupStatus('imported'))
-                  .catch(() => setBackupStatus('error'));
+                if (file !== undefined) void handleBackupFile(file);
                 event.target.value = '';
               }}
             />
+            {pendingBackup !== null ? (
+              <div
+                className="backup-confirm"
+                role="alertdialog"
+                aria-label={copy.backupConfirmTitle}
+              >
+                <strong>{copy.backupConfirmTitle}</strong>
+                <p>
+                  {copy.backupConfirmDescription}
+                  <span className="backup-file-name">
+                    {pendingBackup.fileName}
+                  </span>
+                </p>
+                <div className="backup-confirm-actions">
+                  <button
+                    className="backup-button primary"
+                    type="button"
+                    onClick={() => void confirmBackupImport()}
+                  >
+                    {copy.confirmImport}
+                  </button>
+                  <button
+                    className="backup-button"
+                    type="button"
+                    onClick={() => setPendingBackup(null)}
+                  >
+                    {copy.cancel}
+                  </button>
+                </div>
+              </div>
+            ) : null}
             {backupStatus === 'imported' ? (
               <span className="backup-status ok">
                 <Check /> {copy.backupImported}
@@ -394,6 +521,43 @@ export function App(): React.JSX.Element {
                 <AlertCircle /> {copy.backupImportError}
               </span>
             ) : null}
+          </div>
+          <div className="backup-reset">
+            {resetConfirmOpen ? (
+              <div
+                className="backup-confirm"
+                role="alertdialog"
+                aria-label={copy.restoreDefaults}
+              >
+                <p>{copy.restoreDefaultsConfirm}</p>
+                <div className="backup-confirm-actions">
+                  <button
+                    className="backup-button danger"
+                    type="button"
+                    disabled={resetBusy}
+                    onClick={() => void confirmResetDefaults()}
+                  >
+                    <RotateCcw /> {copy.confirmReset}
+                  </button>
+                  <button
+                    className="backup-button"
+                    type="button"
+                    disabled={resetBusy}
+                    onClick={() => setResetConfirmOpen(false)}
+                  >
+                    {copy.cancel}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                className="backup-button danger"
+                type="button"
+                onClick={() => setResetConfirmOpen(true)}
+              >
+                <RotateCcw /> {copy.restoreDefaults}
+              </button>
+            )}
           </div>
         </section>
 
@@ -438,8 +602,60 @@ export function App(): React.JSX.Element {
                   },
             )
           }
+          onRemove={(domain) => {
+            removeDomain(setDraft, 'blockedDomains', domain);
+          }}
+        />
+
+        <DomainRuleSection
+          icon={<Snowflake />}
+          title={copy.freezeIgnoredTitle}
+          description={copy.freezeIgnoredDescription}
+          emptyLabel={copy.emptyFreezeIgnored}
+          domains={draft.autoFreezeIgnoredDomains}
+          allDomains={draft.autoFreezeIgnoredDomains}
+          copy={copy}
+          onAdd={(domain) =>
+            setDraft((current) =>
+              current === null
+                ? current
+                : {
+                    ...current,
+                    autoFreezeIgnoredDomains: [
+                      ...current.autoFreezeIgnoredDomains,
+                      domain,
+                    ],
+                  },
+            )
+          }
           onRemove={(domain) =>
-            removeDomain(setDraft, 'blockedDomains', domain)
+            removeDomain(setDraft, 'autoFreezeIgnoredDomains', domain)
+          }
+        />
+
+        <DomainRuleSection
+          icon={<PauseCircle />}
+          title={copy.clipboardPausedTitle}
+          description={copy.clipboardPausedDescription}
+          emptyLabel={copy.emptyClipboardPaused}
+          domains={draft.clipboardPausedDomains}
+          allDomains={draft.clipboardPausedDomains}
+          copy={copy}
+          onAdd={(domain) =>
+            setDraft((current) =>
+              current === null
+                ? current
+                : {
+                    ...current,
+                    clipboardPausedDomains: [
+                      ...current.clipboardPausedDomains,
+                      domain,
+                    ],
+                  },
+            )
+          }
+          onRemove={(domain) =>
+            removeDomain(setDraft, 'clipboardPausedDomains', domain)
           }
         />
 

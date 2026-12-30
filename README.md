@@ -29,12 +29,13 @@ A focused new-tab command center for Chrome: group tabs across windows, manage q
 - 在“按网站查看标签页”上方使用 Google、百度等快捷入口，并可自行添加或删除常用网站
 - 可选自动整理新打开的网页标签页，开启时会立即整理当前窗口
 - 页序创建的 Chrome 标签组仅在当前浏览器会话内保留，重启后自动拆组
-- 可选自动冻结闲置 30 分钟的网页标签页，使用 Chrome 原生机制释放内存
-- 可配置忽略域名、禁止分组域名和自定义分组名称
+- 可选自动冻结闲置网页标签页，可设置 15/30/60/120 分钟阈值和例外网站，也可在工具栏或右键菜单一键冻结当前窗口的空闲标签
+- 可配置忽略域名、禁止分组域名、自定义分组名称、冻结例外和暂停划词网站，并支持恢复默认设置
 - 自动跟随浏览器明暗模式，并提供四套强调色
 - 将 Gmail 收件箱、X 首页、YouTube、LinkedIn 和 GitHub 首页集中到“常用入口”
 - 点击任意标签页即可跳转到对应窗口，不会重复打开页面
-- 检测完全相同的网址，并支持一键清理重复标签页
+- 智能识别重复页面（忽略 `utm_*` 等跟踪参数、`www.`、末尾斜杠和 HTTP/HTTPS 差异），支持一键清理重复标签页
+- 支持右键菜单和快捷键：`Alt+Shift+S` 保存当前页到稍后阅读，`Alt+Shift+G` 整理当前窗口，`Alt+Shift+F` 冻结空闲标签，`Alt+Shift+T` 打开新标签页面板
 - 单独关闭标签页，或一次关闭整个网站分组
 - 将页面保存到“稍后阅读”，通过待处理清单和归档继续管理
 - 开启划词剪切板：选择网页文字、选择荧光色后自动高亮、复制并保存到本地历史
@@ -51,14 +52,14 @@ A focused new-tab command center for Chrome: group tabs across windows, manage q
 - 命名会话：把所有窗口保存为命名快照，之后一键按原窗口结构恢复
 - 窗口过滤器与“合并所有窗口”；Ctrl/Cmd+点击多选标签批量拖动或批量保存
 - 稍后阅读显示保存天数，过期项一键归档；快捷入口显示真实站点图标
-- 指标栏显示今日关闭/保存计数；专注模式一键隐藏侧栏纯看网格
-- 设置页支持规则、快捷入口与自定义分组的 JSON 备份导出/导入，可选把分组镜像到 Chrome 原生标签组
+- 仪表盘在窗口重新聚焦或标签页变化时自动刷新；指标栏显示今日关闭/保存计数；专注模式一键隐藏侧栏纯看网格
+- 设置页支持设置、规则、快捷入口、自定义分组、稍后阅读和命名会话的 JSON 备份导出/导入（导入前确认），支持恢复默认设置，可选把分组镜像到 Chrome 原生标签组
 - 单独显示 localhost 端口，方便区分同时运行的本地开发项目
 - 每组默认展示前 8 个标签页，可点击展开其余内容
 - 支持中文和英文界面，默认跟随 Chrome 的界面语言
 - 支持微信和支付宝打赏
 - 无业务服务器、无外部 API 调用，扩展不会把标签页数据发送给作者
-- 剪切板功能仅适用于普通 HTTP/HTTPS 网页，可随时在控制面板关闭
+- 剪切板功能仅适用于普通 HTTP/HTTPS 网页，可随时在控制面板关闭、按网站暂停，且不会在无痕窗口采集或恢复高亮
 
 ### 从 Chrome 应用商店安装（推荐）
 
@@ -157,12 +158,13 @@ https://github.com/cuiyuanS/Tabloom
 - Launch Google, Baidu, and custom sites above the domain workspace
 - Optionally group newly opened web tabs automatically, organizing the current window as soon as it is enabled
 - Keep Chrome tab groups created by Tabloom session-scoped and automatically ungroup them after a browser restart
-- Optionally discard web tabs after 30 minutes of inactivity using Chrome's native memory-saving behavior
-- Configure ignored domains, blocked domains, and custom group names
+- Optionally discard web tabs after a configurable inactivity delay (15/30/60/120 minutes), keep site exceptions, or freeze idle tabs in the current window from the popup, context menu, or shortcut
+- Configure ignored domains, blocked domains, custom group names, freeze exceptions, and paused clipboard sites, plus restore all settings to defaults
 - Follow the browser color scheme with four selectable accent palettes
 - Collect Gmail inbox, X home, YouTube, LinkedIn, and GitHub homepages in a single Launchpads group
 - Click any tab to jump to it across windows without opening a duplicate
-- Detect exact duplicate URLs and remove redundant tabs with one click
+- Detect smart duplicates across tracking parameters, `www.`, trailing slashes, and HTTP/HTTPS differences, and remove redundant tabs with one click
+- Use the page context menu or shortcuts: `Alt+Shift+S` saves the current page, `Alt+Shift+G` groups the current window, `Alt+Shift+F` freezes idle tabs, and `Alt+Shift+T` opens the dashboard
 - Close individual tabs or an entire domain group
 - Save pages for later in a checklist with queue and archive views
 - Select text on ordinary web pages, choose a highlighter color, and automatically copy and save it locally
@@ -178,14 +180,14 @@ https://github.com/cuiyuanS/Tabloom
 - Named sessions snapshot every window and restore them later as real Chrome windows
 - Window filter plus merge-all-windows; Ctrl/Cmd+click multi-select for bulk drag or bulk save
 - Saved items show their age with one-click stale archiving; quick links show real site favicons
-- The metrics rail tracks today's closed/saved counts; focus mode hides the side panels
-- Options page backs up rules, quick links, and custom groups as JSON, with an optional mirror onto native Chrome tab groups
+- The dashboard refreshes automatically when it regains focus or tabs change; the metrics rail tracks today's closed/saved counts; focus mode hides the side panels
+- Options page backs up settings, rules, quick links, custom groups, saved pages, and named sessions as JSON with import confirmation, supports restoring defaults, and offers an optional mirror onto native Chrome tab groups
 - Keep localhost ports visible so local development projects are easy to tell apart
 - Show the first eight tabs in each group and expand the rest on demand
 - Switch between English and Simplified Chinese; the initial language follows Chrome
 - Support the author through WeChat Pay or Alipay
 - Run without an application server or external API calls; tab data is never sent to the author
-- Keep the selection clipboard local to HTTP/HTTPS pages, with a control-panel switch to turn it off
+- Keep the selection clipboard local to HTTP/HTTPS pages, with a control-panel switch, per-site pause list, and no capture or highlight restore in incognito windows
 - Restore saved highlights on the exact page URL using local XPath and text context anchors
 
 ### Install from the Chrome Web Store (recommended)
@@ -328,7 +330,8 @@ npm run build
 | `tabs`            | Read, focus, close, and group browser tabs / 读取、切换、关闭和整理标签页                                             |
 | `tabGroups`       | Create and update Chrome tab groups / 创建和更新 Chrome 标签页分组                                                    |
 | `storage`         | Save settings and the reading queue / 保存设置与稍后阅读列表                                                          |
-| `alarms`          | Check periodically for inactive tabs / 定期检查闲置标签页                                                             |
+| `alarms`          | Check periodically for inactive tabs and clear transient toolbar badges / 定期检查闲置标签页并清除临时角标                  |
+| `contextMenus`    | Add page context-menu actions for saving, grouping, freezing, and clipboard pause / 提供保存、整理、冻结和暂停划词的网页右键菜单 |
 | `clipboardWrite`  | Copy a confirmed selection to the system clipboard / 将确认的划词写入系统剪切板                                       |
 | `scripting`       | Reinject the clipboard helper into web tabs already open when Tabloom is installed / 安装时向已打开网页补注入划词功能 |
 | HTTP/HTTPS hosts  | Show and restore local highlights on ordinary web pages / 在普通网页显示并恢复本地高亮                                |

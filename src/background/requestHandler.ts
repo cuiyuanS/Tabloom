@@ -28,6 +28,7 @@ import {
   SAVED_TAB_TITLE_LIMIT,
 } from '../newtab/savedTabLogic';
 import { getPopupState, groupCurrentWindow } from '../services/groupService';
+import { freezeIdleTabsInWindow } from '../services/tabFreezeService';
 import {
   addQuickLink,
   deleteQuickLink,
@@ -131,6 +132,7 @@ export function isExtensionRequest(
   switch (message.type) {
     case 'GROUP_CURRENT_WINDOW':
       return message.settings === undefined || isObject(message.settings);
+    case 'FREEZE_IDLE_TABS':
     case 'GET_POPUP_STATE':
     case 'GET_SETTINGS':
     case 'GET_CLIPBOARD_HISTORY':
@@ -196,6 +198,8 @@ export async function handleExtensionRequest(
     switch (request.type) {
       case 'GROUP_CURRENT_WINDOW':
         return { ok: true, data: await groupCurrentWindow(request.settings) };
+      case 'FREEZE_IDLE_TABS':
+        return { ok: true, data: await freezeIdleTabsInWindow() };
       case 'GET_POPUP_STATE':
         return {
           ok: true,

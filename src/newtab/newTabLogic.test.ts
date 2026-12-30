@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   countDuplicateTabs,
   filterSavedTabs,
+  getDuplicateUrlKey,
   getGroupIdentity,
   groupDashboardTabs,
   shouldReloadNewTabSnapshot,
@@ -61,15 +62,36 @@ describe('new tab dashboard logic', () => {
     ).toHaveLength(1);
   });
 
-  it('detects only exact URL duplicates', () => {
+  it('detects duplicates across tracking params, www, slashes and scheme', () => {
     const tabs = [
       tab(1, 'https://example.com/a'),
-      tab(2, 'https://example.com/a'),
-      tab(3, 'https://example.com/b'),
+      tab(
+        2,
+        'http://www.example.com/a/?utm_source=newsletter&utm_medium=email',
+      ),
+      tab(3, 'https://example.com/a?b=2&a=1&fbclid=abc'),
+      tab(4, 'https://example.com/a?a=1&b=2'),
+      tab(5, 'https://example.com/b'),
+      tab(6, 'https://example.com/a#section'),
     ];
 
-    expect(countDuplicateTabs(tabs)).toBe(1);
-    expect(groupDashboardTabs(tabs)[0]?.duplicateCount).toBe(1);
+    expect(countDuplicateTabs(tabs)).toBe(2);
+    expect(groupDashboardTabs(tabs)[0]?.duplicateCount).toBe(2);
+  });
+
+  it('keeps meaningful query values, ports and hashes distinct', () => {
+    expect(getDuplicateUrlKey('https://example.com:3000/a')).not.toBe(
+      getDuplicateUrlKey('https://example.com/a'),
+    );
+    expect(getDuplicateUrlKey('https://example.com/a?id=1')).not.toBe(
+      getDuplicateUrlKey('https://example.com/a?id=2'),
+    );
+    expect(getDuplicateUrlKey('https://example.com/a#one')).not.toBe(
+      getDuplicateUrlKey('https://example.com/a#two'),
+    );
+    expect(getDuplicateUrlKey('chrome://settings/')).toBe(
+      'chrome://settings/',
+    );
   });
 
   it('filters archived saved tabs by title and URL', () => {

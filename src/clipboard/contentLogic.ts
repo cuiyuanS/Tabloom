@@ -5,6 +5,17 @@ import type {
   ClipboardRecordInput,
   HighlightColor,
 } from '../types';
+import { matchesDomain } from '../utils/domain';
+
+/** Checks whether a page hostname is covered by a paused-domain rule. */
+export function isHostnamePaused(
+  hostname: string,
+  pausedDomains: readonly string[],
+): boolean {
+  const normalized = hostname.trim().toLowerCase();
+  if (normalized.length === 0) return false;
+  return pausedDomains.some((domain) => matchesDomain(normalized, domain));
+}
 
 interface TextNodeSegment {
   node: Text;

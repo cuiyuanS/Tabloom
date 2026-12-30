@@ -1,6 +1,10 @@
 import type { DashboardTab, NewTabSnapshot, SavedTab } from '../newtab/types';
 import type { CustomGroup, NamedSession, QuickLink } from '../types';
-import { countDuplicateTabs, groupDashboardTabs } from '../newtab/newTabLogic';
+import {
+  countDuplicateTabs,
+  getDuplicateUrlKey,
+  groupDashboardTabs,
+} from '../newtab/newTabLogic';
 import { extractHostname } from '../utils/domain';
 import { normalizeError } from '../utils/error';
 import {
@@ -266,7 +270,7 @@ export async function closeDashboardTabs(
   }
 }
 
-/** Closes exact URL duplicates while preserving one copy of each URL. */
+/** Closes smart duplicates while preserving one copy of each page. */
 export async function closeExactDuplicates(): Promise<{
   count: number;
   closed: { url: string; windowId: number }[];
@@ -276,9 +280,10 @@ export async function closeExactDuplicates(): Promise<{
     const webTabs = tabs.flatMap(toDashboardTab);
     const byUrl = new Map<string, DashboardTab[]>();
     for (const tab of webTabs) {
-      const matches = byUrl.get(tab.url) ?? [];
+      const key = getDuplicateUrlKey(tab.url);
+      const matches = byUrl.get(key) ?? [];
       matches.push(tab);
-      byUrl.set(tab.url, matches);
+      byUrl.set(key, matches);
     }
 
     const closed: DashboardTab[] = [...byUrl.values()].flatMap((matches) => {
@@ -298,7 +303,7 @@ export async function closeExactDuplicates(): Promise<{
   }
 }
 
-/** Closes exact URL duplicates within one dashboard group. */
+/** Closes smart duplicates within one dashboard group. */
 export async function closeGroupDuplicates(
   tabs: readonly DashboardTab[],
 ): Promise<{
@@ -308,9 +313,10 @@ export async function closeGroupDuplicates(
   try {
     const byUrl = new Map<string, DashboardTab[]>();
     for (const tab of tabs) {
-      const matches = byUrl.get(tab.url) ?? [];
+      const key = getDuplicateUrlKey(tab.url);
+      const matches = byUrl.get(key) ?? [];
       matches.push(tab);
-      byUrl.set(tab.url, matches);
+      byUrl.set(key, matches);
     }
     const closed = [...byUrl.values()].flatMap((matches) => {
       const keeper = matches.find((tab) => tab.active) ?? matches[0];

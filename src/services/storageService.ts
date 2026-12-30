@@ -5,7 +5,12 @@ import {
   STORAGE_SCHEMA_VERSION,
   SYNC_ITEM_BYTE_BUDGET,
 } from '../constants';
-import type { ExtensionSettings, GroupingSummary, QuickLink } from '../types';
+import type {
+  AutoFreezeDelayMinutes,
+  ExtensionSettings,
+  GroupingSummary,
+  QuickLink,
+} from '../types';
 import { ExtensionError } from '../types';
 import { normalizeError } from '../utils/error';
 
@@ -21,6 +26,12 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 function booleanOrDefault(value: unknown, fallback: boolean): boolean {
   return typeof value === 'boolean' ? value : fallback;
+}
+
+function normalizeFreezeDelay(value: unknown): AutoFreezeDelayMinutes {
+  return value === 15 || value === 30 || value === 60 || value === 120
+    ? value
+    : DEFAULT_SETTINGS.autoFreezeDelayMinutes;
 }
 
 function normalizeStringList(value: unknown): string[] {
@@ -59,6 +70,8 @@ function trimSettingsToSyncBudget(
     ...settings,
     ignoredDomains: [...settings.ignoredDomains],
     blockedDomains: [...settings.blockedDomains],
+    autoFreezeIgnoredDomains: [...settings.autoFreezeIgnoredDomains],
+    clipboardPausedDomains: [...settings.clipboardPausedDomains],
     customRules: settings.customRules.map((rule) => ({ ...rule })),
     quickLinks: settings.quickLinks.map((link) => ({ ...link })),
   };
@@ -67,6 +80,8 @@ function trimSettingsToSyncBudget(
     trimmed.customRules,
     trimmed.blockedDomains,
     trimmed.ignoredDomains,
+    trimmed.autoFreezeIgnoredDomains,
+    trimmed.clipboardPausedDomains,
   ] as Array<unknown[]>;
 
   let currentByteLength = getSerializedByteLength(trimmed);
@@ -181,10 +196,19 @@ export function normalizeSettings(value: unknown): ExtensionSettings {
       settings.autoFreezeTabs,
       DEFAULT_SETTINGS.autoFreezeTabs,
     ),
+    autoFreezeDelayMinutes: normalizeFreezeDelay(
+      settings.autoFreezeDelayMinutes,
+    ),
+    autoFreezeIgnoredDomains: normalizeStringList(
+      settings.autoFreezeIgnoredDomains,
+    ),
     quickLinks,
     clipboardEnabled: booleanOrDefault(
       settings.clipboardEnabled,
       DEFAULT_SETTINGS.clipboardEnabled,
+    ),
+    clipboardPausedDomains: normalizeStringList(
+      settings.clipboardPausedDomains,
     ),
     mirrorNativeGroups: booleanOrDefault(
       settings.mirrorNativeGroups,

@@ -8,6 +8,7 @@
   "permissions": [
     "alarms",
     "clipboardWrite",
+    "contextMenus",
     "scripting",
     "storage",
     "bookmarks",
@@ -15,6 +16,36 @@
     "tabGroups",
     "tabs"
   ],
+  "commands": {
+    "save-current-tab": {
+      "suggested_key": {
+        "default": "Alt+Shift+S",
+        "mac": "Alt+Shift+S"
+      },
+      "description": "Save the current page to Tabloom's reading queue"
+    },
+    "group-current-window": {
+      "suggested_key": {
+        "default": "Alt+Shift+G",
+        "mac": "Alt+Shift+G"
+      },
+      "description": "Group tabs in the current window"
+    },
+    "freeze-idle-tabs": {
+      "suggested_key": {
+        "default": "Alt+Shift+F",
+        "mac": "Alt+Shift+F"
+      },
+      "description": "Freeze idle tabs in the current window"
+    },
+    "open-dashboard": {
+      "suggested_key": {
+        "default": "Alt+Shift+T",
+        "mac": "Alt+Shift+T"
+      },
+      "description": "Open the Tabloom new-tab dashboard"
+    }
+  },
   "host_permissions": ["http://*/*", "https://*/*"],
   "content_scripts": [
     {

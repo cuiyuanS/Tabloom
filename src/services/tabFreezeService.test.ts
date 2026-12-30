@@ -1,12 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_SETTINGS, STORAGE_KEYS } from '../constants';
+import type { ExtensionSettings } from '../types';
 import {
   AUTO_FREEZE_ALARM,
   AUTO_FREEZE_CHECK_MINUTES,
   AUTO_FREEZE_INACTIVE_MS,
   ensureAutoFreezeAlarm,
+  freezeIdleTabsInWindow,
   freezeInactiveTabs,
+  getAutoFreezeThresholdMs,
   initializeTabActivity,
   isTabEligibleForAutoFreeze,
   normalizeTabActivityTimestamps,
@@ -95,6 +98,72 @@ describe('automatic tab freezing', () => {
     await expect(freezeInactiveTabs(dependencies)).resolves.toBe(0);
     expect(dependencies.discardTab).not.toHaveBeenCalled();
     expect(dependencies.writeActivity).toHaveBeenCalledWith({ '4': NOW });
+  });
+
+  it('respects the configured freeze delay', async () => {
+    const thirtyOneMinutesAgo = NOW - 31 * 60 * 1000;
+    const sixtyMinuteDeps = createDependencies({
+      tabs: [createTab({ id: 1 })],
+      activity: { '1': thirtyOneMinutesAgo },
+      settings: { autoFreezeDelayMinutes: 60 },
+    });
+    await expect(freezeInactiveTabs(sixtyMinuteDeps)).resolves.toBe(0);
+
+    const fifteenMinuteDeps = createDependencies({
+      tabs: [createTab({ id: 1 })],
+      activity: { '1': thirtyOneMinutesAgo },
+      settings: { autoFreezeDelayMinutes: 15 },
+    });
+    await expect(freezeInactiveTabs(fifteenMinuteDeps)).resolves.toBe(1);
+    expect(fifteenMinuteDeps.discardTab).toHaveBeenCalledWith(1);
+    expect(getAutoFreezeThresholdMs(120)).toBe(120 * 60 * 1000);
+    expect(getAutoFreezeThresholdMs(999)).toBe(30 * 60 * 1000);
+  });
+
+  it('skips sites matching the freeze exceptions, including subdomains', async () => {
+    expect(
+      isTabEligibleForAutoFreeze(
+        createTab({ url: 'https://docs.example.com/page' }),
+        OLD,
+        NOW,
+        AUTO_FREEZE_INACTIVE_MS,
+        ['example.com'],
+      ),
+    ).toBe(false);
+    const dependencies = createDependencies({
+      tabs: [
+        createTab({ id: 1, url: 'https://music.example.com/song' }),
+        createTab({ id: 2, url: 'https://news.example.org/story' }),
+      ],
+      activity: { '1': OLD, '2': OLD },
+      settings: { autoFreezeIgnoredDomains: ['example.com'] },
+    });
+
+    await expect(freezeInactiveTabs(dependencies)).resolves.toBe(1);
+    expect(dependencies.discardTab).toHaveBeenCalledWith(2);
+  });
+
+  it('freezes eligible tabs in one window on explicit action without waiting', async () => {
+    const dependencies = createDependencies({
+      enabled: false,
+      tabs: [
+        createTab({ id: 1, windowId: 1 }),
+        createTab({ id: 2, windowId: 2 }),
+        createTab({ id: 3, windowId: 1, active: true }),
+        createTab({ id: 4, windowId: 1, audible: true }),
+        createTab({ id: 5, windowId: 1, pinned: true }),
+        createTab({
+          id: 6,
+          windowId: 1,
+          url: 'https://docs.ignored.example/page',
+        }),
+      ],
+      settings: { autoFreezeIgnoredDomains: ['ignored.example'] },
+    });
+
+    await expect(freezeIdleTabsInWindow(dependencies, 1)).resolves.toBe(1);
+    expect(dependencies.discardTab).toHaveBeenCalledTimes(1);
+    expect(dependencies.discardTab).toHaveBeenCalledWith(1);
   });
 
   it('continues when a tab changes state during the discard pass', async () => {
@@ -186,6 +255,7 @@ interface DependencyOverrides {
   enabled?: boolean;
   tabs?: chrome.tabs.Tab[];
   activity?: TabActivityTimestamps;
+  settings?: Partial<ExtensionSettings>;
 }
 
 function createDependencies(
@@ -197,6 +267,7 @@ function createDependencies(
       Promise.resolve({
         ...DEFAULT_SETTINGS,
         autoFreezeTabs: overrides.enabled ?? true,
+        ...overrides.settings,
       }),
     ),
     queryTabs: vi.fn(() => Promise.resolve(overrides.tabs ?? [])),

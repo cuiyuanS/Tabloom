@@ -71,7 +71,12 @@
       "exportJson": "JSON ബാക്കപ്പ് ഡൗൺലോഡ് ചെയ്യുക",
       "exportSuccess": "ക്ലിപ്പ്ബോർഡ് എക്സ്പോർട്ട് ഡൗൺലോഡ് ചെയ്തു",
       "exportError": "ക്ലിപ്പ്ബോർഡ് ചരിത്രം എക്സ്പോർട്ട് ചെയ്യാൻ കഴിയില്ല."
-    }
+    },
+    "freezeIdleTabs": "Freeze idle tabs",
+    "freezingTabs": "Freezing tabs",
+    "freezeDone": "Froze {count} idle tabs",
+    "freezeNone": "No idle tabs to freeze",
+    "freezeError": "Unable to freeze idle tabs."
   },
   "selectionClipboard": {
     "title": "Tabloom തിരഞ്ഞെടുപ്പ് ക്ലിപ്പ്ബോർഡ്: ഹൈലൈറ്റ് ചെയ്യാനും പകർത്താനും സംരക്ഷിക്കാനും നിറം തിരഞ്ഞെടുക്കുക",
@@ -162,7 +167,23 @@
     "mirrorTitle": "ഗ്രൂപ്പുകൾ Chrome ടാബ് ഗ്രൂപ്പുകളിലേക്ക് പ്രതിഫലിപ്പിക്കുക",
     "mirrorDescription": "വലിച്ചിടലിലൂടെയുള്ള ഗ്രൂപ്പ് മാറ്റങ്ങൾ Chrome സ്വദേശീ ടാബ് ഗ്രൂപ്പുകളിലും ബാധകമാകും.",
     "languageLabel": "ഇന്റർഫേസ് ഭാഷ",
-    "languageDescription": "Chrome പിന്തുടരുക അല്ലെങ്കിൽ Tabloom ന് ഒരു ഭാഷ തിരഞ്ഞെടുക്കുക."
+    "languageDescription": "Chrome പിന്തുടരുക അല്ലെങ്കിൽ Tabloom ന് ഒരു ഭാഷ തിരഞ്ഞെടുക്കുക.",
+    "freezeDelayLabel": "Freeze after inactivity",
+    "freezeDelayDescription": "How long a tab stays inactive before it is frozen.",
+    "freezeDelayOption": "{minutes} min",
+    "freezeIgnoredTitle": "Freeze exceptions",
+    "freezeIgnoredDescription": "Sites that should never be frozen automatically, including subdomains.",
+    "emptyFreezeIgnored": "No freeze exceptions.",
+    "clipboardPausedTitle": "Paused selection clipboard sites",
+    "clipboardPausedDescription": "Selections on these sites and their subdomains will not show the highlight palette or be saved.",
+    "emptyClipboardPaused": "Selection clipboard is active on every site.",
+    "backupConfirmTitle": "Confirm backup import",
+    "backupConfirmDescription": "Importing will replace your current settings, custom groups, saved pages, and named sessions.",
+    "confirmImport": "Import",
+    "cancel": "Cancel",
+    "restoreDefaults": "Restore defaults",
+    "restoreDefaultsConfirm": "Reset all settings to defaults? Custom groups, saved pages, and clipboard history are kept.",
+    "confirmReset": "Reset settings"
   },
   "newTab": {
     "appName": "Tabloom",
@@ -328,6 +349,6 @@
     }
   },
   "_meta": {
-    "sourceHash": "f16cf668ab5fb5b59b9e3151156bc47b444c61d2e51ee3246f4caa85dc2d9d29"
+    "sourceHash": "a21e447e4abb81631c7cc450f7665cdcc2d28e840484d2281467436ed9b5e44a"
   }
 }

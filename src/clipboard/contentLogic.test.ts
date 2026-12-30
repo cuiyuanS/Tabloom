@@ -8,6 +8,7 @@ import {
   getContentLanguageIsChinese,
   getRestorableClipboardRecords,
   isEditableElement,
+  isHostnamePaused,
   normalizeSelectedText,
   rangeIsConnected,
   rangeTouchesEditable,
@@ -246,5 +247,15 @@ describe('selection content logic', () => {
         { width: 800, height: 600 },
       ),
     ).toEqual({ left: 582, top: 502 });
+  });
+});
+
+describe('paused clipboard sites', () => {
+  it('matches exact domains and their subdomains case-insensitively', () => {
+    expect(isHostnamePaused('example.com', ['example.com'])).toBe(true);
+    expect(isHostnamePaused('docs.example.com', ['Example.COM'])).toBe(true);
+    expect(isHostnamePaused('notexample.com', ['example.com'])).toBe(false);
+    expect(isHostnamePaused('example.com', [])).toBe(false);
+    expect(isHostnamePaused('', ['example.com'])).toBe(false);
   });
 });
