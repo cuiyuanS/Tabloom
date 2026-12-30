@@ -1,0 +1,8 @@
+Tabloom is a local-only Manifest V3 extension. To test:
+1. Open a new tab to view the dashboard. Tabs opened on ordinary HTTP/HTTPS pages are grouped by registrable domain. Click the toolbar icon or press Alt+Shift+T to reopen the dashboard.
+2. Open two pages on the same site, then use "Remove duplicates" or a group close button to verify tab management and undo feedback.
+3. Save a page with Alt+Shift+S or the right-click menu "Save this page for later"; confirm the source tab stays open and the page appears under Saved for later.
+4. Open a normal HTTP/HTTPS article, select a sentence, and choose a highlighter color from the palette (Selection Clipboard is enabled by default). You can disable it in Options or pause it per site from the right-click menu.
+5. Click "Open sidebar" in the new-tab header or toolbar popup to open the native side panel.
+6. In Options > Quick Links, click "Import from bookmarks bar" to test the bookmarks permission; the extension reads only the bookmarks bar on that click. On a group card, use "Export as a bookmarks folder" to test bookmark creation.
+7. In Options, verify the Keyboard shortcuts section, the automatic grouping and auto-freeze switches (both disabled by default), and JSON backup export/import. No network requests are required; all data stays in Chrome storage.

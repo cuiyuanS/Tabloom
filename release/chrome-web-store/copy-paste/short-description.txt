@@ -1,0 +1,1 @@
+Group tabs across windows, manage a focused new-tab workspace, and capture highlighted text in a private local clipboard.

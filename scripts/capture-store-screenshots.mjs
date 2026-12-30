@@ -291,6 +291,7 @@ async function sendExtensionRequest(page, request) {
 async function seedExtension(page) {
   await page.evaluate(async () => {
     await chrome.storage.sync.set({ 'smartTabGroups.uiLanguage': 'en' });
+    await chrome.storage.local.set({ tabloomOnboarding: 'done' });
   });
   const settings = await sendExtensionRequest(page, {
     type: 'UPDATE_SETTINGS',

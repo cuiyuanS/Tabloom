@@ -32,9 +32,11 @@ const readinessTimeout = Number.parseInt(
   10,
 );
 const compositions = [
-  '01-command-center',
-  '02-tabs-and-highlights',
-  '03-complete-workflow',
+  { name: '01-command-center', width: 1280, height: 800 },
+  { name: '02-tabs-and-highlights', width: 1280, height: 800 },
+  { name: '03-complete-workflow', width: 1280, height: 800 },
+  { name: '04-small-promo-tile-440x280', width: 440, height: 280 },
+  { name: '05-marquee-promo-tile-1400x560', width: 1400, height: 560 },
 ];
 
 function getChromeExecutable() {
@@ -50,7 +52,7 @@ async function requireBrowserExecutable(executablePath) {
 }
 
 async function requireInputs() {
-  for (const name of compositions) {
+  for (const { name } of compositions) {
     const inputPath = path.join(compositionDirectory, `${name}.html`);
     try {
       await access(inputPath);
@@ -124,8 +126,9 @@ async function main() {
       await route.abort('blockedbyclient');
     });
     await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' });
-    for (const name of compositions) {
+    for (const { name, width, height } of compositions) {
       blockedRequests.clear();
+      await page.setViewportSize({ width, height });
       const inputPath = path.join(compositionDirectory, `${name}.html`);
       await page.goto(pathToFileURL(inputPath).href, {
         waitUntil: 'load',
@@ -153,18 +156,18 @@ async function main() {
       const outputPath = path.join(stagingDirectory, `${name}.png`);
       await writeValidatedPng(
         outputPath,
-        { ...dimensions, label: name },
+        { width, height, label: name },
         (temporaryPath) => page.screenshot({ path: temporaryPath }),
       );
     }
     await commitStagedFileSet(
-      compositions.map((name) => ({
+      compositions.map(({ name }) => ({
         stagedPath: path.join(stagingDirectory, `${name}.png`),
         finalPath: path.join(assetDirectory, `${name}.png`),
       })),
     );
     console.log(
-      `Rendered validated 1280x800 store assets in ${assetDirectory}.`,
+      `Rendered validated store assets (3 screenshots + 2 promo tiles) in ${assetDirectory}.`,
     );
   } finally {
     await browser?.close().catch(() => undefined);

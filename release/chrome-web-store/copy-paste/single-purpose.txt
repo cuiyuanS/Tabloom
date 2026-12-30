@@ -1,0 +1,1 @@
+Tabloom provides one integrated browser-workspace purpose: organizing tabs across Chrome windows and helping users capture and return to useful browsing content from the new-tab page.

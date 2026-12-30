@@ -142,6 +142,8 @@ https://github.com/cuiyuanS/Tabloom
 
 ### 隐私说明
 
+完整隐私政策见 [PRIVACY.md](PRIVACY.md)。
+
 页序的功能全部在 Chrome 扩展内部运行，不使用作者的服务器，也不会向作者发送浏览记录、标签页标题或网址。设置、快捷入口与“稍后阅读”数据保存在 `chrome.storage.sync` 中；自动冻结使用的标签页活动时间保存在 `chrome.storage.session` 中，并在浏览器会话结束后失效。如果你启用了 Chrome 同步，Chrome 可能按照你的账号设置在设备之间同步 `chrome.storage.sync` 数据。
 
 划词剪切板默认开启，但可以在工具栏控制面板关闭。选中的文字、网页标题、来源网址、颜色、时间、本地备注和可选的精确网页高亮锚点只保存在当前浏览器的 `chrome.storage.local` 中，最多保留 500 条，不参与 Chrome 同步，也不会上传到外部服务。重新打开同一个完整网址时会尝试恢复高亮；如果网页 DOM 已变化导致无法定位，历史记录仍然保留。Markdown/JSON 导出由浏览器在本地生成。剪切板功能只注入 HTTP/HTTPS 网页，并排除输入框、文本域和可编辑区域。
@@ -279,6 +281,8 @@ The toolbar popup also provides current-window statistics and manual tab groupin
 
 ### Privacy
 
+Read the full privacy policy in [PRIVACY.md](PRIVACY.md).
+
 Tabloom runs entirely inside the Chrome extension. It does not use the author's servers and does not send browsing history, tab titles, or URLs to the author. Settings, quick links, and saved pages use `chrome.storage.sync`. Tab activity timestamps used for automatic freezing stay in `chrome.storage.session` and expire with the browser session. When Chrome Sync is enabled, Chrome may synchronize `chrome.storage.sync` data between devices according to your account settings.
 
 The selection clipboard is enabled by default but can be disabled from the toolbar popup. Selected text, page titles, source URLs, colors, timestamps, private notes, and highlight anchors stay in the browser's `chrome.storage.local`, are capped at 500 records, and are never synced or sent to an external service. Reopening the exact URL attempts to restore saved highlights. Markdown and JSON exports are generated locally by the browser. The content script is limited to HTTP/HTTPS pages and ignores inputs, textareas, and editable regions.
@@ -341,15 +345,18 @@ npm run build
 
 ## Permissions / 权限
 
-| Permission / 权限 | Purpose / 用途                                                                                                        |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `tabs`            | Read, focus, close, and group browser tabs / 读取、切换、关闭和整理标签页                                             |
-| `tabGroups`       | Create and update Chrome tab groups / 创建和更新 Chrome 标签页分组                                                    |
-| `storage`         | Save settings and the reading queue / 保存设置与稍后阅读列表                                                          |
-| `alarms`          | Check periodically for inactive tabs and clear transient toolbar badges / 定期检查闲置标签页并清除临时角标                  |
-| `contextMenus`    | Add page context-menu actions for saving, grouping, freezing, and clipboard pause / 提供保存、整理、冻结和暂停划词的网页右键菜单 |
-| `clipboardWrite`  | Copy a confirmed selection to the system clipboard / 将确认的划词写入系统剪切板                                       |
-| `scripting`       | Reinject the clipboard helper into web tabs already open when Tabloom is installed / 安装时向已打开网页补注入划词功能 |
-| HTTP/HTTPS hosts  | Show and restore local highlights on ordinary web pages / 在普通网页显示并恢复本地高亮                                |
+| Permission / 权限 | Purpose / 用途                                                                                                                           |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `tabs`            | Read, focus, close, and group browser tabs / 读取、切换、关闭和整理标签页                                                                |
+| `tabGroups`       | Create and update Chrome tab groups / 创建和更新 Chrome 标签页分组                                                                       |
+| `storage`         | Save settings, rules, saved pages, clipboard history, sessions, and stats / 保存设置、规则、稍后阅读、剪切板历史、会话和统计             |
+| `alarms`          | Check periodically for inactive tabs and clear transient toolbar badges / 定期检查闲置标签页并清除临时角标                               |
+| `contextMenus`    | Add page context-menu actions for saving, grouping, freezing, and clipboard pause / 提供保存、整理、冻结和暂停划词的网页右键菜单         |
+| `clipboardWrite`  | Copy a selection or saved clipboard item to the system clipboard / 将划词或历史记录写入系统剪切板                                        |
+| `scripting`       | Reinject the clipboard helper into web tabs already open when Tabloom is installed or updated / 安装或更新时向已打开网页补注入划词功能   |
+| `bookmarks`       | Import bookmarks-bar links into Quick Links and export a group only when you click the action / 仅在用户点击时导入书签栏或导出书签文件夹 |
+| `favicon`         | Show local site icons for quick links and sidebar tabs / 显示快捷入口和侧边栏的本地站点图标                                              |
+| `sidePanel`       | Open Tabloom's native sidebar when you click the sidebar button / 点击按钮时打开原生侧边栏                                               |
+| HTTP/HTTPS hosts  | Show and restore local highlights on ordinary web pages / 在普通网页显示并恢复本地高亮                                                   |
 
 The selection clipboard content script and host permissions are limited to `http://*/*` and `https://*/*`. Chrome internal pages and the Chrome Web Store remain excluded by browser security rules. Selected page content is processed locally and is never sent to Tabloom servers.
