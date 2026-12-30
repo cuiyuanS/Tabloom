@@ -1,4 +1,5 @@
 import type {
+  AutoFreezeDelayMinutes,
   CustomGroupLayout,
   ExtensionSettings,
   HighlightColor,
@@ -27,13 +28,20 @@ export const DEFAULT_SETTINGS: Readonly<ExtensionSettings> = {
   themeMode: 'auto',
   accentTheme: 'teal',
   autoFreezeTabs: false,
+  autoFreezeDelayMinutes: 30,
+  autoFreezeIgnoredDomains: [],
   quickLinks: [
     { id: 'google', title: 'Google', url: 'https://www.google.com/' },
     { id: 'baidu', title: '百度', url: 'https://www.baidu.com/' },
   ],
   clipboardEnabled: true,
+  clipboardPausedDomains: [],
   mirrorNativeGroups: false,
 };
+
+export const AUTO_FREEZE_DELAY_OPTIONS: readonly AutoFreezeDelayMinutes[] = [
+  15, 30, 60, 120,
+];
 
 export const STORAGE_KEYS = {
   settings: 'settings',

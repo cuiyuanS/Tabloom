@@ -258,6 +258,48 @@ export function App(): React.JSX.Element {
     void loadClipboard();
   }, [load, loadClipboard]);
 
+  // Keep the dashboard fresh while it stays open: reload when the page regains
+  // focus or when tabs change in another window, coalescing bursts of events.
+  useEffect(() => {
+    const REFRESH_DEBOUNCE_MS = 250;
+    let timer: number | undefined;
+    const scheduleRefresh = (): void => {
+      if (document.visibilityState === 'hidden') return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        void load(false);
+      }, REFRESH_DEBOUNCE_MS);
+    };
+    const handleVisibilityChange = (): void => {
+      if (document.visibilityState === 'visible') scheduleRefresh();
+    };
+    const handleTabEvent = (): void => scheduleRefresh();
+
+    window.addEventListener('focus', scheduleRefresh);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    chrome.tabs.onCreated.addListener(handleTabEvent);
+    chrome.tabs.onRemoved.addListener(handleTabEvent);
+    chrome.tabs.onUpdated.addListener(handleTabEvent);
+    chrome.tabs.onMoved.addListener(handleTabEvent);
+    chrome.tabs.onActivated.addListener(handleTabEvent);
+    chrome.tabs.onAttached.addListener(handleTabEvent);
+    chrome.tabs.onDetached.addListener(handleTabEvent);
+    chrome.tabs.onReplaced.addListener(handleTabEvent);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('focus', scheduleRefresh);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      chrome.tabs.onCreated.removeListener(handleTabEvent);
+      chrome.tabs.onRemoved.removeListener(handleTabEvent);
+      chrome.tabs.onUpdated.removeListener(handleTabEvent);
+      chrome.tabs.onMoved.removeListener(handleTabEvent);
+      chrome.tabs.onActivated.removeListener(handleTabEvent);
+      chrome.tabs.onAttached.removeListener(handleTabEvent);
+      chrome.tabs.onDetached.removeListener(handleTabEvent);
+      chrome.tabs.onReplaced.removeListener(handleTabEvent);
+    };
+  }, [load]);
+
   useEffect(() => {
     const handleSettingsChange = (
       changes: Record<string, chrome.storage.StorageChange>,

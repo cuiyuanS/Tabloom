@@ -23,6 +23,7 @@ interface PopupState {
   settings: PopupSettings;
   isLoading: boolean;
   isGrouping: boolean;
+  isFreezing: boolean;
   hasLoaded: boolean;
   notice: PopupNotice;
   setStats: (stats: WindowStats) => void;
@@ -33,6 +34,7 @@ interface PopupState {
   ) => void;
   setLoading: (isLoading: boolean) => void;
   setGrouping: (isGrouping: boolean) => void;
+  setFreezing: (isFreezing: boolean) => void;
   setHasLoaded: (hasLoaded: boolean) => void;
   setNotice: (notice: PopupNotice) => void;
 }
@@ -43,6 +45,7 @@ export const usePopupStore = create<PopupState>((set) => ({
   settings: DEFAULT_POPUP_SETTINGS,
   isLoading: true,
   isGrouping: false,
+  isFreezing: false,
   hasLoaded: false,
   notice: null,
   setStats: (stats) => set({ stats }),
@@ -51,6 +54,7 @@ export const usePopupStore = create<PopupState>((set) => ({
     set((state) => ({ settings: { ...state.settings, [key]: value } })),
   setLoading: (isLoading) => set({ isLoading }),
   setGrouping: (isGrouping) => set({ isGrouping }),
+  setFreezing: (isFreezing) => set({ isFreezing }),
   setHasLoaded: (hasLoaded) => set({ hasLoaded }),
   setNotice: (notice) => set({ notice }),
 }));

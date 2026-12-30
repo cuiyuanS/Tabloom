@@ -21,6 +21,7 @@ import {
   clampPalettePosition,
   createClipboardSelectionInput,
   createHighlightAnchor,
+  isHostnamePaused,
   normalizeSelectedText,
   rangeIsConnected,
   rangeTouchesEditable,
@@ -43,6 +44,8 @@ interface ClipboardLifecycle {
 }
 
 let enabled = false;
+let clipboardEnabledPreference = true;
+let clipboardPausedDomains: string[] = [];
 let contentLanguage: LanguagePreference = 'system';
 let languageRevision = 0;
 let host: HTMLDivElement | null = null;
@@ -87,6 +90,31 @@ function getSelectionMessages() {
   const language = resolveEffectiveLanguage(contentLanguage, getBrowserLocale());
   ensureStaticMessages(language);
   return getMessages(language).selectionClipboard;
+}
+
+function isIncognitoContext(): boolean {
+  try {
+    return chrome.extension?.inIncognitoContext === true;
+  } catch {
+    return false;
+  }
+}
+
+function readPausedDomains(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) =>
+    typeof item === 'string' && item.trim().length > 0
+      ? [item.trim().toLowerCase()]
+      : [],
+  );
+}
+
+function resolveEffectiveEnabled(): boolean {
+  return (
+    clipboardEnabledPreference &&
+    !isIncognitoContext() &&
+    !isHostnamePaused(location.hostname, clipboardPausedDomains)
+  );
 }
 
 function removeHost(): void {
@@ -580,12 +608,17 @@ function handleSettingChange(
   if (areaName !== 'sync') return;
   if (changes.settings) {
     const nextSettings = changes.settings.newValue as
-      { clipboardEnabled?: boolean } | undefined;
+      | { clipboardEnabled?: boolean; clipboardPausedDomains?: unknown }
+      | undefined;
     const wasEnabled = enabled;
-    enabled =
+    clipboardEnabledPreference =
       typeof nextSettings?.clipboardEnabled === 'boolean'
         ? nextSettings.clipboardEnabled
         : DEFAULT_SETTINGS.clipboardEnabled;
+    clipboardPausedDomains = readPausedDomains(
+      nextSettings?.clipboardPausedDomains,
+    );
+    enabled = resolveEffectiveEnabled();
     if (!enabled) {
       cancelRestoreAttempts();
       removeHost();
@@ -606,6 +639,8 @@ function handleSettingChange(
 
 function initialize(): void {
   disposed = false;
+  // Never observe selections or restore stored highlights in incognito tabs.
+  if (isIncognitoContext()) return;
   removeStaleHosts();
   const languageRequestRevision = languageRevision;
   void chrome.storage.sync
@@ -613,11 +648,16 @@ function initialize(): void {
     .then((stored) => {
       if (disposed) return;
       const settings = stored.settings as
-        { clipboardEnabled?: boolean } | undefined;
-      enabled =
+        | { clipboardEnabled?: boolean; clipboardPausedDomains?: unknown }
+        | undefined;
+      clipboardEnabledPreference =
         typeof settings?.clipboardEnabled === 'boolean'
           ? settings.clipboardEnabled
           : DEFAULT_SETTINGS.clipboardEnabled;
+      clipboardPausedDomains = readPausedDomains(
+        settings?.clipboardPausedDomains,
+      );
+      enabled = resolveEffectiveEnabled();
       cancelRestoreAttempts();
       unwrapHighlightMarks(getHighlightMarks());
       const storedLanguage = stored[LANGUAGE_STORAGE_KEY] as unknown;
@@ -631,6 +671,7 @@ function initialize(): void {
     })
     .catch(() => {
       if (disposed) return;
+      clipboardEnabledPreference = false;
       enabled = false;
       cancelRestoreAttempts();
       unwrapHighlightMarks(getHighlightMarks());

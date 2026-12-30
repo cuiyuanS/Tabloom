@@ -121,6 +121,8 @@ export function createMessages(catalog: MessageCatalog): Messages {
       ...catalog.popup,
       grouped: (tabs: number, groups: number) =>
         interpolate(catalog.popup.grouped, { tabs, groups }),
+      freezeDone: (count: number) =>
+        interpolate(catalog.popup.freezeDone, { count }),
       clipboard: popupClipboard,
     },
     newTab: {
@@ -200,6 +202,8 @@ export function createMessages(catalog: MessageCatalog): Messages {
         interpolate(catalog.options.removeRule, { domain }),
       ruleCount: (count: number) =>
         interpolate(catalog.options.ruleCount, { count }),
+      freezeDelayOption: (minutes: number) =>
+        interpolate(catalog.options.freezeDelayOption, { minutes }),
     },
   };
 }

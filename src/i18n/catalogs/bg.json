@@ -71,7 +71,12 @@
       "exportJson": "Изтегляне на резервно копие в JSON",
       "exportSuccess": "Експортът на клипборда е изтеглен",
       "exportError": "Историята на клипборда не може да бъде експортирана."
-    }
+    },
+    "freezeIdleTabs": "Freeze idle tabs",
+    "freezingTabs": "Freezing tabs",
+    "freezeDone": "Froze {count} idle tabs",
+    "freezeNone": "No idle tabs to freeze",
+    "freezeError": "Unable to freeze idle tabs."
   },
   "selectionClipboard": {
     "title": "Клипборд за селекция на Tabloom: изберете цвят, за да оцветите, копирате и запазите",
@@ -162,7 +167,23 @@
     "mirrorTitle": "Огледално отразяване на групите в групите раздели на Chrome",
     "mirrorDescription": "Промените на групите с плъзгане се прилагат и към вградените групи раздели на Chrome.",
     "languageLabel": "Език на интерфейса",
-    "languageDescription": "Следвайте Chrome или изберете език за Tabloom."
+    "languageDescription": "Следвайте Chrome или изберете език за Tabloom.",
+    "freezeDelayLabel": "Freeze after inactivity",
+    "freezeDelayDescription": "How long a tab stays inactive before it is frozen.",
+    "freezeDelayOption": "{minutes} min",
+    "freezeIgnoredTitle": "Freeze exceptions",
+    "freezeIgnoredDescription": "Sites that should never be frozen automatically, including subdomains.",
+    "emptyFreezeIgnored": "No freeze exceptions.",
+    "clipboardPausedTitle": "Paused selection clipboard sites",
+    "clipboardPausedDescription": "Selections on these sites and their subdomains will not show the highlight palette or be saved.",
+    "emptyClipboardPaused": "Selection clipboard is active on every site.",
+    "backupConfirmTitle": "Confirm backup import",
+    "backupConfirmDescription": "Importing will replace your current settings, custom groups, saved pages, and named sessions.",
+    "confirmImport": "Import",
+    "cancel": "Cancel",
+    "restoreDefaults": "Restore defaults",
+    "restoreDefaultsConfirm": "Reset all settings to defaults? Custom groups, saved pages, and clipboard history are kept.",
+    "confirmReset": "Reset settings"
   },
   "newTab": {
     "appName": "Tabloom",
@@ -328,6 +349,6 @@
     }
   },
   "_meta": {
-    "sourceHash": "f16cf668ab5fb5b59b9e3151156bc47b444c61d2e51ee3246f4caa85dc2d9d29"
+    "sourceHash": "a21e447e4abb81631c7cc450f7665cdcc2d28e840484d2281467436ed9b5e44a"
   }
 }

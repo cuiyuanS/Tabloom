@@ -34,6 +34,11 @@ export async function groupCurrentWindow(): Promise<GroupingSummary> {
   return sendMessage<GroupingSummary>({ type: 'GROUP_CURRENT_WINDOW' });
 }
 
+/** Discards eligible idle tabs in the active Chrome window immediately. */
+export async function freezeIdleTabs(): Promise<number> {
+  return sendMessage<number>({ type: 'FREEZE_IDLE_TABS' });
+}
+
 /** Reads normalized settings after pending background mutations finish. */
 export async function getExtensionSettings(): Promise<ExtensionSettings> {
   return sendMessage<ExtensionSettings>({ type: 'GET_SETTINGS' });

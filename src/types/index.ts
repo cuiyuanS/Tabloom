@@ -75,6 +75,7 @@ export interface DailyStats {
 
 export type ThemeMode = 'auto' | 'light' | 'dark';
 export type AccentTheme = 'teal' | 'blue' | 'coral' | 'violet';
+export type AutoFreezeDelayMinutes = 15 | 30 | 60 | 120;
 export type HighlightColor = 'yellow' | 'green' | 'blue' | 'pink' | 'purple';
 
 export interface ClipboardHighlightAnchor {
@@ -116,8 +117,11 @@ export interface ExtensionSettings {
   themeMode: ThemeMode;
   accentTheme: AccentTheme;
   autoFreezeTabs: boolean;
+  autoFreezeDelayMinutes: AutoFreezeDelayMinutes;
+  autoFreezeIgnoredDomains: string[];
   quickLinks: QuickLink[];
   clipboardEnabled: boolean;
+  clipboardPausedDomains: string[];
   /** Apply drag-and-drop dashboard group changes to native Chrome tab groups. */
   mirrorNativeGroups: boolean;
 }
@@ -146,6 +150,7 @@ export interface Classifier {
 
 export type ExtensionRequest =
   | { type: 'GROUP_CURRENT_WINDOW'; settings?: Partial<ExtensionSettings> }
+  | { type: 'FREEZE_IDLE_TABS' }
   | { type: 'GET_POPUP_STATE' }
   | { type: 'GET_SETTINGS' }
   | { type: 'UPDATE_SETTINGS'; settings: Partial<ExtensionSettings> }

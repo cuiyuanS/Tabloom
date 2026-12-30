@@ -71,7 +71,12 @@
       "exportJson": "Pakua chelezo la JSON",
       "exportSuccess": "Usafirishaji wa kibodi umepakuliwa",
       "exportError": "Haiwezi kuhamisha historia ya kibodi."
-    }
+    },
+    "freezeIdleTabs": "Freeze idle tabs",
+    "freezingTabs": "Freezing tabs",
+    "freezeDone": "Froze {count} idle tabs",
+    "freezeNone": "No idle tabs to freeze",
+    "freezeError": "Unable to freeze idle tabs."
   },
   "selectionClipboard": {
     "title": "Ubao wa kunakili wa uteuzi wa Tabloom: chagua rangi ya kutaja, kunakili na kuhifadhi",
@@ -162,7 +167,23 @@
     "mirrorTitle": "Geuza makundi kuwa makundi ya vichupo ya Chrome",
     "mirrorDescription": "Mabadiliko ya makundi kwa kuvuta pia hutumika kwa makundi asilia ya vichupo ya Chrome.",
     "languageLabel": "Lugha ya kiolesura",
-    "languageDescription": "Fuata Chrome au chagua lugha ya Tabloom."
+    "languageDescription": "Fuata Chrome au chagua lugha ya Tabloom.",
+    "freezeDelayLabel": "Freeze after inactivity",
+    "freezeDelayDescription": "How long a tab stays inactive before it is frozen.",
+    "freezeDelayOption": "{minutes} min",
+    "freezeIgnoredTitle": "Freeze exceptions",
+    "freezeIgnoredDescription": "Sites that should never be frozen automatically, including subdomains.",
+    "emptyFreezeIgnored": "No freeze exceptions.",
+    "clipboardPausedTitle": "Paused selection clipboard sites",
+    "clipboardPausedDescription": "Selections on these sites and their subdomains will not show the highlight palette or be saved.",
+    "emptyClipboardPaused": "Selection clipboard is active on every site.",
+    "backupConfirmTitle": "Confirm backup import",
+    "backupConfirmDescription": "Importing will replace your current settings, custom groups, saved pages, and named sessions.",
+    "confirmImport": "Import",
+    "cancel": "Cancel",
+    "restoreDefaults": "Restore defaults",
+    "restoreDefaultsConfirm": "Reset all settings to defaults? Custom groups, saved pages, and clipboard history are kept.",
+    "confirmReset": "Reset settings"
   },
   "newTab": {
     "appName": "Tabloom",
@@ -328,6 +349,6 @@
     }
   },
   "_meta": {
-    "sourceHash": "f16cf668ab5fb5b59b9e3151156bc47b444c61d2e51ee3246f4caa85dc2d9d29"
+    "sourceHash": "a21e447e4abb81631c7cc450f7665cdcc2d28e840484d2281467436ed9b5e44a"
   }
 }

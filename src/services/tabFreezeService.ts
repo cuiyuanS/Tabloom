@@ -1,4 +1,5 @@
 import type { ExtensionSettings } from '../types';
+import { matchesDomain } from '../utils/domain';
 import { getSettings } from './storageService';
 
 export const AUTO_FREEZE_ALARM = 'tabloom-auto-freeze';
@@ -80,6 +81,7 @@ export interface TabFreezeDependencies {
   readActivity: () => Promise<TabActivityTimestamps>;
   writeActivity: (activity: TabActivityTimestamps) => Promise<void>;
   now: () => number;
+  getLastFocusedWindowId?: () => Promise<number | undefined>;
 }
 
 const DEFAULT_DEPENDENCIES: TabFreezeDependencies = {
@@ -96,7 +98,34 @@ const DEFAULT_DEPENDENCIES: TabFreezeDependencies = {
     await chrome.storage.session.set({ [ACTIVITY_STORAGE_KEY]: activity });
   },
   now: () => Date.now(),
+  getLastFocusedWindowId: async () =>
+    (await chrome.windows.getLastFocused({ windowTypes: ['normal'] })).id,
 };
+
+/** Converts a configured idle delay into milliseconds with a safe fallback. */
+export function getAutoFreezeThresholdMs(delayMinutes: number): number {
+  return (
+    (delayMinutes === 15 ||
+    delayMinutes === 30 ||
+    delayMinutes === 60 ||
+    delayMinutes === 120
+      ? delayMinutes
+      : 30) * 60 * 1000
+  );
+}
+
+function isUrlInDomainList(
+  url: string,
+  domains: readonly string[],
+): boolean {
+  if (domains.length === 0) return false;
+  try {
+    const hostname = new URL(url).hostname.toLowerCase();
+    return domains.some((domain) => matchesDomain(hostname, domain));
+  } catch {
+    return false;
+  }
+}
 
 /** Returns whether an inactive browser tab is safe to discard automatically. */
 export function isTabEligibleForAutoFreeze(
@@ -104,6 +133,7 @@ export function isTabEligibleForAutoFreeze(
   lastActiveAt: number | undefined,
   now: number,
   inactiveThresholdMs = AUTO_FREEZE_INACTIVE_MS,
+  ignoredDomains: readonly string[] = [],
 ): tab is chrome.tabs.Tab & { id: number } {
   if (
     tab.id === undefined ||
@@ -122,6 +152,7 @@ export function isTabEligibleForAutoFreeze(
 
   const url = tab.url ?? tab.pendingUrl;
   if (url === undefined) return false;
+  if (isUrlInDomainList(url, ignoredDomains)) return false;
 
   try {
     const protocol = new URL(url).protocol;
@@ -129,6 +160,15 @@ export function isTabEligibleForAutoFreeze(
   } catch {
     return false;
   }
+}
+
+/** Returns whether a tab may be frozen by an explicit user action right now. */
+export function isTabEligibleForManualFreeze(
+  tab: chrome.tabs.Tab,
+  ignoredDomains: readonly string[] = [],
+): tab is chrome.tabs.Tab & { id: number } {
+  // Passing a fresh timestamp makes the inactivity check a no-op.
+  return isTabEligibleForAutoFreeze(tab, 1, 1, 0, ignoredDomains);
 }
 
 /** Records that a tab has just been created, activated, or navigated. */
@@ -185,6 +225,9 @@ export async function freezeInactiveTabs(
   const tabs = await dependencies.queryTabs();
   const activity = await dependencies.readActivity();
   const now = dependencies.now();
+  const thresholdMs = getAutoFreezeThresholdMs(
+    settings.autoFreezeDelayMinutes,
+  );
   let discardedCount = 0;
   let activityChanged = false;
 
@@ -196,7 +239,17 @@ export async function freezeInactiveTabs(
       activityChanged = true;
       continue;
     }
-    if (!isTabEligibleForAutoFreeze(tab, activity[key], now)) continue;
+    if (
+      !isTabEligibleForAutoFreeze(
+        tab,
+        activity[key],
+        now,
+        thresholdMs,
+        settings.autoFreezeIgnoredDomains,
+      )
+    ) {
+      continue;
+    }
 
     try {
       const discarded = await dependencies.discardTab(tab.id);
@@ -207,6 +260,36 @@ export async function freezeInactiveTabs(
   }
 
   if (activityChanged) await dependencies.writeActivity(activity);
+  return discardedCount;
+}
+
+/** Immediately discards eligible tabs in one window on explicit user action. */
+export async function freezeIdleTabsInWindow(
+  dependencies: TabFreezeDependencies = DEFAULT_DEPENDENCIES,
+  windowId?: number,
+): Promise<number> {
+  const settings = await dependencies.getSettings();
+  const targetWindowId =
+    windowId ??
+    (dependencies.getLastFocusedWindowId
+      ? await dependencies.getLastFocusedWindowId()
+      : undefined);
+  if (targetWindowId === undefined) return 0;
+
+  const tabs = await dependencies.queryTabs();
+  let discardedCount = 0;
+  for (const tab of tabs) {
+    if (tab.windowId !== targetWindowId) continue;
+    if (!isTabEligibleForManualFreeze(tab, settings.autoFreezeIgnoredDomains)) {
+      continue;
+    }
+    try {
+      const discarded = await dependencies.discardTab(tab.id);
+      if (discarded != null) discardedCount += 1;
+    } catch {
+      // The tab may have closed or become active after the eligibility query.
+    }
+  }
   return discardedCount;
 }
 
@@ -246,6 +329,7 @@ export async function ensureAutoFreezeAlarm(): Promise<void> {
 
 export const tabFreezeService = {
   ensureAutoFreezeAlarm,
+  freezeIdleTabsInWindow,
   freezeInactiveTabs,
   initializeTabActivity,
   normalizeTabActivityTimestamps,
