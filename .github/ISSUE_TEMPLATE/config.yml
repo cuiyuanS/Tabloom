@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability / 报告安全漏洞
+    url: https://github.com/cuiyuanS/Tabloom/security/advisories/new
+    about: Please report security issues privately instead of opening a public issue. / 请私下报告安全问题，不要公开发 Issue。
+  - name: Chrome Web Store listing / Chrome 应用商店
+    url: https://chromewebstore.google.com/detail/ljhcfhoahkhngdmgpgpldaacdgimifbh
+    about: Install Tabloom from the Chrome Web Store. / 从 Chrome 应用商店安装页序。
