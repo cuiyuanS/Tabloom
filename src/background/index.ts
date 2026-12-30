@@ -2,6 +2,7 @@ import clipboardContentScript from '../clipboard/content.ts?script';
 import { autoGroupTab, autoGroupWindow } from '../services/autoGroupService';
 import { injectClipboardIntoOpenTabs } from '../services/clipboardInjectionService';
 import { cleanupRestoredGroups } from '../services/managedGroupService';
+import { markOnboardingPending } from '../services/onboardingService';
 import {
   AUTO_FREEZE_ALARM,
   ensureAutoFreezeAlarm,
@@ -391,6 +392,9 @@ chrome.runtime.onInstalled.addListener((details) => {
   initializeAutoGrouping();
   initializeAutoFreeze();
   setupContextMenus();
+  if (details.reason === chrome.runtime.OnInstalledReason.INSTALL) {
+    void markOnboardingPending();
+  }
   if (
     details.reason === chrome.runtime.OnInstalledReason.INSTALL ||
     details.reason === chrome.runtime.OnInstalledReason.UPDATE

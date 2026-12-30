@@ -70,6 +70,8 @@ export interface ClipboardMessages {
   exportJson: string;
   exportSuccess: string;
   exportError: string;
+  searchPlaceholder: string;
+  noSearchResults: string;
 }
 
 export interface PopupMessages {
@@ -232,6 +234,46 @@ export interface NewTabMessages {
   todaySaved: (count: number) => string;
   focusMode: string;
   openSettings: string;
+  actionKind: string;
+  actionDedupe: string;
+  actionDedupeHint: string;
+  actionArchiveStale: string;
+  actionArchiveStaleHint: string;
+  actionFreezeIdle: string;
+  actionFreezeIdleHint: string;
+  actionSaveSession: string;
+  actionSaveSessionHint: string;
+  actionToggleFocus: string;
+  actionToggleFocusHint: string;
+  actionOpenSettings: string;
+  actionOpenSettingsHint: string;
+  actionOpenRecent: string;
+  actionOpenRecentHint: string;
+  noStaleSaved: string;
+  freezeIdleDone: (count: number) => string;
+  freezeIdleNone: string;
+  recentlyClosedTitle: string;
+  recentlyClosedSubtitle: string;
+  recentlyClosedEmpty: string;
+  recentlyClosedRestore: string;
+  recentlyClosedSave: string;
+  recentlyClosedDelete: string;
+  recentlyClosedClear: string;
+  recentlyClosedRestored: (count: number) => string;
+  recentlyClosedSaved: (count: number) => string;
+  recentlyClosedKindTab: string;
+  recentlyClosedKindGroup: string;
+  recentlyClosedKindDuplicates: string;
+  onboardingTitle: string;
+  onboardingSubtitle: string;
+  onboardingStep1Title: string;
+  onboardingStep1Desc: string;
+  onboardingStep2Title: string;
+  onboardingStep2Desc: string;
+  onboardingStep3Title: string;
+  onboardingStep3Desc: string;
+  onboardingStart: string;
+  onboardingClose: string;
   clipboard: {
     title: string;
     count: (count: number) => string;
@@ -239,6 +281,8 @@ export interface NewTabMessages {
     yesterday: string;
     empty: string;
     loading: string;
+    searchPlaceholder: string;
+    noSearchResults: string;
     openRecord: (title: string) => string;
     deleteRecord: (title: string) => string;
     deleted: string;

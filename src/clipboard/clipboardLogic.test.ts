@@ -4,6 +4,7 @@ import { CLIPBOARD_LOCAL_BYTE_BUDGET } from '../constants';
 import type { ClipboardRecord, ClipboardRecordInput } from '../types';
 import {
   createClipboardRecord,
+  filterClipboardRecords,
   groupClipboardRecords,
   isClipboardRecord,
   normalizeClipboardRecords,
@@ -224,5 +225,38 @@ describe('clipboard domain logic', () => {
     );
 
     expect(groups[0]?.records.map(({ id }) => id)).toEqual(['newer', 'older']);
+  });
+
+  it('filters clipboard records by text, source, note and pin state', () => {
+    const records = [
+      record({
+        id: 'pinned',
+        text: 'Rust ownership notes',
+        pageTitle: 'Rust book',
+        url: 'https://doc.rust-lang.org/book',
+        note: 'chapter 4',
+        isPinned: true,
+      }),
+      record({
+        id: 'second',
+        text: 'TypeScript handbook',
+        pageTitle: 'TS docs',
+        url: 'https://www.typescriptlang.org/docs',
+      }),
+    ];
+
+    expect(filterClipboardRecords(records, '  OWNERSHIP ').map(({ id }) => id)).toEqual([
+      'pinned',
+    ]);
+    expect(filterClipboardRecords(records, 'typescriptlang').map(({ id }) => id)).toEqual([
+      'second',
+    ]);
+    expect(filterClipboardRecords(records, 'chapter 4').map(({ id }) => id)).toEqual([
+      'pinned',
+    ]);
+    expect(filterClipboardRecords(records, '', true).map(({ id }) => id)).toEqual([
+      'pinned',
+    ]);
+    expect(filterClipboardRecords(records, 'missing')).toEqual([]);
   });
 });

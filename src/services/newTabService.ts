@@ -86,6 +86,23 @@ export async function reopenClosedTabs(
   }
 }
 
+/** Saves closed tabs into the reading queue without touching open tabs. */
+export async function saveClosedTabsForLater(
+  tabs: readonly { title: string; url: string }[],
+): Promise<number> {
+  let saved = 0;
+  for (const tab of tabs) {
+    if (!isSupportedSavedTabUrl(tab.url)) continue;
+    const title = (tab.title.trim() || tab.url).slice(
+      0,
+      SAVED_TAB_TITLE_LIMIT,
+    );
+    await addSavedTab(title, tab.url);
+    saved += 1;
+  }
+  return saved;
+}
+
 /** Exports one dashboard group as a bookmarks folder under Other bookmarks. */
 export async function exportGroupToBookmarks(
   title: string,
@@ -273,7 +290,7 @@ export async function closeDashboardTabs(
 /** Closes smart duplicates while preserving one copy of each page. */
 export async function closeExactDuplicates(): Promise<{
   count: number;
-  closed: { url: string; windowId: number }[];
+  closed: { url: string; windowId: number; title: string }[];
 }> {
   try {
     const tabs = await chrome.tabs.query({});
@@ -296,7 +313,11 @@ export async function closeExactDuplicates(): Promise<{
     await closeDashboardTabs(closed.map((tab) => tab.id));
     return {
       count: closed.length,
-      closed: closed.map(({ url, windowId }) => ({ url, windowId })),
+      closed: closed.map(({ url, windowId, title }) => ({
+        url,
+        windowId,
+        title,
+      })),
     };
   } catch (error: unknown) {
     throw normalizeError(error, 'DUPLICATE_CLEANUP_FAILED');
@@ -308,7 +329,7 @@ export async function closeGroupDuplicates(
   tabs: readonly DashboardTab[],
 ): Promise<{
   count: number;
-  closed: { url: string; windowId: number }[];
+  closed: { url: string; windowId: number; title: string }[];
 }> {
   try {
     const byUrl = new Map<string, DashboardTab[]>();
@@ -327,7 +348,11 @@ export async function closeGroupDuplicates(
     await closeDashboardTabs(closed.map((tab) => tab.id));
     return {
       count: closed.length,
-      closed: closed.map(({ url, windowId }) => ({ url, windowId })),
+      closed: closed.map(({ url, windowId, title }) => ({
+        url,
+        windowId,
+        title,
+      })),
     };
   } catch (error: unknown) {
     throw normalizeError(error, 'GROUP_DUPLICATE_CLEANUP_FAILED');
@@ -478,6 +503,7 @@ export const newTabService = {
   mergeAllWindows,
   toggleDashboardGroupPin,
   reopenClosedTabs,
+  saveClosedTabsForLater,
   exportGroupToBookmarks,
   saveDashboardSession,
   deleteDashboardSession,
