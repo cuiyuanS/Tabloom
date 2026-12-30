@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useClipboardStore } from '../popup/clipboardStore';
 import { copyClipboardText } from '../clipboard/copyText';
@@ -10,9 +10,11 @@ import { normalizeClipboardRecords } from '../clipboard/clipboardLogic';
 import { downloadClipboardExport } from '../clipboard/downloadClipboardExport';
 import { STORAGE_KEYS } from '../constants';
 import {
+  addQuickLink as addQuickLinkRequest,
   deleteClipboardHistoryRecord,
   freezeIdleTabs as freezeIdleTabsRequest,
   getClipboardHistory as fetchClipboardHistory,
+  getExtensionSettings,
   getPopupState,
   groupCurrentWindow,
   openClipboardHistorySource,
@@ -23,9 +25,12 @@ import {
 } from '../popup/runtimeClient';
 import { DEFAULT_POPUP_SETTINGS, usePopupStore } from '../popup/store';
 import { restoreClipboardRecordLocally } from '../popup/clipboardHistoryLogic';
+import { getMessages } from '../i18n';
 import type { PopupMessages } from '../i18n';
 import type { AppLanguage } from '../i18n';
+import { createQuickLink, hasDuplicateQuickLink } from '../newtab/quickLinkLogic';
 import type { PopupSettings } from '../popup/types';
+import { openTabloomSidePanel } from '../utils/sidePanel';
 
 const NOTICE_DURATION_MS = 2800;
 
@@ -59,6 +64,7 @@ export function usePopupController(copy: PopupMessages, language: AppLanguage) {
   const noticeTimer = useRef<number | undefined>(undefined);
   const copyRef = useRef(copy);
   copyRef.current = copy;
+  const [isSavingQuickLink, setIsSavingQuickLink] = useState(false);
 
   const showNotice = useCallback(
     (
@@ -195,6 +201,49 @@ export function usePopupController(copy: PopupMessages, language: AppLanguage) {
       await refreshStats();
     }
   }, [refreshStats, setFreezing, showNotice]);
+
+  const openSidePanel = useCallback(async (): Promise<void> => {
+    try {
+      await openTabloomSidePanel();
+    } catch {
+      showNotice('error', getMessages(language).newTab.actionError);
+    }
+  }, [language, showNotice]);
+
+  const addCurrentPageToQuickLink = useCallback(async (): Promise<void> => {
+    const newTabCopy = getMessages(language).newTab;
+    setIsSavingQuickLink(true);
+    try {
+      const [activeTab] = await chrome.tabs.query({
+        active: true,
+        currentWindow: true,
+      });
+      if (!activeTab?.url) {
+        showNotice('error', newTabCopy.quickLinkUnsupported);
+        return;
+      }
+      const link = createQuickLink(
+        crypto.randomUUID(),
+        activeTab.title?.trim() || activeTab.url,
+        activeTab.url,
+      );
+      if (link === null) {
+        showNotice('error', newTabCopy.quickLinkUnsupported);
+        return;
+      }
+      const currentSettings = await getExtensionSettings();
+      if (hasDuplicateQuickLink(currentSettings.quickLinks, link.url)) {
+        showNotice('success', newTabCopy.quickLinkDuplicate);
+        return;
+      }
+      await addQuickLinkRequest(link);
+      showNotice('success', newTabCopy.quickLinkAdded);
+    } catch {
+      showNotice('error', newTabCopy.actionError);
+    } finally {
+      setIsSavingQuickLink(false);
+    }
+  }, [language, showNotice]);
 
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -378,6 +427,9 @@ export function usePopupController(copy: PopupMessages, language: AppLanguage) {
     notice,
     groupTabs,
     freezeIdleTabs,
+    openSidePanel,
+    addCurrentPageToQuickLink,
+    isSavingQuickLink,
     updateSetting,
     clipboardRecords,
     panelView,

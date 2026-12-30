@@ -14,7 +14,8 @@
     "bookmarks",
     "favicon",
     "tabGroups",
-    "tabs"
+    "tabs",
+    "sidePanel"
   ],
   "commands": {
     "save-current-tab": {
@@ -60,6 +61,9 @@
   },
   "chrome_url_overrides": {
     "newtab": "newtab.html"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
   },
   "options_ui": {
     "page": "options.html",

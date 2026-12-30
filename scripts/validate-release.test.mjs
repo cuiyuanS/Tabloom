@@ -19,6 +19,9 @@ import { buildZip, collectZipEntries, entriesForPaths } from './zip-writer.mjs';
 import { afterAll, describe, expect, it } from 'vitest';
 
 const execFile = promisify(execFileCallback);
+const hasSystemUnzip = await new Promise((resolve) => {
+  execFileCallback('unzip', ['-v'], (error) => resolve(error === null));
+});
 const repositoryRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '..',
@@ -206,7 +209,9 @@ async function expectFailure(fixture, expected, args = ['--test-mode']) {
   expect(`${result.stdout}${result.stderr}`).toMatch(expected);
 }
 
-describe('release validation', { timeout: 60000 }, () => {
+// The release validator extracts fixture archives with the system `unzip`
+// binary used in Linux CI; Windows without unzip skips this suite explicitly.
+describe.skipIf(!hasSystemUnzip)('release validation', { timeout: 60000 }, () => {
   it('accepts a valid controlled fixture and names every PNG', async () => {
     const fixture = await createFixture();
     const result = await runValidator(fixture, ['--test-mode']);

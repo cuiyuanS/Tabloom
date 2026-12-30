@@ -198,6 +198,8 @@ export function createMessages(catalog: MessageCatalog): Messages {
         interpolate(catalog.newTab.recentlyClosedRestored, { count }),
       recentlyClosedSaved: (count: number) =>
         interpolate(catalog.newTab.recentlyClosedSaved, { count }),
+      bookmarksImported: (count: number) =>
+        interpolate(catalog.newTab.bookmarksImported, { count }),
       clipboard: newTabClipboard,
     },
     options: {

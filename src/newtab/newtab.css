@@ -346,6 +346,82 @@ button:disabled {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+.rail-trend {
+  margin: 0 0 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.rail-trend-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 650;
+  text-transform: uppercase;
+}
+.rail-trend-legend {
+  display: flex;
+  gap: 7px;
+  font-weight: 500;
+  text-transform: none;
+}
+.rail-trend-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.rail-trend-legend i {
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+}
+.rail-trend-legend i.closed {
+  background: var(--teal);
+}
+.rail-trend-legend i.saved {
+  background: var(--coral);
+}
+.rail-trend-bars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  height: 74px;
+  margin-top: 10px;
+}
+.rail-trend-day {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 4px;
+  height: 100%;
+  text-align: center;
+}
+.rail-trend-column {
+  display: flex;
+  height: 100%;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+}
+.rail-trend-bar {
+  display: block;
+  width: 5px;
+  min-height: 2px;
+  border-radius: 2px 2px 0 0;
+}
+.rail-trend-bar.closed {
+  background: var(--teal);
+}
+.rail-trend-bar.saved {
+  background: var(--coral);
+}
+.rail-trend-day small {
+  color: var(--muted);
+  font-size: 8px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
 .rail-actions {
   display: grid;
   gap: 8px;
@@ -1589,6 +1665,44 @@ button:disabled {
 .quick-link-error {
   margin: 7px 0 0;
   color: var(--coral);
+  font-size: 10px;
+}
+.quick-links-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.quick-links-import {
+  display: inline-flex;
+  height: 32px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--ink);
+  background: var(--surface);
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 650;
+}
+.quick-links-import:hover:not(:disabled) {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+.quick-links-import:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+.quick-links-import svg {
+  width: 13px;
+  height: 13px;
+}
+.quick-link-success {
+  margin: 0;
+  color: var(--teal);
   font-size: 10px;
 }
 .quick-link-list {
